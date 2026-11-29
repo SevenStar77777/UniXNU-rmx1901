@@ -54,10 +54,10 @@ index ff8c5e3..7f6bc3f 100644
  
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..ec7ed88
+index 0000000..3fbf53c
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,204 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -84,6 +84,41 @@ index 0000000..ec7ed88
 +
 +#define RMX_MAX_STREAM  (4 * 1024 * 1024)
 +#define RMX_MAX_FILE    (32 * 1024 * 1024)
++
++/*
++ * The kernel build of zlib has NO_ZCFUNCS: inflateInit_ does not fall back to a
++ * default zcalloc, it calls the zalloc we hand it.  uncompress() leaves zalloc
++ * == NULL, so it jumps straight to address 0 (this is exactly the pc=0 panic we
++ * hit on the board).  Give zlib an allocator that remembers the block size in a
++ * header, because kfree_data needs the same size back.
++ */
++#define RMX_ZHEAD 32
++
++static voidpf
++rmx_zalloc(__unused voidpf opaque, unsigned items, unsigned size)
++{
++	size_t total = (size_t)items * (size_t)size;
++	unsigned char *raw;
++
++	raw = (unsigned char *)kalloc_data(total + RMX_ZHEAD, Z_WAITOK | Z_ZERO);
++	if (raw == NULL) {
++		return NULL;
++	}
++	*(size_t *)raw = total + RMX_ZHEAD;
++	return raw + RMX_ZHEAD;
++}
++
++static void
++rmx_zfree(__unused voidpf opaque, voidpf ptr)
++{
++	unsigned char *raw;
++
++	if (ptr == NULL) {
++		return;
++	}
++	raw = (unsigned char *)ptr - RMX_ZHEAD;
++	kfree_data(raw, *(size_t *)raw);
++}
 +
 +static size_t
 +rmx_rsrc_read(vnode_t vp, unsigned char *buf, size_t cap)
@@ -134,7 +169,8 @@ index 0000000..ec7ed88
 +	unsigned char *c = NULL, *o = NULL;
 +	size_t csz = 0;
 +	uint64_t usz = hdr->uncompressed_size;
-+	uLongf dlen = (uLongf)usz;
++	z_stream zs;
++	int zerr;
 +	user_ssize_t left = size;
 +	off_t cur = off;
 +	int i, err = EINVAL;
@@ -145,6 +181,9 @@ index 0000000..ec7ed88
 +	if (usz == 0 || usz > RMX_MAX_FILE || (uint64_t)off + (uint64_t)size > usz) {
 +		return EINVAL;
 +	}
++
++	printf("[rmx1901-zlib] rmxZ enter usz=%llu off=%lld size=%lld nvec=%d\n",
++	    (unsigned long long)usz, (long long)off, (long long)size, nvec);
 +
 +	c = (unsigned char *)kalloc_data(RMX_MAX_STREAM, Z_WAITOK);
 +	o = (unsigned char *)kalloc_data((vm_size_t)usz, Z_WAITOK);
@@ -159,11 +198,27 @@ index 0000000..ec7ed88
 +		err = EIO;
 +		goto out;
 +	}
-+	if (uncompress((Bytef *)o, &dlen, (const Bytef *)c, (uLong)csz) != Z_OK ||
-+	    dlen != (uLongf)usz) {
-+		printf("[rmx1901-zlib] rmxZ inflate failed dlen=%lu\n", (unsigned long)dlen);
++	memset(&zs, 0, sizeof(zs));
++	zs.zalloc = rmx_zalloc;
++	zs.zfree = rmx_zfree;
++	zs.next_in = (Bytef *)c;
++	zs.avail_in = (uInt)csz;
++	zs.next_out = (Bytef *)o;
++	zs.avail_out = (uInt)usz;
++	zerr = inflateInit(&zs);
++	if (zerr != Z_OK) {
++		printf("[rmx1901-zlib] rmxZ inflateInit failed z=%d\n", zerr);
 +		goto out;
 +	}
++	zerr = inflate(&zs, Z_FINISH);
++	printf("[rmx1901-zlib] rmxZ inflate z=%d total_out=%lu avail_out=%u\n",
++	    zerr, (unsigned long)zs.total_out, (unsigned)zs.avail_out);
++	if (zerr != Z_STREAM_END || zs.total_out != (uLong)usz) {
++		inflateEnd(&zs);
++		err = EIO;
++		goto out;
++	}
++	inflateEnd(&zs);
 +	printf("[rmx1901-zlib] rmxZ inflate ok\n");
 +
 +	for (i = 0; (i < nvec) && (left > 0); i++) {

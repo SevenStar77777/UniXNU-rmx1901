@@ -1,8 +1,16 @@
 diff --git a/bsd/conf/files b/bsd/conf/files
-index 19b4065..c33fbe2 100644
+index 19b4065..dbdbf0a 100644
 --- a/bsd/conf/files
 +++ b/bsd/conf/files
-@@ -161,6 +161,7 @@ bsd/miscfs/mockfs/mockfs_vnops.c	optional mockfs
+@@ -106,6 +106,7 @@ bsd/dev/dtrace/fasttrap.c		optional config_dtrace
+ bsd/dev/random/randomdev.c		standard
+ 
+ bsd/dev/memdev.c			standard
++bsd/dev/sweet_ufs.c			standard
+ bsd/dev/mem.c				standard
+ bsd/dev/munge.c 			optional config_requires_u32_munging
+ bsd/dev/unix_startup.c			standard
+@@ -161,6 +162,7 @@ bsd/miscfs/mockfs/mockfs_vnops.c	optional mockfs
  bsd/miscfs/routefs/routefs_ops.c	optional routefs
  
  bsd/kern/decmpfs.c			standard
@@ -54,10 +62,10 @@ index ff8c5e3..7f6bc3f 100644
  
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..22ff1a8
+index 0000000..ad7fd65
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,484 @@
+@@ -0,0 +1,576 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -89,7 +97,7 @@ index 0000000..22ff1a8
 +
 +extern void boot_progress_stage(const char *text) __attribute__((weak));
 +
-+static char rmx_buf[96];
++static char rmx_buf[160];
 +static char *rmx_p;
 +
 +static void
@@ -203,6 +211,96 @@ index 0000000..22ff1a8
 +	}
 +	raw = (unsigned char *)ptr - RMX_ZHEAD;
 +	kfree_data(raw, *(size_t *)raw);
++}
++
++/*
++ * Round 12l: all three read paths of launchd's resource fork return zero bytes
++ * with no error, so the next question is whether the volume reads at all.
++ * Read a plain uncompressed file through the same VNOP_READ path and report how
++ * many of its first 64 bytes are non-zero plus the first four bytes, then report
++ * the last device read larger than a page as recorded by sweet_ufs.
++ */
++extern uint64_t rmx_ufs_big_calls;
++extern uint64_t rmx_ufs_big_count;
++extern uint64_t rmx_ufs_big_lba;
++extern uint32_t rmx_ufs_big_head;
++
++static char rmx_probe_done;
++
++static void
++rmx_probe_hex(uint32_t v)
++{
++	unsigned char b[4];
++
++	b[0] = (unsigned char)(v >> 24);
++	b[1] = (unsigned char)(v >> 16);
++	b[2] = (unsigned char)(v >> 8);
++	b[3] = (unsigned char)v;
++	rmx_hex4(b);
++}
++
++static void
++rmx_probe_once(vfs_context_t ctx)
++{
++	vnode_t pvp = NULL;
++	char *pbuf = NULL;
++	uio_t u = NULL;
++	size_t got = 0, nz = 0, k;
++	int err = EINVAL;
++
++	if (rmx_probe_done) {
++		return;
++	}
++	rmx_probe_done = 1;
++
++	pbuf = (char *)kalloc_data(64, Z_WAITOK | Z_ZERO);
++	err = vnode_lookup("/System/Library/CoreServices/SystemVersion.plist", 0, &pvp, ctx);
++	if (err == 0 && pvp != NULL && pbuf != NULL) {
++		u = uio_create(1, 0, UIO_SYSSPACE, UIO_READ);
++		if (u != NULL) {
++			uio_addiov(u, (uintptr_t)pbuf, 64);
++			err = VNOP_READ(pvp, u, 0, ctx);
++			got = 64 - (size_t)uio_resid(u);
++			uio_free(u);
++		}
++		for (k = 0; k < got; k++) {
++			if (pbuf[k] != 0) {
++				nz++;
++			}
++		}
++	}
++	rmx_begin();
++	rmx_s("rmxP nz");
++	rmx_d((long long)nz);
++	rmx_s("/");
++	rmx_d((long long)got);
++	rmx_s(" e");
++	rmx_d(err);
++	rmx_s(" h");
++	if (got > 0) {
++		rmx_hex4((const unsigned char *)pbuf);
++	} else {
++		rmx_s("----");
++	}
++	rmx_end();
++
++	if (pvp != NULL) {
++		vnode_put(pvp);
++	}
++	if (pbuf != NULL) {
++		kfree_data(pbuf, 64);
++	}
++
++	rmx_begin();
++	rmx_s("rmxU n");
++	rmx_d((long long)rmx_ufs_big_calls);
++	rmx_s(" c");
++	rmx_d((long long)rmx_ufs_big_count);
++	rmx_s(" l");
++	rmx_d((long long)rmx_ufs_big_lba);
++	rmx_s(" h");
++	rmx_probe_hex(rmx_ufs_big_head);
++	rmx_end();
 +}
 +
 +/* pull the whole resource fork out of buf, 0 on failure */
@@ -402,7 +500,7 @@ index 0000000..22ff1a8
 +}
 +
 +static int
-+rmx_fetch(__unused vnode_t vp, __unused vfs_context_t ctx, decmpfs_header *hdr, off_t off,
++rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
 +    user_ssize_t size, int nvec, decmpfs_vector *vec, uint64_t *bytes_read)
 +{
 +	unsigned char *c = NULL, *o = NULL;
@@ -419,6 +517,8 @@ index 0000000..22ff1a8
 +	if (usz == 0 || usz > RMX_MAX_FILE || (uint64_t)off + (uint64_t)size > usz) {
 +		return EINVAL;
 +	}
++
++	rmx_probe_once(ctx);
 +
 +	c = (unsigned char *)kalloc_data(RMX_MAX_STREAM, Z_WAITOK);
 +	o = (unsigned char *)kalloc_data((vm_size_t)usz, Z_WAITOK);

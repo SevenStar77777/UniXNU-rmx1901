@@ -1,9 +1,9 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
 new file mode 100644
-index 0000000..3b216da
+index 0000000..735b05b
 --- /dev/null
 +++ b/bsd/dev/sweet_ufs.c
-@@ -0,0 +1,691 @@
+@@ -0,0 +1,721 @@
 +/*
 + * Internal UFS root device for the Realme 5 Pro (RMX1971, codename "sweet"), read-only.
 + *
@@ -161,6 +161,9 @@ index 0000000..3b216da
 +uint32_t rmx_dma_align;                 /* su.dma & 0xfff, 0 means page aligned */
 +uint32_t rmx_dma_gap;                   /* pages whose PA is not dma_pa + i*4096 */
 +uint32_t rmx_dma_pages;
++uint64_t rmx_out_zero;                  /* successful reads whose result was zero */
++uint64_t rmx_retry;                     /* zero-result retries issued */
++uint64_t rmx_retry_ok;                  /* retries that returned real bytes */
 +
 +static char ufs_want[64] = "userdata";
 +static LCK_GRP_DECLARE(sweet_ufs_grp, "sweet_ufs");
@@ -181,7 +184,7 @@ index 0000000..3b216da
 +static void
 +dma_sync(uint32_t off, uint32_t len)
 +{
-+	flush_dcache64((addr64_t)(su.dma_pa + off), len, TRUE);
++	flush_dcache64((addr64_t)(su.dma + off), len, TRUE);
 +}
 +
 +/*
@@ -291,8 +294,8 @@ index 0000000..3b216da
 +	lck_mtx_lock(&sweet_ufs_lock);
 +	error = ufs_read_blocks(lba, count);
 +	if (!error) {
-+		const unsigned char *bb = (const unsigned char *)(su.dma + DMA_BOUNCE);
 +		unsigned nz = 0, i;
++		const unsigned char *bb = (const unsigned char *)(su.dma + DMA_BOUNCE);
 +		for (i = 0; i < 64; i++) {
 +			if (bb[i]) {
 +				nz++;
@@ -300,13 +303,40 @@ index 0000000..3b216da
 +		}
 +		rmx_ufs_calls++;
 +		if (!nz) {
++			/* A zero bounce buffer with a successful command is never
++			 * legitimate for the regions we read; one repeat separates a
++			 * lost transfer from a page that really reads all zero. */
 +			rmx_ufs_zero++;
++			rmx_retry++;
++			if (!ufs_read_blocks(lba, count)) {
++				nz = 0;
++				for (i = 0; i < 64; i++) {
++					if (bb[i]) {
++						nz++;
++					}
++				}
++				if (nz) {
++					rmx_retry_ok++;
++				}
++			}
 +		}
 +		rmx_ufs_last_head = ((uint32_t)bb[0] << 24) | ((uint32_t)bb[1] << 16) |
 +		    ((uint32_t)bb[2] << 8) | (uint32_t)bb[3];
 +		__atomic_fetch_add(&native_ufs_block_reads, count, __ATOMIC_RELAXED);
 +		memcpy(out, (const void *)(su.dma + DMA_BOUNCE),
 +		    (size_t)count * UFS_BLOCK);
++		{
++			const unsigned char *ob = (const unsigned char *)out;
++			unsigned onz = 0;
++			for (i = 0; i < 64 && i < (size_t)count * UFS_BLOCK; i++) {
++				if (ob[i]) {
++					onz++;
++				}
++			}
++			if (!onz) {
++				rmx_out_zero++;
++			}
++		}
 +	}
 +	lck_mtx_unlock(&sweet_ufs_lock);
 +	return error;

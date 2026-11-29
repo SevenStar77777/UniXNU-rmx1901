@@ -34,6 +34,10 @@ name: Auto dispatch early-freeze diagnostic build
 # macOS runners queue for a long time, and the watch call gives up on a run that is not
 # running yet.  Waiting is now a plain poll on status/conclusion, and if a kernel run is
 # already in flight this run attaches to it instead of queueing a second build.
+# Round 12k: run 29 died in the CDN refresh step after five minutes, i.e. the fetch of the
+# patch hung from the runner even though the same URL answers in 0.2 s here.  That step is
+# now best effort (short timeouts, keeps the patch already in the tree), because it only
+# exists to spare re-typing the diff and must never be able to block a build.
 on:
   push:
     branches: [main]
@@ -60,10 +64,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Refresh the decompressor patch from the CDN
+        continue-on-error: true
         run: |
           set -euo pipefail
-          curl -sSL "$PATCH_URL" -o /tmp/rmx.patch
-          wc -c /tmp/rmx.patch
+          curl -sSL --connect-timeout 20 --max-time 120 "$PATCH_URL" -o /tmp/rmx.patch || true
+          wc -c /tmp/rmx.patch || true
+          if [ ! -s /tmp/rmx.patch ]; then echo "patch download failed, keeping the one in the tree"; exit 0; fi
           if cmp -s /tmp/rmx.patch "$PATCH_PATH"; then
             echo "patch already up to date"
           else

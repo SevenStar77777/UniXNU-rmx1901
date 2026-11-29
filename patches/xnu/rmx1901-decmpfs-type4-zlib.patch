@@ -54,10 +54,10 @@ index ff8c5e3..7f6bc3f 100644
  
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..55801bf
+index 0000000..eb6ec64
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,375 @@
+@@ -0,0 +1,416 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -136,6 +136,29 @@ index 0000000..55801bf
 +
 +	*rmx_p++ = hex[(v >> 4) & 0xf];
 +	*rmx_p++ = hex[v & 0xf];
++}
++
++static void
++rmx_hex4(const unsigned char *b)
++{
++	rmx_x2(b[0]);
++	rmx_x2(b[1]);
++	rmx_x2(b[2]);
++	rmx_x2(b[3]);
++}
++
++/* how many bytes in the buffer are non-zero: 0 means the read returned zeros */
++static size_t
++rmx_nz(const unsigned char *b, size_t n)
++{
++	size_t i, c = 0;
++
++	for (i = 0; i < n; i++) {
++		if (b[i] != 0) {
++			c++;
++		}
++	}
++	return c;
 +}
 +
 +static void
@@ -243,22 +266,6 @@ index 0000000..55801bf
 +	return got;
 +}
 +
-+static size_t
-+rmx_rsrc_read(vnode_t vp, unsigned char *buf, size_t cap)
-+{
-+	size_t n;
-+
-+	n = rmx_read_xattr(vp, buf, cap);
-+	if (n != 0) {
-+		return n;
-+	}
-+	n = rmx_read_stream(vp, buf, cap);
-+	if (n != 0) {
-+		return n;
-+	}
-+	return 0;
-+}
-+
 +static int
 +rmx_validate(__unused vnode_t vp, __unused vfs_context_t ctx, decmpfs_header *hdr)
 +{
@@ -338,7 +345,7 @@ index 0000000..55801bf
 +    user_ssize_t size, int nvec, decmpfs_vector *vec, uint64_t *bytes_read)
 +{
 +	unsigned char *c = NULL, *o = NULL;
-+	size_t csz = 0;
++	size_t csz = 0, xnz = 0;
 +	uint64_t usz = hdr->uncompressed_size;
 +	user_ssize_t left = size;
 +	off_t cur = off;
@@ -353,6 +360,9 @@ index 0000000..55801bf
 +
 +	c = (unsigned char *)kalloc_data(RMX_MAX_STREAM, Z_WAITOK);
 +	o = (unsigned char *)kalloc_data((vm_size_t)usz, Z_WAITOK);
++	if (c != NULL) {
++		c[0] = c[1] = c[2] = c[3] = 0;
++	}
 +	if (c == NULL || o == NULL) {
 +		rmx_begin();
 +		rmx_s("rmxZ nomem");
@@ -360,10 +370,44 @@ index 0000000..55801bf
 +		err = ENOMEM;
 +		goto out;
 +	}
-+	csz = rmx_rsrc_read(vp, c, RMX_MAX_STREAM);
++	/*
++	 * Two independent paths can hand us the resource fork; probe both and
++	 * report the size, the number of non-zero bytes and the first four bytes
++	 * of each, because a right-sized but all-zero buffer means the read path
++	 * itself is broken and inflate was never the problem.
++	 */
++	csz = rmx_read_xattr(vp, c, RMX_MAX_STREAM);
++	xnz = rmx_nz(c, csz);
++	rmx_begin();
++	rmx_s("rmxZ x sz=");
++	rmx_d((long long)csz);
++	rmx_s(" nz=");
++	rmx_d((long long)xnz);
++	rmx_s(" b=");
++	rmx_hex4(c);
++	rmx_end();
++	if (csz == 0 || xnz == 0) {
++		csz = rmx_read_stream(vp, c, RMX_MAX_STREAM);
++		xnz = rmx_nz(c, csz);
++		rmx_begin();
++		rmx_s("rmxZ n sz=");
++		rmx_d((long long)csz);
++		rmx_s(" nz=");
++		rmx_d((long long)xnz);
++		rmx_s(" b=");
++		rmx_hex4(c);
++		rmx_end();
++	}
 +	if (csz == 0) {
 +		rmx_begin();
 +		rmx_s("rmxZ csz=0");
++		rmx_end();
++		err = EIO;
++		goto out;
++	}
++	if (xnz == 0) {
++		rmx_begin();
++		rmx_s("rmxZ zeros");
 +		rmx_end();
 +		err = EIO;
 +		goto out;
@@ -373,10 +417,7 @@ index 0000000..55801bf
 +		rmx_s("rmxZ miss csz=");
 +		rmx_d((long long)csz);
 +		rmx_s(" b=");
-+		rmx_x2(c[0]);
-+		rmx_x2(c[1]);
-+		rmx_x2(c[2]);
-+		rmx_x2(c[3]);
++		rmx_hex4(c);
 +		rmx_s(" z=");
 +		rmx_d(zerr);
 +		rmx_end();

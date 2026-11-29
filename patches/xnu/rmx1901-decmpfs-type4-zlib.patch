@@ -54,10 +54,10 @@ index ff8c5e3..7f6bc3f 100644
  
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..7d45e2c
+index 0000000..ec7ed88
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,153 @@
+@@ -0,0 +1,149 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -81,8 +81,6 @@ index 0000000..7d45e2c
 +#include <libkern/libkern.h>
 +#include <libkern/zlib.h>
 +#include <kern/kalloc.h>
-+
-+#if FS_COMPRESSION
 +
 +#define RMX_MAX_STREAM  (4 * 1024 * 1024)
 +#define RMX_MAX_FILE    (32 * 1024 * 1024)
@@ -148,8 +146,8 @@ index 0000000..7d45e2c
 +		return EINVAL;
 +	}
 +
-+	c = kalloc(RMX_MAX_STREAM);
-+	o = kalloc((size_t)usz);
++	c = (unsigned char *)kalloc_data(RMX_MAX_STREAM, Z_WAITOK);
++	o = (unsigned char *)kalloc_data((vm_size_t)usz, Z_WAITOK);
 +	if (c == NULL || o == NULL) {
 +		err = ENOMEM;
 +		goto out;
@@ -184,10 +182,10 @@ index 0000000..7d45e2c
 +
 +out:
 +	if (c != NULL) {
-+		kfree(c, RMX_MAX_STREAM);
++		kfree_data(c, RMX_MAX_STREAM);
 +	}
 +	if (o != NULL) {
-+		kfree(o, (size_t)usz);
++		kfree_data(o, (vm_size_t)usz);
 +	}
 +	return err;
 +}
@@ -209,5 +207,3 @@ index 0000000..7d45e2c
 +{
 +	return &rmx_registration;
 +}
-+
-+#endif /* FS_COMPRESSION */

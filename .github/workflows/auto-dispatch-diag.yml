@@ -8,6 +8,8 @@ name: Auto dispatch early-freeze diagnostic build
 # payload.img as a release asset (nightly.link keeps returning 500).
 # Round 12a: build logs are now published as a release too, so a failed build can be
 # read without an authenticated GitHub session.
+# Round 12b: kalloc is not declared under XNU_KERNEL_PRIVATE; the decompressor uses
+# kalloc_data/kfree_data like the rest of bsd/kern.
 on:
   push:
     branches: [main]

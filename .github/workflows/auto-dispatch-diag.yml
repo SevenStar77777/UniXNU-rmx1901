@@ -44,10 +44,10 @@ name: Auto dispatch early-freeze diagnostic build
 # `rmxP nz<n>/<got> e<err> h<hex4>`, and sweet_ufs records the last device read larger
 # than a page which we print as `rmxU n<calls> c<count> l<lba> h<head4>`.
 # Round 12m: the 12l payload booted with the same rmxZ row and no rmxP/rmxU at all.
-# package/BootProgressCore.h keeps BP_HISTORY = 6, so the stage ring shows only the last
-# six rows, and the two probe rows were evicted by the exec rows printed after them.
-# The probe rows are printed from kern_exec right after "rmxE: activate done" through
-# rmx1901_probe_rows (declared in the exec panel patch, defined in the zlib drop).
+# The panel's stage area keeps only a few rows, so the two probe rows printed from
+# rmx_fetch were evicted by the exec rows that follow.  The probe rows are now also
+# printed from kern_exec through rmx1901_probe_rows (declared in the exec panel patch,
+# defined in the zlib drop).
 # Round 12n: 12m still showed no rmxP/rmxU, because kern_exec.c has TWO "activate done"
 # sites and the hook was inserted at the one the execve path does not take.  The probe
 # is now hooked after both sites, preceded by a "probe now" marker row, so a missing

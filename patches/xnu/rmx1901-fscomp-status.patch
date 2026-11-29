@@ -1,0 +1,26 @@
+diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
+--- a/bsd/kern/bsd_init.c
++++ b/bsd/kern/bsd_init.c
+@@ -1,1 +1,2 @@
+ volatile int native_iogpu_load_status = -1;
++volatile int rmx1901_fscomp_status = -2;
+@@ -1,5 +1,6 @@
+ 			rmx_fsc_st = OSKextLoadKextWithIdentifier("com.apple.AppleFSCompression.AppleFSCompressionTypeLZFSE");
+ 			snprintf(rmx_fsc, sizeof(rmx_fsc), "rmxF lzfse=%d", rmx_fsc_st);
+ 			boot_progress_stage(rmx_fsc);
++			rmx1901_fscomp_status = rmx_fsc_st;
+ 		}
+ 	}
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -1,2 +1,9 @@
+ 		    rmx_h[0], rmx_h[1], rmx_h[2], rmx_h[3], (int)resid);
+ 		boot_progress_stage(rmx_buf);
++		{
++			extern volatile int rmx1901_fscomp_status;
++			char rmx_sbuf[64];
++
++			snprintf(rmx_sbuf, sizeof(rmx_sbuf), "rmxS fscomp=%d", rmx1901_fscomp_status);
++			boot_progress_stage(rmx_sbuf);
++		}

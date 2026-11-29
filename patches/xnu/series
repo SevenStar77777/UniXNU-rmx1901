@@ -1,3 +1,8 @@
+# Round 12: decmpfs type 4 is zlib (the stream lives in the resource fork), and the
+# prelinked AppleFSCompression fetch returns ENOMEM on this board, so this
+# registers our own type 4 decompressor over it. First in the list because its
+# hunks are minimal-context (U0) and must land on the pristine decmpfs.c.
+rmx1901-decmpfs-type4-zlib.patch
 # Root device on the internal UFS. Applied to every build of this board:
 # without it XNU reaches bsd_init and then idles forever waiting for a root device.
 sweet-ufs-root.patch

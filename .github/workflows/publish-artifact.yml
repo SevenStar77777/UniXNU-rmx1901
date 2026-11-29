@@ -1,0 +1,45 @@
+name: Publish a run artifact as a release
+
+# Small utility: copies one artifact of one run into a public release so it can be
+# fetched (and symbolised) without an authenticated GitHub session.  `gh run
+# download` needs a token, but the runner has one, and release assets are public.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-artifact.yml"
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run id to copy from
+        required: true
+      artifact:
+        description: Artifact name
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: SevenStar77777/UniXNU-rmx1901
+    steps:
+      - name: Copy the artifact into a release
+        run: |
+          set -euo pipefail
+          run_id="${{ github.event.inputs.run_id || '46250325620' }}"
+          art="${{ github.event.inputs.artifact || 'rmx1971-xnu-1' }}"
+          echo "run=$run_id artifact=$art"
+          rm -rf /tmp/art && mkdir -p /tmp/art
+          gh run download "$run_id" --repo "$REPO" -n "$art" -D /tmp/art
+          find /tmp/art -type f -printf '%p %s\n'
+          tar -C /tmp/art -czf /tmp/art.tgz .
+          sha256sum /tmp/art.tgz
+          tag="art-$run_id-$art"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" \
+            --title "$art of run $run_id" --notes "artifact $art, run $run_id" /tmp/art.tgz

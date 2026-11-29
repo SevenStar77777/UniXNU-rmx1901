@@ -54,10 +54,10 @@ index ff8c5e3..7f6bc3f 100644
  
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..e0ef60a
+index 0000000..55801bf
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,358 @@
+@@ -0,0 +1,375 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -85,25 +85,37 @@ index 0000000..e0ef60a
 +#define RMX_MAX_STREAM  (4 * 1024 * 1024)
 +#define RMX_MAX_FILE    (32 * 1024 * 1024)
 +
-+/*
-+ * printf() does not reach the boot diagnostic panel (that panel only lists
-+ * boot_progress_stage() rows), so every interesting step is mirrored into it.
-+ * The symbol is provided by the board glue and is weak here.
-+ */
++/* boot diagnostic panel keeps only the last few rows, so emit ONE line per event */
++
 +extern void boot_progress_stage(const char *text) __attribute__((weak));
 +
-+/* snprintf() is not necessarily declared in the headers bsd/kern gets, and a
-+ * wrong prototype here would be a build failure we cannot iterate on cheaply,
-+ * so the few numbers we report are formatted by hand. */
-+static char *
-+rmx_dec(char *p, long long v)
++static char rmx_buf[96];
++static char *rmx_p;
++
++static void
++rmx_begin(void)
++{
++	rmx_p = rmx_buf;
++	*rmx_p = '\0';
++}
++
++static void
++rmx_s(const char *s)
++{
++	while (*s != '\0' && rmx_p < rmx_buf + sizeof(rmx_buf) - 2) {
++		*rmx_p++ = *s++;
++	}
++}
++
++static void
++rmx_d(long long v)
 +{
 +	char digits[20];
 +	int n = 0;
 +	unsigned long long u;
 +
 +	if (v < 0) {
-+		*p++ = '-';
++		*rmx_p++ = '-';
 +		u = (unsigned long long)(-v);
 +	} else {
 +		u = (unsigned long long)v;
@@ -113,49 +125,27 @@ index 0000000..e0ef60a
 +		u /= 10;
 +	} while (u != 0);
 +	while (n > 0) {
-+		*p++ = digits[--n];
++		*rmx_p++ = digits[--n];
 +	}
-+	*p = '\0';
-+	return p;
 +}
 +
-+/* emit "<tag> <k1>=<v1> <k2>=<v2>" (k2 may be NULL) into the boot panel */
 +static void
-+rmx_msg2(const char *tag, const char *k1, long long v1, const char *k2, long long v2)
++rmx_x2(unsigned v)
 +{
-+	char buf[96];
-+	char *p;
++	static const char hex[] = "0123456789abcdef";
 +
-+	if (boot_progress_stage == NULL) {
-+		return;
-+	}
-+	p = buf;
-+	while (*tag != '\0' && p < buf + sizeof(buf) - 1) {
-+		*p++ = *tag++;
-+	}
-+	if (k1 != NULL) {
-+		*p++ = ' ';
-+		while (*k1 != '\0' && p < buf + sizeof(buf) - 1) {
-+			*p++ = *k1++;
-+		}
-+		*p++ = '=';
-+		p = rmx_dec(p, v1);
-+	}
-+	if (k2 != NULL) {
-+		*p++ = ' ';
-+		while (*k2 != '\0' && p < buf + sizeof(buf) - 1) {
-+			*p++ = *k2++;
-+		}
-+		*p++ = '=';
-+		p = rmx_dec(p, v2);
-+	}
-+	*p = '\0';
-+	boot_progress_stage(buf);
++	*rmx_p++ = hex[(v >> 4) & 0xf];
++	*rmx_p++ = hex[v & 0xf];
 +}
 +
-+#define RMX_NOTE0(tag)                        rmx_msg2((tag), NULL, 0, NULL, 0)
-+#define RMX_NOTE1(tag, k1, v1)                rmx_msg2((tag), (k1), (long long)(v1), NULL, 0)
-+#define RMX_NOTE2(tag, k1, v1, k2, v2)        rmx_msg2((tag), (k1), (long long)(v1), (k2), (long long)(v2))
++static void
++rmx_end(void)
++{
++	*rmx_p = '\0';
++	if (boot_progress_stage != NULL) {
++		boot_progress_stage(rmx_buf);
++	}
++}
 +
 +/*
 + * The kernel build of zlib has NO_ZCFUNCS: inflateInit_ does not fall back to a
@@ -194,7 +184,7 @@ index 0000000..e0ef60a
 +
 +/* pull the whole resource fork out of buf, 0 on failure */
 +static size_t
-+rmx_read_xattr(vnode_t vp, unsigned char *buf, size_t cap, int *out_err)
++rmx_read_xattr(vnode_t vp, unsigned char *buf, size_t cap)
 +{
 +	size_t sz = 0, got = 0;
 +	uio_t u;
@@ -202,34 +192,27 @@ index 0000000..e0ef60a
 +
 +	err = vn_getxattr(vp, XATTR_RESOURCEFORK_NAME, NULL, &sz, XATTR_NOSECURITY, decmpfs_ctx);
 +	if (err != 0 || sz == 0 || sz > cap) {
-+		*out_err = (err != 0) ? err : EINVAL;
-+		RMX_NOTE2("rmxZ xattr", "sz", sz, "e", err);
 +		return 0;
 +	}
 +	u = uio_create(1, 0, UIO_SYSSPACE, UIO_READ);
 +	if (u == NULL) {
-+		*out_err = ENOMEM;
 +		return 0;
 +	}
 +	if (uio_addiov(u, (uintptr_t)buf, sz) != 0) {
 +		uio_free(u);
-+		*out_err = EINVAL;
 +		return 0;
 +	}
 +	err = vn_getxattr(vp, XATTR_RESOURCEFORK_NAME, u, &got, XATTR_NOSECURITY, decmpfs_ctx);
 +	uio_free(u);
 +	if (err != 0 || got != sz) {
-+		*out_err = (err != 0) ? err : EIO;
-+		RMX_NOTE2("rmxZ xattr2", "e", err, "got", got);
 +		return 0;
 +	}
-+	*out_err = 0;
 +	return got;
 +}
 +
 +/* fallback: open the resource fork as a named stream and read it with VNOP_READ */
 +static size_t
-+rmx_read_stream(vnode_t vp, unsigned char *buf, size_t cap, int *out_err)
++rmx_read_stream(vnode_t vp, unsigned char *buf, size_t cap)
 +{
 +	vnode_t svp = NULL;
 +	uio_t u;
@@ -238,20 +221,16 @@ index 0000000..e0ef60a
 +
 +	err = vnode_getnamedstream(vp, &svp, XATTR_RESOURCEFORK_NAME, NS_OPEN, 0, decmpfs_ctx);
 +	if (err != 0 || svp == NULL) {
-+		*out_err = (err != 0) ? err : ENOENT;
-+		RMX_NOTE1("rmxZ nstream", "e", err);
 +		return 0;
 +	}
 +	u = uio_create(1, 0, UIO_SYSSPACE, UIO_READ);
 +	if (u == NULL) {
 +		vnode_put(svp);
-+		*out_err = ENOMEM;
 +		return 0;
 +	}
 +	if (uio_addiov(u, (uintptr_t)buf, cap) != 0) {
 +		uio_free(u);
 +		vnode_put(svp);
-+		*out_err = EINVAL;
 +		return 0;
 +	}
 +	err = VNOP_READ(svp, u, 0, decmpfs_ctx);
@@ -259,12 +238,8 @@ index 0000000..e0ef60a
 +	uio_free(u);
 +	vnode_put(svp);
 +	if (err != 0 || got == 0) {
-+		*out_err = (err != 0) ? err : EIO;
-+		RMX_NOTE2("rmxZ nread", "e", err, "got", got);
 +		return 0;
 +	}
-+	*out_err = 0;
-+	RMX_NOTE1("rmxZ nread ok", "got", got);
 +	return got;
 +}
 +
@@ -272,17 +247,15 @@ index 0000000..e0ef60a
 +rmx_rsrc_read(vnode_t vp, unsigned char *buf, size_t cap)
 +{
 +	size_t n;
-+	int err = 0;
 +
-+	n = rmx_read_xattr(vp, buf, cap, &err);
++	n = rmx_read_xattr(vp, buf, cap);
 +	if (n != 0) {
 +		return n;
 +	}
-+	n = rmx_read_stream(vp, buf, cap, &err);
++	n = rmx_read_stream(vp, buf, cap);
 +	if (n != 0) {
 +		return n;
 +	}
-+	RMX_NOTE1("rmxZ rsrc fail", "e", err);
 +	return 0;
 +}
 +
@@ -299,42 +272,65 @@ index 0000000..e0ef60a
 +}
 +
 +/*
-+ * Try the stream both ways: raw deflate (windowBits -15, what the Apple side
-+ * writes if it skipped the zlib header) and standard zlib (windowBits 15).
-+ * Whichever produces exactly uncompressed_size bytes wins.
++ * We do not yet know whether the stream starts at byte 0 of the resource fork
++ * and whether it carries a zlib header, so try a small matrix: a few leading
++ * offsets, each as standard zlib (15) and raw deflate (-15).  Exactly
++ * uncompressed_size bytes out of it wins and the winner is reported.
 + */
 +static int
-+rmx_inflate(unsigned char *o, uint64_t usz, const unsigned char *c, size_t csz)
++rmx_try(unsigned char *o, uint64_t usz, const unsigned char *c, size_t csz,
++    int off, int wb, int *last_z)
 +{
 +	z_stream zs;
-+	int wb, zerr, err = EIO;
++	int zerr;
 +
-+	for (wb = -15; wb <= 15; wb += 30) {
-+		memset(&zs, 0, sizeof(zs));
-+		zs.zalloc = rmx_zalloc;
-+		zs.zfree = rmx_zfree;
-+		zs.next_in = (Bytef *)c;
-+		zs.avail_in = (uInt)csz;
-+		zs.next_out = (Bytef *)o;
-+		zs.avail_out = (uInt)usz;
-+		zerr = inflateInit2(&zs, wb);
-+		if (zerr != Z_OK) {
-+			RMX_NOTE2("rmxZ init", "wb", wb, "z", zerr);
-+			continue;
-+		}
-+		zerr = inflate(&zs, Z_FINISH);
-+		if (zerr == Z_STREAM_END && zs.total_out == (uLong)usz) {
-+			RMX_NOTE2("rmxZ ok", "wb", wb, "out", zs.total_out);
-+			err = 0;
-+		} else {
-+			RMX_NOTE2("rmxZ bad", "z", zerr, "out", zs.total_out);
-+		}
++	memset(&zs, 0, sizeof(zs));
++	zs.zalloc = rmx_zalloc;
++	zs.zfree = rmx_zfree;
++	zs.next_in = (Bytef *)(c + off);
++	zs.avail_in = (uInt)(csz - (size_t)off);
++	zs.next_out = (Bytef *)o;
++	zs.avail_out = (uInt)usz;
++	zerr = inflateInit2(&zs, wb);
++	if (zerr != Z_OK) {
++		*last_z = zerr;
++		return EIO;
++	}
++	zerr = inflate(&zs, Z_FINISH);
++	if (zerr == Z_STREAM_END && zs.total_out == (uLong)usz) {
 +		inflateEnd(&zs);
-+		if (err == 0) {
-+			return 0;
++		return 0;
++	}
++	*last_z = (zerr != Z_OK) ? zerr : Z_BUF_ERROR;
++	inflateEnd(&zs);
++	return EIO;
++}
++
++static int
++rmx_inflate(unsigned char *o, uint64_t usz, const unsigned char *c, size_t csz,
++    int *out_off, int *out_wb, int *out_z)
++{
++	static const int offs[] = { 0, 1, 2, 4, 8, 16 };
++	int last_z = 0;
++	int i, wb;
++
++	for (i = 0; i < (int)(sizeof(offs) / sizeof(offs[0])); i++) {
++		if ((size_t)offs[i] >= csz) {
++			break;
++		}
++		for (wb = 15; wb >= -15; wb -= 30) {
++			if (rmx_try(o, usz, c, csz, offs[i], wb, &last_z) == 0) {
++				*out_off = offs[i];
++				*out_wb = wb;
++				*out_z = 0;
++				return 0;
++			}
 +		}
 +	}
-+	return err;
++	*out_off = 0;
++	*out_wb = 0;
++	*out_z = last_z;
++	return EIO;
 +}
 +
 +static int
@@ -346,7 +342,7 @@ index 0000000..e0ef60a
 +	uint64_t usz = hdr->uncompressed_size;
 +	user_ssize_t left = size;
 +	off_t cur = off;
-+	int i, err = EINVAL;
++	int i, wb = 0, zoff = 0, zerr = 0, err = EINVAL;
 +
 +	if (off < 0 || size < 0 || nvec <= 0 || vec == NULL) {
 +		return EINVAL;
@@ -355,25 +351,46 @@ index 0000000..e0ef60a
 +		return EINVAL;
 +	}
 +
-+	RMX_NOTE2("rmxZ enter", "usz", (long long)usz, "size", (long long)size);
-+
 +	c = (unsigned char *)kalloc_data(RMX_MAX_STREAM, Z_WAITOK);
 +	o = (unsigned char *)kalloc_data((vm_size_t)usz, Z_WAITOK);
 +	if (c == NULL || o == NULL) {
-+		RMX_NOTE0("rmxZ nomem");
++		rmx_begin();
++		rmx_s("rmxZ nomem");
++		rmx_end();
 +		err = ENOMEM;
 +		goto out;
 +	}
 +	csz = rmx_rsrc_read(vp, c, RMX_MAX_STREAM);
-+	RMX_NOTE1("rmxZ csz", "csz", (long long)csz);
 +	if (csz == 0) {
++		rmx_begin();
++		rmx_s("rmxZ csz=0");
++		rmx_end();
 +		err = EIO;
 +		goto out;
 +	}
-+	if (rmx_inflate(o, usz, c, csz) != 0) {
++	if (rmx_inflate(o, usz, c, csz, &zoff, &wb, &zerr) != 0) {
++		rmx_begin();
++		rmx_s("rmxZ miss csz=");
++		rmx_d((long long)csz);
++		rmx_s(" b=");
++		rmx_x2(c[0]);
++		rmx_x2(c[1]);
++		rmx_x2(c[2]);
++		rmx_x2(c[3]);
++		rmx_s(" z=");
++		rmx_d(zerr);
++		rmx_end();
 +		err = EIO;
 +		goto out;
 +	}
++	rmx_begin();
++	rmx_s("rmxZ ok off=");
++	rmx_d(zoff);
++	rmx_s(" wb=");
++	rmx_d(wb);
++	rmx_s(" out=");
++	rmx_d((long long)usz);
++	rmx_end();
 +
 +	for (i = 0; (i < nvec) && (left > 0); i++) {
 +		user_ssize_t n = vec[i].size;

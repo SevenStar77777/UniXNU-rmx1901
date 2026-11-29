@@ -54,8 +54,11 @@ rmx1901-decmpfs-state-probe.patch
 # type, so every read returns ENOTSUP and pid 1 dies with errno 8. This loads the
 # original AppleFSCompression component that the payload carries - the same one a
 # real 21H461 kernelcache runs - right before the first pid-1 exec, i.e. after the
-# root is mounted and IOKit can resolve the kext, and paints the kmod return code
-# on the panel so a still-zero magic can be told apart from a failed load.
-# Replaces the earlier bsd_init-time load, whose result the seven-line panel
-# window had already scrolled away.
+# root is mounted and IOKit can resolve the kext.
 rmx1901-fscomp-exec.patch
+# The kmod load returned KERN_SUCCESS (rmxF zlib=0) yet the header is still all
+# zeros, so the load result alone does not settle whether the type got a
+# decompressor. This prints what decmpfs_file_is_compressed decided
+# (rmxI ty/usz/at) and what the decompressor actually returned plus the first four
+# bytes it produced (rmxR e/n/m). No behaviour change.
+rmx1901-decmpfs-result-probe.patch

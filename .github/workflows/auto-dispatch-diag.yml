@@ -8,6 +8,7 @@ name: Auto dispatch early-freeze diagnostic build
 # kIOReturnIOError (kTransferSectors = 128). launchd's compressed stream is longer than
 # that, so a single big read of its data fork could never succeed. This run raises the
 # chunk to 1984 sectors (992 KiB), the UFS bounce buffer ceiling, and changes nothing else.
+# The runner is macOS: BSD sed has no GNU "sed -i PATTERN FILE" form, so the edit uses perl.
 on:
   push:
     branches: [main]
@@ -26,7 +27,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: SevenStar77777/UniXNU-rmx1901
       PRE_BUILD_TEXT: |
-        sed -i 's/^constexpr uint32_t kTransferSectors = 128;.*$/constexpr uint32_t kTransferSectors = 1984;  \/\/ 992 KiB per I\/O/' "$DEVICE_DIR/package/Rmx1901WindowPublisher.cpp"
+        perl -pi -e 's|^constexpr uint32_t kTransferSectors = 128;.*$|constexpr uint32_t kTransferSectors = 1984;  // 992 KiB per I/O|' "$DEVICE_DIR/package/Rmx1901WindowPublisher.cpp"
         grep -n 'kTransferSectors' "$DEVICE_DIR/package/Rmx1901WindowPublisher.cpp"
     steps:
       - name: Dispatch the kernel and payload with the window read fix

@@ -8,58 +8,62 @@ index 8bba078..6aa1feb 100644
  	error = namei(ndp);
 +	boot_progress_stage("rmxE: namei done");
  	if (error) {
-@@ -4012,3 +4014,5 @@ do_fork1:
+@@ -4012,3 +4016,5 @@ do_fork1:
  		 */
 +		boot_progress_stage("rmxE: cloneproc enter");
  		imgp->ip_new_thread = cloneproc(old_task, NULL, p, CLONEPROC_EXEC);
 +		boot_progress_stage("rmxE: cloneproc done");
  
-@@ -4236,3 +4240,5 @@ do_fork1:
+@@ -4236,3 +4244,5 @@ do_fork1:
  	if (uap->mac_p != USER_ADDR_NULL) {
 +		boot_progress_stage("rmxE: mac_enter enter");
  		error = mac_execve_enter(uap->mac_p, imgp);
 +		boot_progress_stage("rmxE: mac_enter done");
  		if (error) {
-@@ -4249,3 +4255,7 @@ do_fork1:
+@@ -4249,3 +4261,8 @@ do_fork1:
  	 */
 +	boot_progress_stage("rmxE: activate enter");
  	error = exec_activate_image(imgp);
 +	boot_progress_stage("rmxE: activate done");
++	boot_progress_stage("rmxE: probe now");
 +	extern void rmx1901_probe_rows(void);
 +	rmx1901_probe_rows();
  #if defined(HAS_APPLE_PAC)
-@@ -5213,3 +5223,5 @@ __mac_execve(proc_t p, struct __mac_execve_args *uap, int32_t *retval __unused)
+@@ -5213,3 +5232,5 @@ __mac_execve(proc_t p, struct __mac_execve_args *uap, int32_t *retval __unused)
  	if (uap->mac_p != USER_ADDR_NULL) {
 +		boot_progress_stage("rmxE: mac_enter enter");
  		error = mac_execve_enter(uap->mac_p, imgp);
 +		boot_progress_stage("rmxE: mac_enter done");
  		if (error) {
-@@ -5232,3 +5244,5 @@ __mac_execve(proc_t p, struct __mac_execve_args *uap, int32_t *retval __unused)
+@@ -5232,3 +5255,5 @@ __mac_execve(proc_t p, struct __mac_execve_args *uap, int32_t *retval __unused)
  		 */
 +		boot_progress_stage("rmxE: cloneproc enter");
  		imgp->ip_new_thread = cloneproc(old_task, NULL, p, CLONEPROC_EXEC);
 +		boot_progress_stage("rmxE: cloneproc done");
  		/* task and thread ref returned by cloneproc */
-@@ -5250,4 +5264,6 @@ __mac_execve(proc_t p, struct __mac_execve_args *uap, int32_t *retval __unused)
+@@ -5250,4 +5277,6 @@ __mac_execve(proc_t p, struct __mac_execve_args *uap, int32_t *retval __unused)
  
 +	boot_progress_stage("rmxE: locks enter");
  	proc_transend(p, 0);
  	proc_signalend(p, 0);
 +	boot_progress_stage("rmxE: locks done");
  
-@@ -5259,3 +5275,5 @@ __mac_execve(proc_t p, struct __mac_execve_args *uap, int32_t *retval __unused)
+@@ -5259,3 +5290,8 @@ __mac_execve(proc_t p, struct __mac_execve_args *uap, int32_t *retval __unused)
  	 */
 +	boot_progress_stage("rmxE: activate enter");
  	error = exec_activate_image(imgp);
 +	boot_progress_stage("rmxE: activate done");
++	boot_progress_stage("rmxE: probe now");
++	extern void rmx1901_probe_rows(void);
++	rmx1901_probe_rows();
  	/* thread and task ref returned for vfexec case */
-@@ -7035,3 +7053,5 @@ load_init_program_at_path(proc_t p, user_addr_t scratch_addr, const char* path)
+@@ -7035,3 +7073,5 @@ load_init_program_at_path(proc_t p, user_addr_t scratch_addr, const char* path)
  	argv0 = scratch_addr;
 +	boot_progress_stage("rmxE: copyout enter");
  	error = copyout(path, argv0, path_length);
 +	boot_progress_stage("rmxE: copyout done");
  	if (error) {
-@@ -7098,3 +7118,6 @@ load_init_program_at_path(proc_t p, user_addr_t scratch_addr, const char* path)
+@@ -7098,3 +7140,6 @@ load_init_program_at_path(proc_t p, user_addr_t scratch_addr, const char* path)
  
 -	return execve(p, &init_exec_args, retval);
 +	boot_progress_stage("rmxE: init execve enter");

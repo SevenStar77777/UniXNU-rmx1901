@@ -1,7 +1,7 @@
 diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
 --- a/bsd/kern/kern_exec.c
 +++ b/bsd/kern/kern_exec.c
-@@ -1,2 +1,15 @@
+@@ -2450,2 +2450,12 @@
  		unsigned char *rmx_h = (unsigned char *)imgp->ip_vdata;
  		char rmx_buf[96];
 +		{
@@ -14,7 +14,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
 +			snprintf(rmx_sbuf, sizeof(rmx_sbuf), "rmxF zlib=%d", rmx_ld_st);
 +			boot_progress_stage(rmx_sbuf);
 +		}
-@@ -1,1 +1,17 @@
+@@ -12950,1 +12960,15 @@
  	boot_progress_stage("rmxE: init execve enter");
 +	{
 +		/* rmx1901: the root image keeps Apple's decmpfs compression and this

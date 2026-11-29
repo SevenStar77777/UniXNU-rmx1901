@@ -65,7 +65,7 @@ new file mode 100644
 index 0000000..ad7fd65
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,576 @@
+@@ -0,0 +1,596 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -226,6 +226,8 @@ index 0000000..ad7fd65
 +extern uint32_t rmx_ufs_big_head;
 +
 +static char rmx_probe_done;
++static int rmx_probe_force;
++static vfs_context_t rmx_saved_ctx;
 +
 +static void
 +rmx_probe_hex(uint32_t v)
@@ -248,10 +250,11 @@ index 0000000..ad7fd65
 +	size_t got = 0, nz = 0, k;
 +	int err = EINVAL;
 +
-+	if (rmx_probe_done) {
++	if (rmx_probe_done && !rmx_probe_force) {
 +		return;
 +	}
 +	rmx_probe_done = 1;
++	rmx_probe_force = 0;
 +
 +	pbuf = (char *)kalloc_data(64, Z_WAITOK | Z_ZERO);
 +	err = vnode_lookup("/System/Library/CoreServices/SystemVersion.plist", 0, &pvp, ctx);
@@ -518,6 +521,7 @@ index 0000000..ad7fd65
 +		return EINVAL;
 +	}
 +
++	rmx_saved_ctx = ctx;
 +	rmx_probe_once(ctx);
 +
 +	c = (unsigned char *)kalloc_data(RMX_MAX_STREAM, Z_WAITOK);
@@ -641,4 +645,20 @@ index 0000000..ad7fd65
 +rmx1901_decmpfs_type4_registration(void)
 +{
 +	return &rmx_registration;
++}
++/*
++ * Round 12m: the panel keeps only the last six stage rows, so the two probe
++ * rows printed from rmx_fetch are pushed out by the exec rows that follow.
++ * kern_exec calls this right after "activate done", when the rows land last.
++ */
++void rmx1901_probe_rows(void);
++
++void
++rmx1901_probe_rows(void)
++{
++	if (rmx_saved_ctx == NULL) {
++		return;
++	}
++	rmx_probe_force = 1;
++	rmx_probe_once(rmx_saved_ctx);
 +}

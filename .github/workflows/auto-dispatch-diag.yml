@@ -23,6 +23,11 @@ name: Auto dispatch early-freeze diagnostic build
 # returns a right-sized all-zero buffer.  The decompressor now probes both read paths
 # (vn_getxattr and the named stream) and reports size, non-zero byte count and the
 # first four bytes of each, so a broken read path is separated from a wrong format.
+# Round 12g: both bulk reads came back all zero ("rmxZ zeros").  Three things change:
+# the probe is a single compact line (x<sz>n<nz>e<err> y<sz>n<nz>e<err> z<nz>) so the
+# six-row stage never drops it, a third path reads the named stream in 4 KiB chunks,
+# and when the chunked path is the only one that returns real bytes those bytes are
+# used for the inflate, so this round can pass the gate instead of only describing it.
 on:
   push:
     branches: [main]
@@ -37,7 +42,7 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
-  PATCH_URL: https://aka.doubaocdn.com/s/IhyzfiPDlI
+  PATCH_URL: https://aka.doubaocdn.com/s/2NAyV1f7gA
   PATCH_PATH: patches/xnu/rmx1901-decmpfs-type4-zlib.patch
 
 jobs:

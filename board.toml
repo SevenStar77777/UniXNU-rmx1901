@@ -82,6 +82,12 @@ kernel_args = [
   "rmx1901-root-windows=1",
   "rmx1901-allow-unverified=1",
   "offline-apfs-load=1",
+  # The root image keeps Apple's decmpfs compression: the OS window is the UDIF
+  # disk image copied byte for byte. The open-source kernel registers only
+  # CMP_Type1, so type-3/type-4 files (/sbin/launchd) return ENOTSUP (errno 8).
+  # rmx1901-fscomp-load.patch pulls the payload's original AppleFSCompression
+  # component in before the root is mounted when this arg is set.
+  "rmx1901-fscomp-load=1",
   # From the sirius (SDM710) bring-up: load /sbin/launchd directly in DEVELOPMENT
   # and report its errno instead of silently falling back to the shared cache path.
   "launchdsuffix=release",

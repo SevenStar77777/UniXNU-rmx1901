@@ -1,0 +1,202 @@
+name: Round probe build
+
+# Round 12p: the 12o panel said `rmxS e0 h00000000 c0 h00000000` with no exception,
+# i.e. even a direct device read through rmx1901_ufs_read delivered zeros - while the
+# same function read the SHNGROOT manifest at start() and the boot mounted APFS from
+# those windows.  So the question is where the bytes stop being real:
+#   * three direct reads in one row (LUN0 LBA 1 = "EFI PART", userdata block 0 =
+#     "SHNGROOT", and the same LBA a second time) show whether the driver is alive
+#     right now and whether a repeated read differs from the first one;
+#   * `rmx1 n<calls> z<zero> h<head>` counts every rmx1901_ufs_read the driver served
+#     and how many of those found the shared bounce buffer all zero right after the
+#     DMA, before anything is copied out - that separates "DMA never wrote" from
+#     "the copy lost it";
+#   * `rmx2 a<align> g<gap>/<pages> s<strategy> f<nz>/<got>e<err>` reports the DMA
+#     allocation's page alignment, how many of its first 18 pages are physically
+#     non-contiguous, how many strategy requests ran, and the VFS read of
+#     SystemVersion.plist that used to be rmxP.
+# This workflow is a slimmer copy of auto-dispatch-diag.yml: two patches are refreshed
+# from the build CDN with a hard checksum gate, then the macOS kernel job and the
+# payload assembly are dispatched in order and the volume is published as a release.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-dispatch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  PATCH_URL: https://aka.doubaocdn.com/s/Azxv4Iu982
+  PATCH_PATH: patches/xnu/rmx1901-decmpfs-type4-zlib.patch
+  PATCH_MD5: 95d9f68a0c09a57909eb0cf712281764
+  PATCH_URL_UFS: https://aka.doubaocdn.com/s/AfxnShZF92
+  PATCH_PATH_UFS: patches/xnu/sweet-ufs-root.patch
+  PATCH_MD5_UFS: b25454e9cca4d30a307eb0589c5bd1cf
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refresh the patches from the CDN
+        run: |
+          set -uo pipefail
+          refresh_one() {
+            url="$1"; path="$2"; want="$3"
+            curl -sSL --connect-timeout 20 --max-time 120 "$url" -o /tmp/rmx.patch || true
+            if [ ! -s /tmp/rmx.patch ]; then
+              got="$(md5sum "$path" | cut -d' ' -f1)"
+              if [ "$got" = "$want" ]; then
+                echo "$path: CDN fetch failed but the tree already has $want"
+                return 0
+              fi
+              echo "::error::$path: CDN fetch failed and the tree has $got, want $want"
+              return 1
+            fi
+            got="$(md5sum /tmp/rmx.patch | cut -d' ' -f1)"
+            if [ "$got" != "$want" ]; then
+              echo "::error::$path: CDN content is $got, want $want (stale CDN asset?)"
+              return 1
+            fi
+            if cmp -s /tmp/rmx.patch "$path"; then
+              echo "$path already up to date"; return 0
+            fi
+            cp /tmp/rmx.patch "$path"
+            git config user.name "rmx1901 ci"
+            git config user.email "ci@users.noreply.github.com"
+            git add "$path"
+            git commit -m "patch: refresh $(basename "$path") from the build CDN" || return 0
+            git push origin HEAD:main || { echo "::error::push failed for $path"; return 1; }
+            echo "$path updated and pushed"
+          }
+          status=0
+          refresh_one "$PATCH_URL" "$PATCH_PATH" "$PATCH_MD5" || status=1
+          refresh_one "$PATCH_URL_UFS" "$PATCH_PATH_UFS" "$PATCH_MD5_UFS" || status=1
+          exit "$status"
+
+      - name: Dispatch the kernel build and wait for it
+        id: kernel
+        run: |
+          set -uo pipefail
+          since=$(date -u +%s)
+          rc=0
+          code=$(curl -sS -o /tmp/dispatch.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" \
+            -d '{"ref":"main","inputs":{"device_repository":"SevenStar77777/UniXNU-rmx1901","device_ref":"main","unixnu_ref":"main","defconfig":"rmx1901_defconfig","steps":"kernel","xcode":"26.6","ipsw_url":"","pre_build":""}}' 2>&1) || rc=$?
+          echo "kernel dispatch: rc=$rc http=$code"
+          if [ "$rc" != "0" ] || { [ "$code" != "204" ] && [ "$code" != "202" ]; }; then
+            cat /tmp/dispatch.json; exit 1
+          fi
+          run_id=""
+          for i in $(seq 1 40); do
+            run_id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 10 \
+              --json databaseId,createdAt \
+              --jq "map(select((.createdAt|fromdateiso8601) >= $since)) | .[0].databaseId // empty")
+            [ -n "$run_id" ] && break
+            sleep 15
+          done
+          echo "kernel run: $run_id"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          [ -z "$run_id" ] && exit 1
+          for i in $(seq 1 300); do
+            status=$(gh run view "$run_id" --repo "$REPO" --json status,conclusion --jq '"\(.status)|\(.conclusion)"')
+            echo "kernel run $run_id: $status"
+            case "$status" in completed*) break ;; esac
+            sleep 60
+          done
+
+      - name: Publish the kernel logs even if the build failed
+        if: always()
+        run: |
+          set -euo pipefail
+          run_id="${{ steps.kernel.outputs.run_id }}"
+          [ -z "$run_id" ] && exit 0
+          rm -rf /tmp/klog /tmp/klog.tgz
+          gh run download "$run_id" --repo "$REPO" -p '*-logs-*' -D /tmp/klog || true
+          if [ -d /tmp/klog ]; then
+            tar -C /tmp/klog -czf /tmp/klog.tgz . || true
+            tag="logs-$run_id"
+            gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+            gh release create "$tag" --repo "$REPO" \
+              --title "build logs for run $run_id" --notes "text logs of kernel run $run_id" /tmp/klog.tgz
+          fi
+
+      - name: Stop here if the kernel build failed
+        run: |
+          set -euo pipefail
+          conclusion=$(gh run view "${{ steps.kernel.outputs.run_id }}" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "kernel conclusion: $conclusion"
+          [ "$conclusion" = "success" ] || exit 1
+
+      - name: Dispatch the payload build and wait for it
+        id: payload
+        run: |
+          set -uo pipefail
+          since=$(date -u +%s)
+          rc=0
+          code=$(curl -sS -o /tmp/dispatch2.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/workflows/unixnu-efi.yml/dispatches" \
+            -d "{\"ref\":\"main\",\"inputs\":{\"kernel_run_id\":\"${{ steps.kernel.outputs.run_id }}\"}}" 2>&1) || rc=$?
+          echo "payload dispatch: rc=$rc http=$code"
+          if [ "$rc" != "0" ] || { [ "$code" != "204" ] && [ "$code" != "202" ]; }; then
+            cat /tmp/dispatch2.json; exit 1
+          fi
+          run_id=""
+          for i in $(seq 1 40); do
+            run_id=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 10 \
+              --json databaseId,createdAt \
+              --jq "map(select((.createdAt|fromdateiso8601) >= $since)) | .[0].databaseId // empty")
+            [ -n "$run_id" ] && break
+            sleep 15
+          done
+          echo "payload run: $run_id"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          [ -z "$run_id" ] && exit 1
+          for i in $(seq 1 180); do
+            status=$(gh run view "$run_id" --repo "$REPO" --json status,conclusion --jq '"\(.status)|\(.conclusion)"')
+            echo "payload run $run_id: $status"
+            case "$status" in completed*) break ;; esac
+            sleep 30
+          done
+          conclusion=$(gh run view "$run_id" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "payload conclusion: $conclusion"
+          [ "$conclusion" = "success" ] || exit 1
+
+      - name: Download the payload volume
+        run: |
+          set -euo pipefail
+          gh run download "${{ steps.payload.outputs.run_id }}" --repo "$REPO" \
+            -n rmx1971-payload -D /tmp/payload
+          find /tmp/payload -type f -printf '%p %s\n'
+
+      - name: Publish it as a release asset
+        run: |
+          set -euo pipefail
+          f=$(find /tmp/payload -name '*.img' -type f | head -1)
+          cp "$f" /tmp/payload.img
+          checksum=$(sha256sum /tmp/payload.img | cut -d' ' -f1)
+          tag="payload-${{ steps.payload.outputs.run_id }}"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" \
+            --title "payload volume for run ${{ steps.payload.outputs.run_id }}" \
+            --notes "kernel run ${{ steps.kernel.outputs.run_id }}, payload run ${{ steps.payload.outputs.run_id }}, sha256 $checksum" \
+            /tmp/payload.img
+          {
+            echo "kernel_run=${{ steps.kernel.outputs.run_id }}"
+            echo "payload_run=${{ steps.payload.outputs.run_id }}"
+            echo "sha256=$checksum"
+            echo "url=https://github.com/$REPO/releases/download/$tag/payload.img"
+          } >> "$GITHUB_STEP_SUMMARY"

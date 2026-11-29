@@ -37,7 +37,9 @@ name: Auto dispatch early-freeze diagnostic build
 # Round 12k: run 29 died in the CDN refresh step after five minutes, i.e. the fetch of the
 # patch hung from the runner even though the same URL answers in 0.2 s here.  That step is
 # now best effort (short timeouts, keeps the patch already in the tree), because it only
-# exists to spare re-typing the diff and must never be able to block a build.
+# exists to spare re-typing the diff and must never be able to block a build.  The attach
+# rule also takes the oldest in-flight kernel run rather than the newest, so it follows the
+# build that will reach a runner first instead of the one queued behind it.
 on:
   push:
     branches: [main]
@@ -98,8 +100,10 @@ jobs:
           run_id="${INPUT_KERNEL_RUN_ID:-}"
           if [ -z "$run_id" ]; then
             run_id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 10 \
-              --json databaseId,status \
-              --jq 'map(select(.status != "completed")) | .[0].databaseId // empty')
+              --json databaseId,status,createdAt \
+              --jq 'map(select(.status != "completed")) | sort_by(.createdAt) | .[0].databaseId // empty')
+            # oldest in flight first: the runners here queue, so the run that started
+            # earliest is the one that will produce an artifact soonest
           fi
           if [ -n "$run_id" ]; then
             echo "attaching to the kernel run already in flight: $run_id"

@@ -53,6 +53,15 @@ name: Auto dispatch early-freeze diagnostic build
 # is now hooked after both sites, preceded by a "probe now" marker row, so a missing
 # probe can be told apart from a hook that never runs.  Both patches are refreshed from
 # the CDN and the refresh hard-fails on a checksum mismatch instead of building stale.
+# Round 12o: the hook fired and printed `rmxP nz0/64 e0 h00000000` with
+# `rmxU n0 c0 l0 h00000000`: a 64-byte read of a supposedly plain file returned 64 zero
+# bytes, and the driver recorded no large reads at all.  Both are consistent with that
+# file being decmpfs-compressed as well, i.e. rmxP was repeating rmxZ.  This round
+# prints the resource fork size of the probed file (rs0 means it really is uncompressed
+# and the zero read is a VFS/UBC failure), adds a probe that skips the VFS entirely
+# (read the userdata partition's block 0, which must begin with SHNG from the SHNGROOT
+# manifest, then the APFS container superblock at partition block 0x100, which must
+# begin with NXSB), and counts every strategy read instead of only the large ones.
 on:
   push:
     branches: [main]
@@ -67,12 +76,12 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
-  PATCH_URL: https://aka.doubaocdn.com/s/Ljz3rVA7tH
+  PATCH_URL: https://aka.doubaocdn.com/s/NZF4axW4zw
   PATCH_PATH: patches/xnu/rmx1901-decmpfs-type4-zlib.patch
-  PATCH_MD5: f502f66f6eb55fa7be172a51234a9f12
-  PATCH_URL_UFS: https://aka.doubaocdn.com/s/wUwW9YWxq0
+  PATCH_MD5: 9599e44b95b9a451ddbd1706ad8d8dee
+  PATCH_URL_UFS: https://aka.doubaocdn.com/s/ZRQBtp4UIA
   PATCH_PATH_UFS: patches/xnu/sweet-ufs-root.patch
-  PATCH_MD5_UFS: 1f145aacd4a91be938c36db6b10bf49a
+  PATCH_MD5_UFS: 5aad26962c269b9e813226d967894116
   PATCH_URL_EXEC: https://aka.doubaocdn.com/s/oIqEQYJ4p4
   PATCH_PATH_EXEC: patches/xnu/rmx1901-exec-panel.patch
   PATCH_MD5_EXEC: aec532849c49d4002332532e7091312c

@@ -18,8 +18,11 @@ name: Auto dispatch early-freeze diagnostic build
 # 400-line diff never has to be re-typed by hand (only PATCH_URL changes between
 # rounds).  The kernel build is then dispatched against that refreshed main.
 # Round 12e: the stream itself is wrong-shaped for inflate (z=-3, 0 bytes out), so the
-# decompressor now tries a small matrix of leading offsets and both windowBits, and
-# reports one compact line: csz, the first four bytes, and the last zlib error.
+# decompressor tries a matrix of leading offsets and both windowBits.
+# Round 12f: the panel showed csz=233318 with b=00000000, i.e. the resource fork read
+# returns a right-sized all-zero buffer.  The decompressor now probes both read paths
+# (vn_getxattr and the named stream) and reports size, non-zero byte count and the
+# first four bytes of each, so a broken read path is separated from a wrong format.
 on:
   push:
     branches: [main]
@@ -34,7 +37,7 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
-  PATCH_URL: https://aka.doubaocdn.com/s/cHvq9R3lX3
+  PATCH_URL: https://aka.doubaocdn.com/s/IhyzfiPDlI
   PATCH_PATH: patches/xnu/rmx1901-decmpfs-type4-zlib.patch
 
 jobs:

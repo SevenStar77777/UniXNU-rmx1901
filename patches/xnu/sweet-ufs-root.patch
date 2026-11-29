@@ -1,9 +1,9 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
 new file mode 100644
-index 0000000..8337155
+index 0000000..3b216da
 --- /dev/null
 +++ b/bsd/dev/sweet_ufs.c
-@@ -0,0 +1,654 @@
+@@ -0,0 +1,691 @@
 +/*
 + * Internal UFS root device for the Realme 5 Pro (RMX1971, codename "sweet"), read-only.
 + *
@@ -150,6 +150,18 @@ index 0000000..8337155
 +uint32_t rmx_ufs_big_head;
 +uint64_t rmx_ufs_reads;
 +
++/* Round 12p: separate "the driver never got the data" from "the copy into the
++ * caller's buffer lost it".  Every successful rmx1901_ufs_read is counted, and
++ * the first 64 bytes of the shared bounce buffer are examined right after the
++ * DMA completes, before anything is copied out. */
++uint64_t rmx_ufs_calls;
++uint64_t rmx_ufs_zero;
++uint32_t rmx_ufs_last_head;
++uint64_t rmx_strategy_calls;
++uint32_t rmx_dma_align;                 /* su.dma & 0xfff, 0 means page aligned */
++uint32_t rmx_dma_gap;                   /* pages whose PA is not dma_pa + i*4096 */
++uint32_t rmx_dma_pages;
++
 +static char ufs_want[64] = "userdata";
 +static LCK_GRP_DECLARE(sweet_ufs_grp, "sweet_ufs");
 +static LCK_MTX_DECLARE(sweet_ufs_lock, &sweet_ufs_grp);
@@ -279,6 +291,19 @@ index 0000000..8337155
 +	lck_mtx_lock(&sweet_ufs_lock);
 +	error = ufs_read_blocks(lba, count);
 +	if (!error) {
++		const unsigned char *bb = (const unsigned char *)(su.dma + DMA_BOUNCE);
++		unsigned nz = 0, i;
++		for (i = 0; i < 64; i++) {
++			if (bb[i]) {
++				nz++;
++			}
++		}
++		rmx_ufs_calls++;
++		if (!nz) {
++			rmx_ufs_zero++;
++		}
++		rmx_ufs_last_head = ((uint32_t)bb[0] << 24) | ((uint32_t)bb[1] << 16) |
++		    ((uint32_t)bb[2] << 8) | (uint32_t)bb[3];
 +		__atomic_fetch_add(&native_ufs_block_reads, count, __ATOMIC_RELAXED);
 +		memcpy(out, (const void *)(su.dma + DMA_BOUNCE),
 +		    (size_t)count * UFS_BLOCK);
@@ -423,6 +448,7 @@ index 0000000..8337155
 +	}
 +
 +	lck_mtx_lock(&sweet_ufs_lock);
++	rmx_strategy_calls++;
 +	for (uint32_t done = 0; done < count;) {
 +		uint64_t pos = off + done;
 +		uint64_t lba = pos / UFS_BLOCK;
@@ -581,6 +607,17 @@ index 0000000..8337155
 +		return ENOMEM;
 +	}
 +	su.dma_pa = ptoa_64(pn);
++	/* 12p: the PRDT hands out dma_pa + offset, so the whole bounce buffer has
++	 * to be one physically contiguous run.  Check it instead of assuming it. */
++	rmx_dma_align = (uint32_t)((uintptr_t)su.dma & 0xfffu);
++	for (unsigned i = 1; i <= 17; i++) {
++		ppnum_t q = pmap_find_phys(kernel_pmap,
++		    (addr64_t)(su.dma + (vm_offset_t)i * 4096u));
++		rmx_dma_pages++;
++		if (!q || ptoa_64(q) != su.dma_pa + (uint64_t)i * 4096u) {
++			rmx_dma_gap++;
++		}
++	}
 +	su.lun = 0;
 +	su.secsize = DEV_BSIZE;
 +

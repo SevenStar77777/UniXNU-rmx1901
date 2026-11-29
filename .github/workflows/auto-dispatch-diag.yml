@@ -10,6 +10,10 @@ name: Auto dispatch early-freeze diagnostic build
 # read without an authenticated GitHub session.
 # Round 12b: kalloc is not declared under XNU_KERNEL_PRIVATE; the decompressor uses
 # kalloc_data/kfree_data like the rest of bsd/kern.
+# Round 12c: the first payload built with this decompressor panicked with pc=0 inside
+# inflateInit_, i.e. zlib called a NULL zalloc: this kernel build of zlib defines
+# NO_ZCFUNCS, so uncompress() (which leaves zalloc == NULL) can never work here.
+# The decompressor now drives inflate() itself with a kalloc_data-backed zalloc.
 on:
   push:
     branches: [main]

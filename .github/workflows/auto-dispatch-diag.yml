@@ -1,8 +1,11 @@
 name: Auto dispatch early-freeze diagnostic build
 
-# Round 11d: nightly.link returns 500 for the finished payload run 46244791658, so this
-# workflow downloads the artifact with the runner token and publishes it as a release
-# asset, which is a plain unauthenticated download URL for the flashing machine.
+# Round 12: decmpfs type 4 is zlib (stream in the resource fork, not LZVN).
+# patches/xnu/rmx1901-decmpfs-type4-zlib.patch registers our own type 4 decompressor
+# (resource fork + the zlib uncompress() already linked into the kernel) and replaces
+# whatever AppleFSCompression installed.  This workflow chains the two runs a flashable
+# volume needs - the macOS kernel build, then the EFI/payload assembly - and publishes
+# payload.img as a release asset (nightly.link keeps returning 500).
 on:
   push:
     branches: [main]
@@ -15,32 +18,73 @@ permissions:
   actions: write
 
 jobs:
-  publish-payload:
+  build-and-publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: SevenStar77777/UniXNU-rmx1901
-      PAYLOAD_RUN_ID: "46244791658"
-      TAG: payload-46244791658
     steps:
-      - name: Download the payload artifact
+      - name: Dispatch the kernel build and wait for it
+        id: kernel
         run: |
           set -euo pipefail
-          gh run download "$PAYLOAD_RUN_ID" --repo "$REPO" -n rmx1971-payload -D /tmp/payload
+          since=$(date -u +%s)
+          gh workflow run unixnu-kernel.yml --repo "$REPO" \
+            -f defconfig=rmx1901_defconfig -f steps=kernel -f xcode=26.6
+          run_id=""
+          for i in $(seq 1 60); do
+            run_id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 5 \
+              --json databaseId,createdAt \
+              --jq "map(select((.createdAt|fromdateiso8601) >= $since)) | .[0].databaseId // empty")
+            [ -n "$run_id" ] && break
+            sleep 15
+          done
+          echo "kernel run: $run_id"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          gh run watch "$run_id" --repo "$REPO" --exit-status --interval 60
+
+      - name: Dispatch the payload build and wait for it
+        id: payload
+        run: |
+          set -euo pipefail
+          since=$(date -u +%s)
+          gh workflow run unixnu-efi.yml --repo "$REPO" \
+            -f kernel_run_id="${{ steps.kernel.outputs.run_id }}"
+          run_id=""
+          for i in $(seq 1 60); do
+            run_id=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 5 \
+              --json databaseId,createdAt \
+              --jq "map(select((.createdAt|fromdateiso8601) >= $since)) | .[0].databaseId // empty")
+            [ -n "$run_id" ] && break
+            sleep 15
+          done
+          echo "payload run: $run_id"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          gh run watch "$run_id" --repo "$REPO" --exit-status --interval 60
+
+      - name: Download the payload volume
+        run: |
+          set -euo pipefail
+          gh run download "${{ steps.payload.outputs.run_id }}" --repo "$REPO" \
+            -n rmx1971-payload -D /tmp/payload
           find /tmp/payload -type f -printf '%p %s\n'
 
       - name: Publish it as a release asset
         run: |
           set -euo pipefail
           f=$(find /tmp/payload -name '*.img' -type f | head -1)
-          echo "asset: $f"
           cp "$f" /tmp/payload.img
           checksum=$(sha256sum /tmp/payload.img | cut -d' ' -f1)
-          echo "sha256: $checksum"
-          gh release delete "$TAG" --repo "$REPO" --yes || true
-          gh release create "$TAG" --repo "$REPO" \
-            --title "payload volume for run $PAYLOAD_RUN_ID" \
-            --notes "rmx1971 payload volume rebuilt with the EFI binaries (UniXNU.efi + DarwinBoot.efi), kernel run 46243237584, sha256 $checksum" \
+          tag="payload-${{ steps.payload.outputs.run_id }}"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" \
+            --title "payload volume for run ${{ steps.payload.outputs.run_id }}" \
+            --notes "kernel run ${{ steps.kernel.outputs.run_id }}, payload run ${{ steps.payload.outputs.run_id }}, sha256 $checksum" \
             /tmp/payload.img
-          echo "url=https://github.com/$REPO/releases/download/$TAG/payload.img" >> "$GITHUB_STEP_SUMMARY"
-          echo "sha256=$checksum" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "kernel_run=${{ steps.kernel.outputs.run_id }}"
+            echo "payload_run=${{ steps.payload.outputs.run_id }}"
+            echo "sha256=$checksum"
+            echo "url=https://github.com/$REPO/releases/download/$tag/payload.img"
+          } >> "$GITHUB_STEP_SUMMARY"

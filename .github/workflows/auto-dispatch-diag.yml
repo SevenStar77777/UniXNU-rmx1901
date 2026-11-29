@@ -6,9 +6,8 @@ name: Auto dispatch early-freeze diagnostic build
 # whatever AppleFSCompression installed.  This workflow chains the two runs a flashable
 # volume needs - the macOS kernel build, then the EFI/payload assembly - and publishes
 # payload.img as a release asset (nightly.link keeps returning 500).
-# Round 12a: the first patch revision was a zero-context (git diff -U0) diff and the
-# build step rejected it; it is now a normal 3-context diff, and the decompressor adds
-# sys/xattr.h plus a self prototype before this rerun.
+# Round 12a: build logs are now published as a release too, so a failed build can be
+# read without an authenticated GitHub session.
 on:
   push:
     branches: [main]
@@ -45,7 +44,32 @@ jobs:
           done
           echo "kernel run: $run_id"
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
-          gh run watch "$run_id" --repo "$REPO" --exit-status --interval 60
+          gh run watch "$run_id" --repo "$REPO" --interval 60
+
+      - name: Publish the kernel logs even if the build failed
+        if: always()
+        run: |
+          set -euo pipefail
+          run_id="${{ steps.kernel.outputs.run_id }}"
+          if [ -z "$run_id" ]; then echo "no kernel run id"; exit 0; fi
+          rm -rf /tmp/klog /tmp/klog.tgz
+          gh run download "$run_id" --repo "$REPO" -n "unixnu-rmx1901-logs-1" -D /tmp/klog || \
+            gh run download "$run_id" --repo "$REPO" -p '*-logs-*' -D /tmp/klog || true
+          find /tmp/klog -type f -printf '%p %s\n' 2>/dev/null || true
+          if [ -d /tmp/klog ]; then
+            tar -C /tmp/klog -czf /tmp/klog.tgz . || true
+            tag="logs-$run_id"
+            gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+            gh release create "$tag" --repo "$REPO" \
+              --title "build logs for run $run_id" --notes "text logs of kernel run $run_id" /tmp/klog.tgz
+          fi
+
+      - name: Stop here if the kernel build failed
+        run: |
+          set -euo pipefail
+          conclusion=$(gh run view "${{ steps.kernel.outputs.run_id }}" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "kernel conclusion: $conclusion"
+          if [ "$conclusion" != "success" ]; then echo "::error::kernel build failed, stopping"; exit 1; fi
 
       - name: Dispatch the payload build and wait for it
         id: payload

@@ -49,16 +49,13 @@ rmx1901-launchd-read-probe.patch
 # or page-in path bailed with ENOTSUP because the on-disk type (4/9) has no
 # decompressor. One build names the layer; no behaviour change.
 rmx1901-decmpfs-state-probe.patch
-# The probe named the layer: the decmpfs gate opens (UF_COMPRESSED, 16-byte
-# header, payload in the resource fork) but nothing is registered for the on-disk
-# type, so every read returns ENOTSUP and pid 1 dies with errno 8. This loads the
-# original AppleFSCompression component that the payload carries - the same one a
-# real 21H461 kernelcache runs - right before the first pid-1 exec, i.e. after the
-# root is mounted and IOKit can resolve the kext.
-rmx1901-fscomp-exec.patch
-# The kmod load returned KERN_SUCCESS (rmxF zlib=0) yet the header is still all
-# zeros, so the load result alone does not settle whether the type got a
-# decompressor. This prints what decmpfs_file_is_compressed decided
-# (rmxI ty/usz/at) and what the decompressor actually returned plus the first four
-# bytes it produced (rmxR e/n/m). No behaviour change.
+# Round 10: the runtime kmod load is DISABLED. Round 9 measured it end to end:
+# OSKextLoadKextWithIdentifier returned KERN_SUCCESS (rmxF zlib=0) but the
+# decompressor it had just registered returned ENOMEM (rmxR e=12) with zero
+# bytes out (n=0, m=ffffffff), i.e. the table was overwritten by a copy whose
+# code/data is not relocated the way the prelinked component is. The iPadOS
+# 17.7.11 profile's prelink roots already list
+# com.apple.AppleFSCompression.AppleFSCompressionTypeZlib, so the second load
+# only clobbers it. Leave the load off and let the prelinked registration stand.
+# rmx1901-fscomp-exec.patch
 rmx1901-decmpfs-result-probe.patch

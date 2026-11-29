@@ -28,14 +28,12 @@ name: Auto dispatch early-freeze diagnostic build
 # six-row stage never drops it, a third path reads the named stream in 4 KiB chunks,
 # and when the chunked path is the only one that returns real bytes those bytes are
 # used for the inflate, so this round can pass the gate instead of only describing it.
-# Round 12h: run 26 died in 24 s without ever dispatching a kernel build.  The gh CLI
-# dispatch is replaced by an explicit REST POST whose HTTP status is checked, and any
-# refusal is published as a release body, because the job log needs a signed-in session.
-# Round 12i: run 12h still died inside the dispatch step, in about two seconds, and it
-# never reached the error handler, which means the curl assignment itself failed under
-# set -e.  Both dispatches now run with the error captured (rc plus the merged body)
-# and write it into ci-dispatch-error.txt on main, because that push is the one write
-# this workflow is already proven to be allowed to make.
+# Round 12j: rounds 12h and 12i both reported "Dispatch the kernel build ... = failure"
+# only seconds after the POST, while the API shows the kernel run was created and was
+# still alive.  So the dispatch was fine and `gh run watch` was what died: this repo's
+# macOS runners queue for a long time, and the watch call gives up on a run that is not
+# running yet.  Waiting is now a plain poll on status/conclusion, and if a kernel run is
+# already in flight this run attaches to it instead of queueing a second build.
 on:
   push:
     branches: [main]
@@ -52,11 +50,12 @@ env:
   REPO: SevenStar77777/UniXNU-rmx1901
   PATCH_URL: https://aka.doubaocdn.com/s/2NAyV1f7gA
   PATCH_PATH: patches/xnu/rmx1901-decmpfs-type4-zlib.patch
+  INPUT_KERNEL_RUN_ID: ""
 
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
@@ -73,11 +72,11 @@ jobs:
             git config user.email "ci@users.noreply.github.com"
             git add "$PATCH_PATH"
             git commit -m "patch: refresh the type 4 decompressor from the build CDN"
-            git push
+            git push origin HEAD:main
             echo "patch updated and pushed"
           fi
 
-      - name: Dispatch the kernel build and wait for it
+      - name: Pick or dispatch the kernel build
         id: kernel
         run: |
           set -uo pipefail
@@ -87,32 +86,47 @@ jobs:
             git add ci-dispatch-error.txt
             git -c user.name="rmx1901 ci" -c user.email="ci@users.noreply.github.com" \
               commit -m "ci: record a failed workflow dispatch" >/dev/null 2>&1 || true
-            git push >/dev/null 2>&1 || true
+            git push origin HEAD:main >/dev/null 2>&1 || true
           }
           since=$(date -u +%s)
-          rc=0
-          code=$(curl -sS -o /tmp/dispatch.json -w '%{http_code}' -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" \
-            -d '{"ref":"main","inputs":{"device_repository":"SevenStar77777/UniXNU-rmx1901","device_ref":"main","unixnu_ref":"main","defconfig":"rmx1901_defconfig","steps":"kernel","xcode":"26.6","ipsw_url":"","pre_build":""}}' 2>&1) || rc=$?
-          echo "kernel dispatch: rc=$rc http=$code"
-          if [ "$rc" != "0" ] || [ "$code" != "202" ]; then
-            report "kernel dispatch failed" "$rc" "$code" /tmp/dispatch.json
-            exit 1
+          run_id="${INPUT_KERNEL_RUN_ID:-}"
+          if [ -z "$run_id" ]; then
+            run_id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 10 \
+              --json databaseId,status \
+              --jq 'map(select(.status != "completed")) | .[0].databaseId // empty')
           fi
-          set -e
-          run_id=""
-          for i in $(seq 1 60); do
-            run_id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 5 \
-              --json databaseId,createdAt \
-              --jq "map(select((.createdAt|fromdateiso8601) >= $since)) | .[0].databaseId // empty")
-            [ -n "$run_id" ] && break
-            sleep 15
-          done
+          if [ -n "$run_id" ]; then
+            echo "attaching to the kernel run already in flight: $run_id"
+          else
+            rc=0
+            code=$(curl -sS -o /tmp/dispatch.json -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" \
+              -d '{"ref":"main","inputs":{"device_repository":"SevenStar77777/UniXNU-rmx1901","device_ref":"main","unixnu_ref":"main","defconfig":"rmx1901_defconfig","steps":"kernel","xcode":"26.6","ipsw_url":"","pre_build":""}}' 2>&1) || rc=$?
+            echo "kernel dispatch: rc=$rc http=$code"
+            if [ "$rc" != "0" ] || { [ "$code" != "204" ] && [ "$code" != "202" ]; }; then
+              report "kernel dispatch failed" "$rc" "$code" /tmp/dispatch.json
+              exit 1
+            fi
+            for i in $(seq 1 40); do
+              run_id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 10 \
+                --json databaseId,createdAt \
+                --jq "map(select((.createdAt|fromdateiso8601) >= $since)) | .[0].databaseId // empty")
+              [ -n "$run_id" ] && break
+              sleep 15
+            done
+          fi
           echo "kernel run: $run_id"
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
-          gh run watch "$run_id" --repo "$REPO" --interval 60
+          if [ -z "$run_id" ]; then report "kernel run id never appeared" "0" "" /dev/null; exit 1; fi
+          status=""
+          for i in $(seq 1 300); do
+            status=$(gh run view "$run_id" --repo "$REPO" --json status,conclusion --jq '"\(.status)|\(.conclusion)"')
+            echo "kernel run $run_id: $status"
+            case "$status" in completed*) break ;; esac
+            sleep 60
+          done
 
       - name: Publish the kernel logs even if the build failed
         if: always()
@@ -149,7 +163,7 @@ jobs:
             git add ci-dispatch-error.txt
             git -c user.name="rmx1901 ci" -c user.email="ci@users.noreply.github.com" \
               commit -m "ci: record a failed workflow dispatch" >/dev/null 2>&1 || true
-            git push >/dev/null 2>&1 || true
+            git push origin HEAD:main >/dev/null 2>&1 || true
           }
           since=$(date -u +%s)
           rc=0
@@ -159,14 +173,13 @@ jobs:
             "https://api.github.com/repos/$REPO/actions/workflows/unixnu-efi.yml/dispatches" \
             -d "{\"ref\":\"main\",\"inputs\":{\"kernel_run_id\":\"${{ steps.kernel.outputs.run_id }}\"}}" 2>&1) || rc=$?
           echo "payload dispatch: rc=$rc http=$code"
-          if [ "$rc" != "0" ] || [ "$code" != "202" ]; then
+          if [ "$rc" != "0" ] || { [ "$code" != "204" ] && [ "$code" != "202" ]; }; then
             report "payload dispatch failed" "$rc" "$code" /tmp/dispatch2.json
             exit 1
           fi
-          set -e
           run_id=""
-          for i in $(seq 1 60); do
-            run_id=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 5 \
+          for i in $(seq 1 40); do
+            run_id=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 10 \
               --json databaseId,createdAt \
               --jq "map(select((.createdAt|fromdateiso8601) >= $since)) | .[0].databaseId // empty")
             [ -n "$run_id" ] && break
@@ -174,7 +187,19 @@ jobs:
           done
           echo "payload run: $run_id"
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
-          gh run watch "$run_id" --repo "$REPO" --exit-status --interval 60
+          if [ -z "$run_id" ]; then report "payload run id never appeared" "0" "" /dev/null; exit 1; fi
+          for i in $(seq 1 180); do
+            status=$(gh run view "$run_id" --repo "$REPO" --json status,conclusion --jq '"\(.status)|\(.conclusion)"')
+            echo "payload run $run_id: $status"
+            case "$status" in completed*) break ;; esac
+            sleep 30
+          done
+          conclusion=$(gh run view "$run_id" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "payload conclusion: $conclusion"
+          if [ "$conclusion" != "success" ]; then
+            report "payload build concluded $conclusion" "0" "" /dev/null
+            exit 1
+          fi
 
       - name: Download the payload volume
         run: |

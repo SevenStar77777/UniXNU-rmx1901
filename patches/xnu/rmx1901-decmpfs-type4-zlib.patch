@@ -62,10 +62,10 @@ index ff8c5e3..7f6bc3f 100644
  
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..ad7fd65
+index 0000000..63b93f2
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,643 @@
+@@ -0,0 +1,675 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -225,6 +225,13 @@ index 0000000..ad7fd65
 +extern uint64_t rmx_ufs_big_lba;
 +extern uint32_t rmx_ufs_big_head;
 +extern uint64_t rmx_ufs_reads;
++extern uint64_t rmx_ufs_calls;
++extern uint64_t rmx_ufs_zero;
++extern uint32_t rmx_ufs_last_head;
++extern uint64_t rmx_strategy_calls;
++extern uint32_t rmx_dma_align;
++extern uint32_t rmx_dma_gap;
++extern uint32_t rmx_dma_pages;
 +extern int rmx1901_ufs_read(uint64_t lba, uint32_t count, void *out);
 +extern void rmx1901_ufs_geometry(uint64_t *first, uint64_t *nblocks,
 +    uint32_t *block_bytes);
@@ -232,6 +239,9 @@ index 0000000..ad7fd65
 +static char rmx_probe_done;
 +static int rmx_probe_force;
 +static vfs_context_t rmx_saved_ctx;
++static size_t rmx_p_nz, rmx_p_got, rmx_p_rs;
++static int rmx_p_err;
++static uint32_t rmx_p_head;
 +
 +static void
 +rmx_probe_hex(uint32_t v)
@@ -281,33 +291,29 @@ index 0000000..ad7fd65
 +		(void)vn_getxattr(pvp, XATTR_RESOURCEFORK_NAME, NULL, &rsz,
 +		    XATTR_NOSECURITY, decmpfs_ctx);
 +	}
-+	rmx_begin();
-+	rmx_s("rmxP nz");
-+	rmx_d((long long)nz);
-+	rmx_s("/");
-+	rmx_d((long long)got);
-+	rmx_s(" e");
-+	rmx_d(err);
-+	rmx_s(" rs");
-+	rmx_d((long long)rsz);
-+	rmx_s(" h");
++	rmx_p_nz = nz;
++	rmx_p_got = got;
++	rmx_p_err = err;
++	rmx_p_rs = rsz;
 +	if (got > 0) {
-+		rmx_hex4((const unsigned char *)pbuf);
-+	} else {
-+		rmx_s("----");
++		rmx_p_head = ((uint32_t)(unsigned char)pbuf[0] << 24) |
++		    ((uint32_t)(unsigned char)pbuf[1] << 16) |
++		    ((uint32_t)(unsigned char)pbuf[2] << 8) |
++		    (uint32_t)(unsigned char)pbuf[3];
 +	}
-+	rmx_end();
 +	{
-+		unsigned char *sb;
++		unsigned char *sb, *sb2;
 +		uint64_t first = 0, nb = 0;
 +		uint32_t bs = 0;
-+		int serr = EINVAL, cerr = EINVAL;
++		int serr = EINVAL, cerr = EINVAL, terr = EINVAL;
 +
 +		rmx1901_ufs_geometry(&first, &nb, &bs);
 +		sb = (unsigned char *)kalloc_data((size_t)bs, Z_WAITOK | Z_ZERO);
-+		if (sb != NULL && bs == 4096 && nb != 0) {
-+			serr = rmx1901_ufs_read(first, 1, sb);
-+			cerr = rmx1901_ufs_read(first + 0x100, 1, sb);
++		sb2 = (unsigned char *)kalloc_data((size_t)bs, Z_WAITOK | Z_ZERO);
++		if (sb != NULL && sb2 != NULL && bs == 4096 && nb != 0) {
++			serr = rmx1901_ufs_read(1, 1, sb);        /* LUN0 LBA 1: "EFI PART" */
++			cerr = rmx1901_ufs_read(first, 1, sb2);   /* userdata block 0: "SHNGROOT" */
++			terr = rmx1901_ufs_read(first, 1, sb);    /* same LBA again, third buffer */
 +		}
 +		rmx_begin();
 +		rmx_s("rmxS e");
@@ -321,14 +327,52 @@ index 0000000..ad7fd65
 +		rmx_s(" c");
 +		rmx_d(cerr);
 +		rmx_s(" h");
-+		if (sb != NULL && cerr == 0) {
++		if (sb2 != NULL && cerr == 0) {
++			rmx_hex4(sb2);
++		} else {
++			rmx_s("----");
++		}
++		rmx_s(" t");
++		rmx_d(terr);
++		rmx_s(" h");
++		if (sb != NULL && terr == 0) {
 +			rmx_hex4(sb);
 +		} else {
 +			rmx_s("----");
 +		}
 +		rmx_end();
++		/* driver-side: how many reads it served, how many of those found the
++		 * bounce buffer all zero, and the head of the last bounce buffer */
++		rmx_begin();
++		rmx_s("rmx1 n");
++		rmx_d((long long)rmx_ufs_calls);
++		rmx_s(" z");
++		rmx_d((long long)rmx_ufs_zero);
++		rmx_s(" h");
++		rmx_probe_hex(rmx_ufs_last_head);
++		rmx_end();
++		/* the DMA allocation itself: alignment and page-by-page contiguity */
++		rmx_begin();
++		rmx_s("rmx2 a");
++		rmx_d((long long)rmx_dma_align);
++		rmx_s(" g");
++		rmx_d((long long)rmx_dma_gap);
++		rmx_s("/");
++		rmx_d((long long)rmx_dma_pages);
++		rmx_s(" s");
++		rmx_d((long long)rmx_strategy_calls);
++		rmx_s(" f");
++		rmx_d((long long)rmx_p_nz);
++		rmx_s("/");
++		rmx_d((long long)rmx_p_got);
++		rmx_s("e");
++		rmx_d(rmx_p_err);
++		rmx_end();
 +		if (sb != NULL) {
 +			kfree_data(sb, (size_t)bs);
++		}
++		if (sb2 != NULL) {
++			kfree_data(sb2, (size_t)bs);
 +		}
 +	}
 +
@@ -339,18 +383,6 @@ index 0000000..ad7fd65
 +		kfree_data(pbuf, 64);
 +	}
 +
-+	rmx_begin();
-+	rmx_s("rmxU n");
-+	rmx_d((long long)rmx_ufs_big_calls);
-+	rmx_s(" c");
-+	rmx_d((long long)rmx_ufs_big_count);
-+	rmx_s(" l");
-+	rmx_d((long long)rmx_ufs_big_lba);
-+	rmx_s(" h");
-+	rmx_probe_hex(rmx_ufs_big_head);
-+	rmx_s(" r");
-+	rmx_d((long long)rmx_ufs_reads);
-+	rmx_end();
 +}
 +
 +/* pull the whole resource fork out of buf, 0 on failure */

@@ -62,10 +62,10 @@ index ff8c5e3..7f6bc3f 100644
  
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..63b93f2
+index 0000000..02cfa24
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,675 @@
+@@ -0,0 +1,684 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -232,6 +232,9 @@ index 0000000..63b93f2
 +extern uint32_t rmx_dma_align;
 +extern uint32_t rmx_dma_gap;
 +extern uint32_t rmx_dma_pages;
++extern uint64_t rmx_out_zero;
++extern uint64_t rmx_retry;
++extern uint64_t rmx_retry_ok;
 +extern int rmx1901_ufs_read(uint64_t lba, uint32_t count, void *out);
 +extern void rmx1901_ufs_geometry(uint64_t *first, uint64_t *nblocks,
 +    uint32_t *block_bytes);
@@ -348,6 +351,12 @@ index 0000000..63b93f2
 +		rmx_d((long long)rmx_ufs_calls);
 +		rmx_s(" z");
 +		rmx_d((long long)rmx_ufs_zero);
++		rmx_s(" o");
++		rmx_d((long long)rmx_out_zero);
++		rmx_s(" r");
++		rmx_d((long long)rmx_retry);
++		rmx_s("/");
++		rmx_d((long long)rmx_retry_ok);
 +		rmx_s(" h");
 +		rmx_probe_hex(rmx_ufs_last_head);
 +		rmx_end();

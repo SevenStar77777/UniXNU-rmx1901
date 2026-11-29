@@ -54,10 +54,10 @@ index ff8c5e3..7f6bc3f 100644
  
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..eb6ec64
+index 0000000..22ff1a8
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,416 @@
+@@ -0,0 +1,484 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -207,27 +207,32 @@ index 0000000..eb6ec64
 +
 +/* pull the whole resource fork out of buf, 0 on failure */
 +static size_t
-+rmx_read_xattr(vnode_t vp, unsigned char *buf, size_t cap)
++rmx_read_xattr(vnode_t vp, unsigned char *buf, size_t cap, int *errp)
 +{
 +	size_t sz = 0, got = 0;
 +	uio_t u;
 +	int err;
 +
++	*errp = 0;
 +	err = vn_getxattr(vp, XATTR_RESOURCEFORK_NAME, NULL, &sz, XATTR_NOSECURITY, decmpfs_ctx);
 +	if (err != 0 || sz == 0 || sz > cap) {
++		*errp = err != 0 ? err : (sz == 0 ? ENOENT : E2BIG);
 +		return 0;
 +	}
 +	u = uio_create(1, 0, UIO_SYSSPACE, UIO_READ);
 +	if (u == NULL) {
++		*errp = ENOMEM;
 +		return 0;
 +	}
 +	if (uio_addiov(u, (uintptr_t)buf, sz) != 0) {
 +		uio_free(u);
++		*errp = EINVAL;
 +		return 0;
 +	}
 +	err = vn_getxattr(vp, XATTR_RESOURCEFORK_NAME, u, &got, XATTR_NOSECURITY, decmpfs_ctx);
 +	uio_free(u);
 +	if (err != 0 || got != sz) {
++		*errp = err != 0 ? err : EIO;
 +		return 0;
 +	}
 +	return got;
@@ -235,25 +240,29 @@ index 0000000..eb6ec64
 +
 +/* fallback: open the resource fork as a named stream and read it with VNOP_READ */
 +static size_t
-+rmx_read_stream(vnode_t vp, unsigned char *buf, size_t cap)
++rmx_read_stream(vnode_t vp, unsigned char *buf, size_t cap, int *errp)
 +{
 +	vnode_t svp = NULL;
 +	uio_t u;
 +	size_t got;
 +	int err;
 +
++	*errp = 0;
 +	err = vnode_getnamedstream(vp, &svp, XATTR_RESOURCEFORK_NAME, NS_OPEN, 0, decmpfs_ctx);
 +	if (err != 0 || svp == NULL) {
++		*errp = err != 0 ? err : ENXIO;
 +		return 0;
 +	}
 +	u = uio_create(1, 0, UIO_SYSSPACE, UIO_READ);
 +	if (u == NULL) {
 +		vnode_put(svp);
++		*errp = ENOMEM;
 +		return 0;
 +	}
 +	if (uio_addiov(u, (uintptr_t)buf, cap) != 0) {
 +		uio_free(u);
 +		vnode_put(svp);
++		*errp = EINVAL;
 +		return 0;
 +	}
 +	err = VNOP_READ(svp, u, 0, decmpfs_ctx);
@@ -261,7 +270,59 @@ index 0000000..eb6ec64
 +	uio_free(u);
 +	vnode_put(svp);
 +	if (err != 0 || got == 0) {
++		*errp = err != 0 ? err : EIO;
 +		return 0;
++	}
++	return got;
++}
++
++/*
++ * Same named stream, but in 4 KiB requests.  A driver that silently short-fills
++ * or zero-fills a large request still answers small ones, and the bytes it does
++ * return are the real ones, so this doubles as a repair when the bulk paths
++ * come back empty.
++ */
++static size_t
++rmx_read_stream_chunked(vnode_t vp, unsigned char *buf, size_t cap, int *errp)
++{
++	vnode_t svp = NULL;
++	size_t got = 0;
++	int err = 0;
++
++	*errp = 0;
++	err = vnode_getnamedstream(vp, &svp, XATTR_RESOURCEFORK_NAME, NS_OPEN, 0, decmpfs_ctx);
++	if (err != 0 || svp == NULL) {
++		*errp = err != 0 ? err : ENXIO;
++		return 0;
++	}
++	while (got < cap) {
++		uio_t u;
++		size_t want = cap - got, gotc;
++
++		if (want > 4096) {
++			want = 4096;
++		}
++		u = uio_create(1, (off_t)got, UIO_SYSSPACE, UIO_READ);
++		if (u == NULL) {
++			err = ENOMEM;
++			break;
++		}
++		if (uio_addiov(u, (uintptr_t)(buf + got), want) != 0) {
++			uio_free(u);
++			err = EINVAL;
++			break;
++		}
++		err = VNOP_READ(svp, u, 0, decmpfs_ctx);
++		gotc = want - (size_t)uio_resid(u);
++		uio_free(u);
++		if (err != 0 || gotc == 0) {
++			break;
++		}
++		got += gotc;
++	}
++	vnode_put(svp);
++	if (got == 0) {
++		*errp = err != 0 ? err : EIO;
 +	}
 +	return got;
 +}
@@ -345,11 +406,12 @@ index 0000000..eb6ec64
 +    user_ssize_t size, int nvec, decmpfs_vector *vec, uint64_t *bytes_read)
 +{
 +	unsigned char *c = NULL, *o = NULL;
-+	size_t csz = 0, xnz = 0;
++	size_t csz = 0, xnz = 0, n1 = 0, z2 = 0, n2 = 0, z3 = 0, n3 = 0;
 +	uint64_t usz = hdr->uncompressed_size;
 +	user_ssize_t left = size;
 +	off_t cur = off;
 +	int i, wb = 0, zoff = 0, zerr = 0, err = EINVAL;
++	int e1 = 0, e2 = 0, e3 = 0;
 +
 +	if (off < 0 || size < 0 || nvec <= 0 || vec == NULL) {
 +		return EINVAL;
@@ -371,44 +433,50 @@ index 0000000..eb6ec64
 +		goto out;
 +	}
 +	/*
-+	 * Two independent paths can hand us the resource fork; probe both and
-+	 * report the size, the number of non-zero bytes and the first four bytes
-+	 * of each, because a right-sized but all-zero buffer means the read path
-+	 * itself is broken and inflate was never the problem.
++	 * Three independent ways to reach the resource fork: the resource-fork
++	 * xattr in one request, the named stream in one request, and the named
++	 * stream in 4 KiB requests.  A right-sized but all-zero buffer means the
++	 * read path itself is broken and inflate was never the problem; real bytes
++	 * only on the chunked path means the breakage follows the request size,
++	 * and those bytes are then good enough to inflate.  All of it goes on ONE
++	 * panel line, because the stage line keeps only the last six rows.
 +	 */
-+	csz = rmx_read_xattr(vp, c, RMX_MAX_STREAM);
-+	xnz = rmx_nz(c, csz);
++	csz = rmx_read_xattr(vp, c, RMX_MAX_STREAM, &e1);
++	n1 = rmx_nz(c, csz);
++	if (csz == 0 || n1 == 0) {
++		z2 = rmx_read_stream(vp, c, RMX_MAX_STREAM, &e2);
++		n2 = rmx_nz(c, z2);
++		if (z2 == 0 || n2 == 0) {
++			z3 = rmx_read_stream_chunked(vp, c, RMX_MAX_STREAM, &e3);
++			n3 = rmx_nz(c, z3);
++		}
++	}
 +	rmx_begin();
-+	rmx_s("rmxZ x sz=");
++	rmx_s("rmxZ x");
 +	rmx_d((long long)csz);
-+	rmx_s(" nz=");
-+	rmx_d((long long)xnz);
-+	rmx_s(" b=");
-+	rmx_hex4(c);
++	rmx_s("n");
++	rmx_d((long long)n1);
++	rmx_s("e");
++	rmx_d(e1);
++	rmx_s(" y");
++	rmx_d((long long)z2);
++	rmx_s("n");
++	rmx_d((long long)n2);
++	rmx_s("e");
++	rmx_d(e2);
++	rmx_s(" z");
++	rmx_d((long long)n3);
 +	rmx_end();
++	if (n3 > 0) {
++		csz = z3;
++		xnz = n3;
++	} else if (n2 > 0) {
++		csz = z2;
++		xnz = n2;
++	} else {
++		xnz = n1;
++	}
 +	if (csz == 0 || xnz == 0) {
-+		csz = rmx_read_stream(vp, c, RMX_MAX_STREAM);
-+		xnz = rmx_nz(c, csz);
-+		rmx_begin();
-+		rmx_s("rmxZ n sz=");
-+		rmx_d((long long)csz);
-+		rmx_s(" nz=");
-+		rmx_d((long long)xnz);
-+		rmx_s(" b=");
-+		rmx_hex4(c);
-+		rmx_end();
-+	}
-+	if (csz == 0) {
-+		rmx_begin();
-+		rmx_s("rmxZ csz=0");
-+		rmx_end();
-+		err = EIO;
-+		goto out;
-+	}
-+	if (xnz == 0) {
-+		rmx_begin();
-+		rmx_s("rmxZ zeros");
-+		rmx_end();
 +		err = EIO;
 +		goto out;
 +	}

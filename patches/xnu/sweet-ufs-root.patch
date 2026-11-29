@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000..8337155
 --- /dev/null
 +++ b/bsd/dev/sweet_ufs.c
-@@ -0,0 +1,652 @@
+@@ -0,0 +1,654 @@
 +/*
 + * Internal UFS root device for the Realme 5 Pro (RMX1971, codename "sweet"), read-only.
 + *
@@ -148,6 +148,7 @@ index 0000000..8337155
 +uint64_t rmx_ufs_big_count;
 +uint64_t rmx_ufs_big_lba;
 +uint32_t rmx_ufs_big_head;
++uint64_t rmx_ufs_reads;
 +
 +static char ufs_want[64] = "userdata";
 +static LCK_GRP_DECLARE(sweet_ufs_grp, "sweet_ufs");
@@ -432,8 +433,9 @@ index 0000000..8337155
 +		if (error) {
 +			break;
 +		}
-+		if (count >= 8) {
++		{
 +			const unsigned char *b = (const unsigned char *)(su.dma + DMA_BOUNCE + skip);
++			rmx_ufs_reads++;
 +			rmx_ufs_big_calls++;
 +			rmx_ufs_big_count = count;
 +			rmx_ufs_big_lba = su.first_block + lba;

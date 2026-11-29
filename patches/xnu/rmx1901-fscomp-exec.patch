@@ -1,6 +1,19 @@
 diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
 --- a/bsd/kern/kern_exec.c
 +++ b/bsd/kern/kern_exec.c
+@@ -1,2 +1,15 @@
+ 		unsigned char *rmx_h = (unsigned char *)imgp->ip_vdata;
+ 		char rmx_buf[96];
++		{
++			/* Idempotent repeat of the load: its return value is the only
++			 * thing that still fits the panel's seven-line window at exec time. */
++			extern kern_return_t OSKextLoadKextWithIdentifier(const char *identifier);
++			char rmx_sbuf[64];
++			int rmx_ld_st = OSKextLoadKextWithIdentifier("com.apple.AppleFSCompression.AppleFSCompressionTypeZlib");
++
++			snprintf(rmx_sbuf, sizeof(rmx_sbuf), "rmxF zlib=%d", rmx_ld_st);
++			boot_progress_stage(rmx_sbuf);
++		}
 @@ -1,1 +1,17 @@
  	boot_progress_stage("rmxE: init execve enter");
 +	{
@@ -18,16 +31,3 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
 +			(void)OSKextLoadKextWithIdentifier("com.apple.AppleFSCompression.AppleFSCompressionTypeLZFSE");
 +		}
 +	}
-@@ -1,2 +1,15 @@
- 		unsigned char *rmx_h = (unsigned char *)imgp->ip_vdata;
- 		char rmx_buf[96];
-+		{
-+			/* Same call again: idempotent, and its return value is the only
-+			 * thing that fits the panel's seven-line window at exec time. */
-+			extern kern_return_t OSKextLoadKextWithIdentifier(const char *identifier);
-+			char rmx_sbuf[64];
-+			int rmx_ld_st = OSKextLoadKextWithIdentifier("com.apple.AppleFSCompression.AppleFSCompressionTypeZlib");
-+
-+			snprintf(rmx_sbuf, sizeof(rmx_sbuf), "rmxF zlib=%d", rmx_ld_st);
-+			boot_progress_stage(rmx_sbuf);
-+		}

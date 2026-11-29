@@ -1,29 +1,27 @@
 name: Round probe build
 
-# Round 12p: the 12o panel said `rmxS e0 h00000000 c0 h00000000` with no exception,
-# i.e. even a direct device read through rmx1901_ufs_read delivered zeros - while the
-# same function read the SHNGROOT manifest at start() and the boot mounted APFS from
-# those windows.  So the question is where the bytes stop being real:
-#   * three direct reads in one row (LUN0 LBA 1 = "EFI PART", userdata block 0 =
-#     "SHNGROOT", and the same LBA a second time) show whether the driver is alive
-#     right now and whether a repeated read differs from the first one;
-#   * `rmx1 n<calls> z<zero> h<head>` counts every rmx1901_ufs_read the driver served
-#     and how many of those found the shared bounce buffer all zero right after the
-#     DMA, before anything is copied out - that separates "DMA never wrote" from
-#     "the copy lost it";
-#   * `rmx2 a<align> g<gap>/<pages> s<strategy> f<nz>/<got>e<err>` reports the DMA
-#     allocation's page alignment, how many of its first 18 pages are physically
-#     non-contiguous, how many strategy requests ran, and the VFS read of
-#     SystemVersion.plist that used to be rmxP.
-# This workflow is a slimmer copy of auto-dispatch-diag.yml: two patches are refreshed
-# from the build CDN with a hard checksum gate, then the macOS kernel job and the
-# payload assembly are dispatched in order and the volume is published as a release.
+# Round 12q: the 12p panel finally separated the layers.  `rmxS ... h53484e47` shows the
+# driver read userdata block 0 ("SHNG") correctly at exec time, `rmx2 a0 g0/17 s0` shows
+# the DMA allocation page aligned, physically contiguous over all 18 pages checked, and
+# the BSD strategy never entered, while `rmx1 n224 z168` says 168 of the 224 reads the
+# driver served found the bounce buffer all zero right after a command the device
+# reported as successful.  So the transfer itself is losing the data: dma_sync() handed
+# flush_dcache64 a physical address instead of the buffer's kernel VA, which is what the
+# routine translates, so the invalidate before/after the DMA never touched the bounce
+# pages and the CPU kept reading the pre-DMA zero contents.  This round names the VA,
+# re-issues a zero result once to tell a lost transfer from a page that really reads
+# zero, and counts both a zero bounce and a zero destination, so the next panel either
+# shows the boot past launchd or names which side still loses it.
+#
+# Patch sources live in ci/patch.env, so future rounds only change that file (and the
+# md5 gates the refresh: a stale CDN asset fails the run instead of building old code).
 
 on:
   push:
     branches: [main]
     paths:
       - ".github/workflows/probe-dispatch.yml"
+      - "ci/patch.env"
   workflow_dispatch:
 
 permissions:
@@ -33,12 +31,6 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
-  PATCH_URL: https://aka.doubaocdn.com/s/Azxv4Iu982
-  PATCH_PATH: patches/xnu/rmx1901-decmpfs-type4-zlib.patch
-  PATCH_MD5: 95d9f68a0c09a57909eb0cf712281764
-  PATCH_URL_UFS: https://aka.doubaocdn.com/s/AfxnShZF92
-  PATCH_PATH_UFS: patches/xnu/sweet-ufs-root.patch
-  PATCH_MD5_UFS: b25454e9cca4d30a307eb0589c5bd1cf
 
 jobs:
   build-and-publish:
@@ -50,6 +42,8 @@ jobs:
       - name: Refresh the patches from the CDN
         run: |
           set -uo pipefail
+          set -a; . ci/patch.env; set +a
+          echo "decmpfs $PATCH_MD5 / ufs $PATCH_MD5_UFS"
           refresh_one() {
             url="$1"; path="$2"; want="$3"
             curl -sSL --connect-timeout 20 --max-time 120 "$url" -o /tmp/rmx.patch || true

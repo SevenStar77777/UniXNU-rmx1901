@@ -1,10 +1,13 @@
 name: Auto dispatch early-freeze diagnostic build
 
 # One-shot helper for the rmx1901 bring-up session.
-# Round 10: the kernel run 46239468814 succeeded (runtime AppleFSCompression load
-# disabled, rmxI/rmxR probes kept). This commit only re-dispatches the payload
-# volume for that kernel, because run 46241196289 died in the Host tools step
-# before anything was built. No kernel rebuild is triggered here.
+# Round 11: the prelinked AppleFSCompression is registered (the read path returns 12,
+# not 45 ENOTSUP), so the decompressor exists and fails inside it. The two things this
+# board adds in front of the same 21H461 OS image are the window publisher and the UFS
+# transport, and the publisher answered every request larger than 68 KiB with
+# kIOReturnIOError (kTransferSectors = 128). launchd's compressed stream is longer than
+# that, so a single big read of its data fork could never succeed. This run raises the
+# chunk to 1984 sectors (992 KiB), the UFS bounce buffer ceiling, and changes nothing else.
 on:
   push:
     branches: [main]
@@ -17,53 +20,37 @@ permissions:
   actions: write
 
 jobs:
-  dispatch-efi:
+  dispatch-kernel-and-payload:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: SevenStar77777/UniXNU-rmx1901
-      KERNEL_RUN_ID: "46239468814"
+      PRE_BUILD_TEXT: |
+        sed -i 's/^constexpr uint32_t kTransferSectors = 128;.*$/constexpr uint32_t kTransferSectors = 1984;  \/\/ 992 KiB per I\/O/' "$DEVICE_DIR/package/Rmx1901WindowPublisher.cpp"
+        grep -n 'kTransferSectors' "$DEVICE_DIR/package/Rmx1901WindowPublisher.cpp"
     steps:
-      - name: Dispatch the payload volume for the finished kernel run
+      - name: Dispatch the kernel and payload with the window read fix
         run: |
           set -euo pipefail
-          info=$(gh api "repos/$REPO/actions/runs/$KERNEL_RUN_ID")
-          status=$(printf '%s' "$info" | jq -r '.status // empty')
-          conclusion=$(printf '%s' "$info" | jq -r '.conclusion // empty')
-          echo "kernel run $KERNEL_RUN_ID: status=$status conclusion=$conclusion"
-          if [ "$conclusion" != "success" ]; then
-            echo "::error::kernel run $KERNEL_RUN_ID is not successful"
+          before=$(gh api "repos/$REPO/actions/workflows/unixnu-kernel.yml/runs?per_page=1" --jq '.workflow_runs[0].id // empty')
+          echo "previous kernel run: ${before:-none}"
+          gh workflow run --repo "$REPO" unixnu-kernel.yml --ref main \
+            -f device_repository="$REPO" \
+            -f device_ref=main \
+            -f defconfig=rmx1901_defconfig \
+            -f steps="kernel payload" \
+            -f xcode=26.6 \
+            -f pre_build="$PRE_BUILD_TEXT"
+          found=""
+          for i in $(seq 1 30); do
+            now=$(gh api "repos/$REPO/actions/workflows/unixnu-kernel.yml/runs?per_page=1" --jq '.workflow_runs[0].id // empty')
+            if [ -n "$now" ] && [ "$now" != "$before" ]; then found="$now"; break; fi
+            sleep 5
+          done
+          if [ -z "$found" ]; then
+            echo "::error::no new kernel run appeared"
             exit 1
           fi
-          for attempt in 1 2 3; do
-            echo "payload dispatch attempt $attempt"
-            before=$(gh api "repos/$REPO/actions/workflows/unixnu-efi.yml/runs?per_page=1" --jq '.workflow_runs[0].id // empty')
-            gh workflow run --repo "$REPO" unixnu-efi.yml --ref main -f kernel_run_id="$KERNEL_RUN_ID"
-            found=""
-            for i in $(seq 1 30); do
-              now=$(gh api "repos/$REPO/actions/workflows/unixnu-efi.yml/runs?per_page=1" --jq '.workflow_runs[0].id // empty')
-              if [ -n "$now" ] && [ "$now" != "$before" ]; then found="$now"; break; fi
-              sleep 5
-            done
-            if [ -z "$found" ]; then echo "::warning::no new payload run appeared"; continue; fi
-            echo "payload run: $found"
-            result=""
-            for i in $(seq 1 90); do
-              info=$(gh api "repos/$REPO/actions/runs/$found")
-              status=$(printf '%s' "$info" | jq -r '.status // empty')
-              if [ "$status" = "completed" ]; then
-                result=$(printf '%s' "$info" | jq -r '.conclusion // empty')
-                break
-              fi
-              sleep 30
-            done
-            echo "payload run $found result=${result:-timeout}"
-            if [ "$result" = "success" ]; then
-              echo "payload volume ready in run $found"
-              echo "payload_run=$found" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            echo "::warning::payload run $found ended with ${result:-timeout}; retrying"
-          done
-          echo "::error::payload volume did not build in three attempts"
-          exit 1
+          echo "kernel+payload run: $found"
+          echo "kernel_run=$found" >> "$GITHUB_STEP_SUMMARY"
+          echo "artifact: rmx1971-xnu-1 in run $found"

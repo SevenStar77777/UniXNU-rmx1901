@@ -2,8 +2,8 @@ name: Auto dispatch early-freeze diagnostic build
 
 # Round 12: decmpfs type 4 is zlib (stream in the resource fork, not LZVN).
 # patches/xnu/rmx1901-decmpfs-type4-zlib.patch registers our own type 4 decompressor
-# (resource fork + the zlib uncompress() already linked into the kernel) and replaces
-# whatever AppleFSCompression installed.  This workflow chains the two runs a flashable
+# (resource fork + the zlib already linked into the kernel) and replaces whatever
+# AppleFSCompression installed.  This workflow chains the two runs a flashable
 # volume needs - the macOS kernel build, then the EFI/payload assembly - and publishes
 # payload.img as a release asset (nightly.link keeps returning 500).
 # Round 12a: build logs are now published as a release too, so a failed build can be
@@ -14,6 +14,9 @@ name: Auto dispatch early-freeze diagnostic build
 # inflateInit_, i.e. zlib called a NULL zalloc: this kernel build of zlib defines
 # NO_ZCFUNCS, so uncompress() (which leaves zalloc == NULL) can never work here.
 # The decompressor now drives inflate() itself with a kalloc_data-backed zalloc.
+# Round 12d: the patch is fetched from the build CDN at the start of every run, so the
+# 400-line diff never has to be re-typed by hand (only PATCH_URL changes between
+# rounds).  The kernel build is then dispatched against that refreshed main.
 on:
   push:
     branches: [main]
@@ -25,14 +28,36 @@ permissions:
   contents: write
   actions: write
 
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  PATCH_URL: https://aka.doubaocdn.com/s/2MJVUlOFaU
+  PATCH_PATH: patches/xnu/rmx1901-decmpfs-type4-zlib.patch
+
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
     timeout-minutes: 300
-    env:
-      GH_TOKEN: ${{ github.token }}
-      REPO: SevenStar77777/UniXNU-rmx1901
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Refresh the decompressor patch from the CDN
+        run: |
+          set -euo pipefail
+          curl -sSL "$PATCH_URL" -o /tmp/rmx.patch
+          wc -c /tmp/rmx.patch
+          if cmp -s /tmp/rmx.patch "$PATCH_PATH"; then
+            echo "patch already up to date"
+          else
+            cp /tmp/rmx.patch "$PATCH_PATH"
+            git config user.name "rmx1901 ci"
+            git config user.email "ci@users.noreply.github.com"
+            git add "$PATCH_PATH"
+            git commit -m "patch: refresh the type 4 decompressor from the build CDN"
+            git push
+            echo "patch updated and pushed"
+          fi
+
       - name: Dispatch the kernel build and wait for it
         id: kernel
         run: |

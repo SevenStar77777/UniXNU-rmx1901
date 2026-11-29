@@ -1,9 +1,9 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
 new file mode 100644
-index 0000000..735b05b
+index 0000000..027e61d
 --- /dev/null
 +++ b/bsd/dev/sweet_ufs.c
-@@ -0,0 +1,721 @@
+@@ -0,0 +1,731 @@
 +/*
 + * Internal UFS root device for the Realme 5 Pro (RMX1971, codename "sweet"), read-only.
 + *
@@ -164,6 +164,10 @@ index 0000000..735b05b
 +uint64_t rmx_out_zero;                  /* successful reads whose result was zero */
 +uint64_t rmx_retry;                     /* zero-result retries issued */
 +uint64_t rmx_retry_ok;                  /* retries that returned real bytes */
++uint64_t rmx_zero_lba_first = ~0ull;   /* first block read that came back zero */
++uint64_t rmx_zero_lba_last;             /* most recent one */
++uint64_t rmx_last_lba;                  /* most recent read, any result */
++uint32_t rmx_last_count;
 +
 +static char ufs_want[64] = "userdata";
 +static LCK_GRP_DECLARE(sweet_ufs_grp, "sweet_ufs");
@@ -184,7 +188,7 @@ index 0000000..735b05b
 +static void
 +dma_sync(uint32_t off, uint32_t len)
 +{
-+	flush_dcache64((addr64_t)(su.dma + off), len, TRUE);
++	flush_dcache64((addr64_t)(su.dma_pa + off), len, TRUE);
 +}
 +
 +/*
@@ -302,7 +306,13 @@ index 0000000..735b05b
 +			}
 +		}
 +		rmx_ufs_calls++;
++		rmx_last_lba = lba;
++		rmx_last_count = count;
 +		if (!nz) {
++			if (rmx_zero_lba_first == ~0ull) {
++				rmx_zero_lba_first = lba;
++			}
++			rmx_zero_lba_last = lba;
 +			/* A zero bounce buffer with a successful command is never
 +			 * legitimate for the regions we read; one repeat separates a
 +			 * lost transfer from a page that really reads all zero. */

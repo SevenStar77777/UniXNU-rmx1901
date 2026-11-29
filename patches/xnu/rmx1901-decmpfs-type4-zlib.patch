@@ -65,7 +65,7 @@ new file mode 100644
 index 0000000..ad7fd65
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,596 @@
+@@ -0,0 +1,643 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -224,6 +224,10 @@ index 0000000..ad7fd65
 +extern uint64_t rmx_ufs_big_count;
 +extern uint64_t rmx_ufs_big_lba;
 +extern uint32_t rmx_ufs_big_head;
++extern uint64_t rmx_ufs_reads;
++extern int rmx1901_ufs_read(uint64_t lba, uint32_t count, void *out);
++extern void rmx1901_ufs_geometry(uint64_t *first, uint64_t *nblocks,
++    uint32_t *block_bytes);
 +
 +static char rmx_probe_done;
 +static int rmx_probe_force;
@@ -248,6 +252,7 @@ index 0000000..ad7fd65
 +	char *pbuf = NULL;
 +	uio_t u = NULL;
 +	size_t got = 0, nz = 0, k;
++	size_t rsz = 0;
 +	int err = EINVAL;
 +
 +	if (rmx_probe_done && !rmx_probe_force) {
@@ -272,6 +277,10 @@ index 0000000..ad7fd65
 +			}
 +		}
 +	}
++	if (pvp != NULL) {
++		(void)vn_getxattr(pvp, XATTR_RESOURCEFORK_NAME, NULL, &rsz,
++		    XATTR_NOSECURITY, decmpfs_ctx);
++	}
 +	rmx_begin();
 +	rmx_s("rmxP nz");
 +	rmx_d((long long)nz);
@@ -279,6 +288,8 @@ index 0000000..ad7fd65
 +	rmx_d((long long)got);
 +	rmx_s(" e");
 +	rmx_d(err);
++	rmx_s(" rs");
++	rmx_d((long long)rsz);
 +	rmx_s(" h");
 +	if (got > 0) {
 +		rmx_hex4((const unsigned char *)pbuf);
@@ -286,6 +297,40 @@ index 0000000..ad7fd65
 +		rmx_s("----");
 +	}
 +	rmx_end();
++	{
++		unsigned char *sb;
++		uint64_t first = 0, nb = 0;
++		uint32_t bs = 0;
++		int serr = EINVAL, cerr = EINVAL;
++
++		rmx1901_ufs_geometry(&first, &nb, &bs);
++		sb = (unsigned char *)kalloc_data((size_t)bs, Z_WAITOK | Z_ZERO);
++		if (sb != NULL && bs == 4096 && nb != 0) {
++			serr = rmx1901_ufs_read(first, 1, sb);
++			cerr = rmx1901_ufs_read(first + 0x100, 1, sb);
++		}
++		rmx_begin();
++		rmx_s("rmxS e");
++		rmx_d(serr);
++		rmx_s(" h");
++		if (sb != NULL && serr == 0) {
++			rmx_hex4(sb);
++		} else {
++			rmx_s("----");
++		}
++		rmx_s(" c");
++		rmx_d(cerr);
++		rmx_s(" h");
++		if (sb != NULL && cerr == 0) {
++			rmx_hex4(sb);
++		} else {
++			rmx_s("----");
++		}
++		rmx_end();
++		if (sb != NULL) {
++			kfree_data(sb, (size_t)bs);
++		}
++	}
 +
 +	if (pvp != NULL) {
 +		vnode_put(pvp);
@@ -303,6 +348,8 @@ index 0000000..ad7fd65
 +	rmx_d((long long)rmx_ufs_big_lba);
 +	rmx_s(" h");
 +	rmx_probe_hex(rmx_ufs_big_head);
++	rmx_s(" r");
++	rmx_d((long long)rmx_ufs_reads);
 +	rmx_end();
 +}
 +

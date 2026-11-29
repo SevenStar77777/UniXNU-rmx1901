@@ -42,9 +42,14 @@ name: Auto dispatch early-freeze diagnostic build
 # the orthogonal question: does the volume read at all?  The decompressor reads a plain
 # uncompressed file (SystemVersion.plist) through the same VNOP_READ and prints
 # `rmxP nz<n>/<got> e<err> h<hex4>`, and sweet_ufs records the last device read larger
-# than a page which we print as `rmxU n<calls> c<count> l<lba> h<head4>`.  Both patches
-# are now refreshed from the CDN, and dispatch always starts a fresh kernel build
-# (REUSE_INFLIGHT=1 would attach to a run already in flight instead).
+# than a page which we print as `rmxU n<calls> c<count> l<lba> h<head4>`.
+# Round 12m: the 12l payload booted with the same rmxZ row and no rmxP/rmxU at all.
+# package/BootProgressCore.h keeps BP_HISTORY = 6, so the stage ring shows only the last
+# six rows, and the two probe rows were evicted by the exec rows printed after them.
+# The probe rows are now printed from kern_exec right after "rmxE: activate done"
+# (rmx1901_probe_rows, weak in the zlib drop, called from rmx1901-exec-panel.patch), so
+# they land last in the ring.  Both patches are refreshed from the CDN and the refresh
+# now hard-fails on a checksum mismatch instead of silently building a stale patch.
 on:
   push:
     branches: [main]
@@ -59,10 +64,15 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
-  PATCH_URL: https://aka.doubaocdn.com/s/nLX5ZxA3q2
+  PATCH_URL: https://aka.doubaocdn.com/s/Ljz3rVA7tH
   PATCH_PATH: patches/xnu/rmx1901-decmpfs-type4-zlib.patch
+  PATCH_MD5: f502f66f6eb55fa7be172a51234a9f12
   PATCH_URL_UFS: https://aka.doubaocdn.com/s/wUwW9YWxq0
   PATCH_PATH_UFS: patches/xnu/sweet-ufs-root.patch
+  PATCH_MD5_UFS: 1f145aacd4a91be938c36db6b10bf49a
+  PATCH_URL_EXEC: https://aka.doubaocdn.com/s/OydWVMU6oL
+  PATCH_PATH_EXEC: patches/xnu/rmx1901-exec-panel.patch
+  PATCH_MD5_EXEC: d2ce9c87fd96727d2b98d0907fc9a295
   REUSE_INFLIGHT: "0"
 
 jobs:
@@ -73,16 +83,26 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Refresh the patches from the CDN
-        continue-on-error: true
         run: |
           set -uo pipefail
           refresh_one() {
             url="$1"
             path="$2"
+            want="$3"
             curl -sSL --connect-timeout 20 --max-time 120 "$url" -o /tmp/rmx.patch || true
             if [ ! -s /tmp/rmx.patch ]; then
-              echo "download failed for $path, keeping the copy in the tree"
-              return 0
+              got="$(md5sum "$path" | cut -d' ' -f1)"
+              if [ "$got" = "$want" ]; then
+                echo "$path: CDN fetch failed but the tree already has $want"
+                return 0
+              fi
+              echo "::error::$path: CDN fetch failed and the tree has $got, want $want"
+              return 1
+            fi
+            got="$(md5sum /tmp/rmx.patch | cut -d' ' -f1)"
+            if [ "$got" != "$want" ]; then
+              echo "::error::$path: CDN content is $got, want $want (stale CDN asset?)"
+              return 1
             fi
             if cmp -s /tmp/rmx.patch "$path"; then
               echo "$path already up to date"
@@ -93,11 +113,14 @@ jobs:
             git config user.email "ci@users.noreply.github.com"
             git add "$path"
             git commit -m "patch: refresh $(basename "$path") from the build CDN" || return 0
-            git push origin HEAD:main || echo "push failed for $path"
+            git push origin HEAD:main || { echo "::error::push failed for $path"; return 1; }
             echo "$path updated and pushed"
           }
-          refresh_one "$PATCH_URL" "$PATCH_PATH"
-          refresh_one "$PATCH_URL_UFS" "$PATCH_PATH_UFS"
+          status=0
+          refresh_one "$PATCH_URL" "$PATCH_PATH" "$PATCH_MD5" || status=1
+          refresh_one "$PATCH_URL_UFS" "$PATCH_PATH_UFS" "$PATCH_MD5_UFS" || status=1
+          refresh_one "$PATCH_URL_EXEC" "$PATCH_PATH_EXEC" "$PATCH_MD5_EXEC" || status=1
+          exit "$status"
 
       - name: Dispatch the kernel build and wait for it
         id: kernel

@@ -55,3 +55,7 @@ rmx1901-decmpfs-state-probe.patch
 # loads the original AppleFSCompression component that the payload carries (the
 # same one a real 21H461 kernelcache runs from) before the root is mounted.
 rmx1901-fscomp-load.patch
+# The load runs during bsd_init, so its stage rows scroll out of the panel's
+# seven-line window long before pid 1 execs. Keep the last kmod status in a
+# global and paint it next to the launchd magic probe instead.
+rmx1901-fscomp-status.patch

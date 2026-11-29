@@ -6,6 +6,9 @@ name: Auto dispatch early-freeze diagnostic build
 # whatever AppleFSCompression installed.  This workflow chains the two runs a flashable
 # volume needs - the macOS kernel build, then the EFI/payload assembly - and publishes
 # payload.img as a release asset (nightly.link keeps returning 500).
+# Round 12a: the first patch revision was a zero-context (git diff -U0) diff and the
+# build step rejected it; it is now a normal 3-context diff, and the decompressor adds
+# sys/xattr.h plus a self prototype before this rerun.
 on:
   push:
     branches: [main]

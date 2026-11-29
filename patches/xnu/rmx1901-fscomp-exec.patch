@@ -1,0 +1,33 @@
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -1,1 +1,17 @@
+ 	boot_progress_stage("rmxE: init execve enter");
++	{
++		/* rmx1901: the root image keeps Apple's decmpfs compression and this
++		 * kernel only registers CMP_Type1, so the type-3/type-4 payload in
++		 * /sbin/launchd reads back as ENOTSUP (errno 8). Load the original
++		 * AppleFSCompression component from the payload right before the first
++		 * exec, after the root is mounted and IOKit can resolve the kext. */
++		extern kern_return_t OSKextLoadKextWithIdentifier(const char *identifier);
++		int rmx_ld_on = 0;
++
++		if (PE_parse_boot_argn("rmx1901-fscomp-load", &rmx_ld_on, sizeof(rmx_ld_on)) && rmx_ld_on) {
++			(void)OSKextLoadKextWithIdentifier("com.apple.AppleFSCompression.AppleFSCompressionTypeZlib");
++			(void)OSKextLoadKextWithIdentifier("com.apple.AppleFSCompression.AppleFSCompressionTypeLZVN");
++			(void)OSKextLoadKextWithIdentifier("com.apple.AppleFSCompression.AppleFSCompressionTypeLZFSE");
++		}
++	}
+@@ -1,2 +1,15 @@
+ 		unsigned char *rmx_h = (unsigned char *)imgp->ip_vdata;
+ 		char rmx_buf[96];
++		{
++			/* Same call again: idempotent, and its return value is the only
++			 * thing that fits the panel's seven-line window at exec time. */
++			extern kern_return_t OSKextLoadKextWithIdentifier(const char *identifier);
++			char rmx_sbuf[64];
++			int rmx_ld_st = OSKextLoadKextWithIdentifier("com.apple.AppleFSCompression.AppleFSCompressionTypeZlib");
++
++			snprintf(rmx_sbuf, sizeof(rmx_sbuf), "rmxF zlib=%d", rmx_ld_st);
++			boot_progress_stage(rmx_sbuf);
++		}

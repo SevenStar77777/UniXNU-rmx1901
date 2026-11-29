@@ -28,6 +28,9 @@ name: Auto dispatch early-freeze diagnostic build
 # six-row stage never drops it, a third path reads the named stream in 4 KiB chunks,
 # and when the chunked path is the only one that returns real bytes those bytes are
 # used for the inflate, so this round can pass the gate instead of only describing it.
+# Round 12h: run 26 died in 24 s without ever dispatching a kernel build.  The gh CLI
+# dispatch is replaced by an explicit REST POST whose HTTP status is checked, and any
+# refusal is published as a release body, because the job log needs a signed-in session.
 on:
   push:
     branches: [main]
@@ -74,8 +77,20 @@ jobs:
         run: |
           set -euo pipefail
           since=$(date -u +%s)
-          gh workflow run unixnu-kernel.yml --repo "$REPO" \
-            -f defconfig=rmx1901_defconfig -f steps=kernel -f xcode=26.6
+          # Dispatch through the REST API and publish any refusal as a release: the job log
+          # needs a signed-in session, a release body does not.
+          code=$(curl -sS -o /tmp/dispatch.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" \
+            -d '{"ref":"main","inputs":{"device_repository":"SevenStar77777/UniXNU-rmx1901","device_ref":"main","unixnu_ref":"main","defconfig":"rmx1901_defconfig","steps":"kernel","xcode":"26.6","ipsw_url":"","pre_build":""}}')
+          echo "kernel dispatch: HTTP $code"
+          if [ "$code" != "202" ]; then
+            tag="diag-err-$(date -u +%Y%m%d%H%M%S)"
+            { echo "kernel dispatch returned HTTP $code"; cat /tmp/dispatch.json; } > /tmp/err.txt
+            gh release create "$tag" --repo "$REPO" --title "diag error $tag" --notes-file /tmp/err.txt || true
+            exit 1
+          fi
           run_id=""
           for i in $(seq 1 60); do
             run_id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 5 \
@@ -118,8 +133,18 @@ jobs:
         run: |
           set -euo pipefail
           since=$(date -u +%s)
-          gh workflow run unixnu-efi.yml --repo "$REPO" \
-            -f kernel_run_id="${{ steps.kernel.outputs.run_id }}"
+          code=$(curl -sS -o /tmp/dispatch2.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/workflows/unixnu-efi.yml/dispatches" \
+            -d "{\"ref\":\"main\",\"inputs\":{\"kernel_run_id\":\"${{ steps.kernel.outputs.run_id }}\"}}")
+          echo "payload dispatch: HTTP $code"
+          if [ "$code" != "202" ]; then
+            tag="diag-err-$(date -u +%Y%m%d%H%M%S)"
+            { echo "payload dispatch returned HTTP $code"; cat /tmp/dispatch2.json; } > /tmp/err2.txt
+            gh release create "$tag" --repo "$REPO" --title "diag error $tag" --notes-file /tmp/err2.txt || true
+            exit 1
+          fi
           run_id=""
           for i in $(seq 1 60); do
             run_id=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 5 \

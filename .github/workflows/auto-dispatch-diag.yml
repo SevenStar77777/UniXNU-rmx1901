@@ -4,7 +4,7 @@ name: Auto dispatch early-freeze diagnostic build
 # patch that makes boot_progress_stage() paint the latest stage synchronously.
 # When that kernel run succeeds, it dispatches the EFI payload workflow with the
 # exact run id. No large source file is rewritten in git for this diagnostic.
-# Round 7: fscomp exec -- load the payload AppleFSCompression component right before the
+# Round 8: fscomp exec -- load the payload AppleFSCompression component right before the
 # first pid-1 exec and paint the kmod return code next to the launchd magic row.
 on:
   push:

@@ -32,14 +32,19 @@ name: Auto dispatch early-freeze diagnostic build
 # only seconds after the POST, while the API shows the kernel run was created and was
 # still alive.  So the dispatch was fine and `gh run watch` was what died: this repo's
 # macOS runners queue for a long time, and the watch call gives up on a run that is not
-# running yet.  Waiting is now a plain poll on status/conclusion, and if a kernel run is
-# already in flight this run attaches to it instead of queueing a second build.
+# running yet.  Waiting is now a plain poll on status/conclusion.
 # Round 12k: run 29 died in the CDN refresh step after five minutes, i.e. the fetch of the
 # patch hung from the runner even though the same URL answers in 0.2 s here.  That step is
 # now best effort (short timeouts, keeps the patch already in the tree), because it only
-# exists to spare re-typing the diff and must never be able to block a build.  The attach
-# rule also takes the oldest in-flight kernel run rather than the newest, so it follows the
-# build that will reach a runner first instead of the one queued behind it.
+# exists to spare re-typing the diff and must never be able to block a build.
+# Round 12l: the payload from 12g printed `rmxZ x223318n0e0 y223318n0e0 z0`, i.e. every
+# read path returns the right size and no error but all zero bytes.  So this round asks
+# the orthogonal question: does the volume read at all?  The decompressor reads a plain
+# uncompressed file (SystemVersion.plist) through the same VNOP_READ and prints
+# `rmxP nz<n>/<got> e<err> h<hex4>`, and sweet_ufs records the last device read larger
+# than a page which we print as `rmxU n<calls> c<count> l<lba> h<head4>`.  Both patches
+# are now refreshed from the CDN, and dispatch always starts a fresh kernel build
+# (REUSE_INFLIGHT=1 would attach to a run already in flight instead).
 on:
   push:
     branches: [main]
@@ -54,9 +59,11 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
-  PATCH_URL: https://aka.doubaocdn.com/s/2NAyV1f7gA
+  PATCH_URL: https://aka.doubaocdn.com/s/nLX5ZxA3q2
   PATCH_PATH: patches/xnu/rmx1901-decmpfs-type4-zlib.patch
-  INPUT_KERNEL_RUN_ID: ""
+  PATCH_URL_UFS: https://aka.doubaocdn.com/s/wUwW9YWxq0
+  PATCH_PATH_UFS: patches/xnu/sweet-ufs-root.patch
+  REUSE_INFLIGHT: "0"
 
 jobs:
   build-and-publish:
@@ -65,26 +72,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Refresh the decompressor patch from the CDN
+      - name: Refresh the patches from the CDN
         continue-on-error: true
         run: |
-          set -euo pipefail
-          curl -sSL --connect-timeout 20 --max-time 120 "$PATCH_URL" -o /tmp/rmx.patch || true
-          wc -c /tmp/rmx.patch || true
-          if [ ! -s /tmp/rmx.patch ]; then echo "patch download failed, keeping the one in the tree"; exit 0; fi
-          if cmp -s /tmp/rmx.patch "$PATCH_PATH"; then
-            echo "patch already up to date"
-          else
-            cp /tmp/rmx.patch "$PATCH_PATH"
+          set -uo pipefail
+          refresh_one() {
+            url="$1"
+            path="$2"
+            curl -sSL --connect-timeout 20 --max-time 120 "$url" -o /tmp/rmx.patch || true
+            if [ ! -s /tmp/rmx.patch ]; then
+              echo "download failed for $path, keeping the copy in the tree"
+              return 0
+            fi
+            if cmp -s /tmp/rmx.patch "$path"; then
+              echo "$path already up to date"
+              return 0
+            fi
+            cp /tmp/rmx.patch "$path"
             git config user.name "rmx1901 ci"
             git config user.email "ci@users.noreply.github.com"
-            git add "$PATCH_PATH"
-            git commit -m "patch: refresh the type 4 decompressor from the build CDN"
-            git push origin HEAD:main
-            echo "patch updated and pushed"
-          fi
+            git add "$path"
+            git commit -m "patch: refresh $(basename "$path") from the build CDN" || return 0
+            git push origin HEAD:main || echo "push failed for $path"
+            echo "$path updated and pushed"
+          }
+          refresh_one "$PATCH_URL" "$PATCH_PATH"
+          refresh_one "$PATCH_URL_UFS" "$PATCH_PATH_UFS"
 
-      - name: Pick or dispatch the kernel build
+      - name: Dispatch the kernel build and wait for it
         id: kernel
         run: |
           set -uo pipefail
@@ -97,13 +112,11 @@ jobs:
             git push origin HEAD:main >/dev/null 2>&1 || true
           }
           since=$(date -u +%s)
-          run_id="${INPUT_KERNEL_RUN_ID:-}"
-          if [ -z "$run_id" ]; then
+          run_id=""
+          if [ "$REUSE_INFLIGHT" = "1" ]; then
             run_id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 10 \
               --json databaseId,status,createdAt \
               --jq 'map(select(.status != "completed")) | sort_by(.createdAt) | .[0].databaseId // empty')
-            # oldest in flight first: the runners here queue, so the run that started
-            # earliest is the one that will produce an artifact soonest
           fi
           if [ -n "$run_id" ]; then
             echo "attaching to the kernel run already in flight: $run_id"

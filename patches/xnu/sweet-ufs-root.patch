@@ -1,171 +1,9 @@
-diff --git a/bsd/conf/files b/bsd/conf/files
---- a/bsd/conf/files
-+++ b/bsd/conf/files
-@@ -106,6 +106,7 @@
- bsd/dev/random/randomdev.c		standard
- 
- bsd/dev/memdev.c			standard
-+bsd/dev/sweet_ufs.c			standard
- bsd/dev/mem.c				standard
- bsd/dev/munge.c 			optional config_requires_u32_munging
- bsd/dev/unix_startup.c			standard
-diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
---- a/iokit/bsddev/IOKitBSDInit.cpp
-+++ b/iokit/bsddev/IOKitBSDInit.cpp
-@@ -778,6 +778,34 @@
- 			regEntry->release();                                                            /* Toss the entry */
- 		}
- 	}
-+	//
-+	//	RMX1971: the internal UFS as a root candidate (bsd/dev/sweet_ufs.c).
-+	//
-+	//	Kept even though vfs_mountroot now probes the driver itself: this is the only
-+	//	place that sees how "rd" arrived in boot_args, and that is worth one log line.
-+	//	IOFindBSDRoot finds nothing to match on this board, so this branch stays a
-+	//	diagnostic and the mount path is the one in vfs_subr.c.
-+	//
-+	{
-+		extern int sweet_ufs_rootdev(dev_t *dev);
-+		static int ufs_state = -2;
-+		static dev_t ufs_dev = 0;
-+
-+		if (ufs_state == -2) {
-+			ufs_state = sweet_ufs_rootdev(&ufs_dev);
-+			IOLog("RMX1971 UFS: init -> %d, dev 0x%x\n", ufs_state, (unsigned)ufs_dev);
-+		}
-+		IOLog("RMX1971 UFS: rd=\"%s\", state %d\n", rdBootVar, ufs_state);
-+		if (strcmp(rdBootVar, "ufsroot0") == 0 && ufs_state == 0) {
-+			OSSafeReleaseNULL(matching);
-+			*root = ufs_dev;
-+			strlcpy(rootName, rdBootVar, rootNameSize);
-+			IOLog("BSD root: %s, major %d, minor %d\n", rootName, major(*root), minor(*root));
-+			*oflags = 0;
-+			goto iofrootx;
-+		}
-+	}
-+
- 
- //
- //	Now check if we are trying to root on a memory device
-diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
---- a/bsd/vfs/vfs_subr.c
-+++ b/bsd/vfs/vfs_subr.c
-@@ -1220,6 +1220,63 @@
- 	vnode_t bdevvp_rootvp;
- 
- 	/*
-+	 * RMX1971: make rootdev point at the internal UFS before anything tries to use it.
-+	 *
-+	 * setconf() runs first, and its lookup leaves rootdev at makedev(6, 0) -- "sd0a",
-+	 * the fallback bsd_init.c assigns when IOFindBSDRoot fails. It is not NODEV here,
-+	 * so an earlier version of this block, which only took over an unset rootdev, never
-+	 * ran: bdevvp() was asked for a device no driver owns, vfs_mountroot() returned an
-+	 * error, and the retry loop printed "cannot mount root" every five seconds. Taking
-+	 * over both the unset device and that fallback is what puts this driver on the mount
-+	 * path at all. A root that IOFindBSDRoot genuinely found is left alone.
-+	 *
-+	 * The driver caches its own state, so repeated entries are free. The boot progress
-+	 * hook is weak because the bootstrap pass of the XNU build links without the kit
-+	 * archives, and a strong reference would turn that expected failure into a real one.
-+	 */
-+	{
-+		extern int sweet_ufs_rootdev(dev_t *dev);
-+		extern void boot_progress_stage(const char *text) __attribute__((weak));
-+		static int ufs_state = -2;      /* -2: not tried yet */
-+		static dev_t ufs_dev = 0;
-+
-+		if (ufs_state == -2) {
-+			ufs_state = sweet_ufs_rootdev(&ufs_dev);
-+			printf("RMX1971 UFS: driver init -> %d, dev 0x%x, rootdev 0x%x\n",
-+			    ufs_state, (unsigned)ufs_dev, (unsigned)rootdev);
-+			if (boot_progress_stage != NULL) {
-+				char stage[64];
-+
-+				snprintf(stage, sizeof(stage), "UFS init %d rootdev 0x%x",
-+				    ufs_state, (unsigned)rootdev);
-+				boot_progress_stage(stage);
-+			}
-+		}
-+		if (ufs_state == 0 && (rootdev == NODEV || rootdev == makedev(6, 0))) {
-+			char stage[64];
-+
-+			{
-+				extern char native_vfs_names[] __attribute__((weak));
-+				if (&native_vfs_names[0]) {
-+					struct vfstable *e;
-+					native_vfs_names[0] = 0;
-+					for (e = vfsconf; e; e = e->vfc_next) {
-+						strlcat(native_vfs_names, e->vfc_name, 56);
-+						strlcat(native_vfs_names, " ", 56);
-+					}
-+				}
-+			}
-+			rootdev = ufs_dev;
-+			printf("RMX1971 UFS: rootdev <- 0x%x\n", (unsigned)rootdev);
-+			if (boot_progress_stage != NULL) {
-+				snprintf(stage, sizeof(stage), "UFS rootdev 0x%x dev %d,%d",
-+				    (unsigned)rootdev, major(ufs_dev), minor(ufs_dev));
-+				boot_progress_stage(stage);
-+			}
-+		}
-+	}
-+
-+	/*
- 	 * Reset any prior "unmounting everything" state.  This handles the
- 	 * situation where mount root and then unmountall and re-mountroot
- 	 * a new image (see bsd/kern/imageboot.c).
-@@ -1237,12 +1294,26 @@
- 		KDBG_RELEASE(DBG_MOUNTROOT | DBG_FUNC_END, error, 0);
- 		return error;
- 	}
--	if ((error = bdevvp(rootdev, &rootvp))) {
--		printf("vfs_mountroot: can't setup bdevvp\n");
--
--		KDBG_RELEASE(DBG_MOUNTROOT | DBG_FUNC_END, error, 1);
--		return error;
--	}
-+	{
-+		extern volatile uint32_t native_ufs_root_step __attribute__((weak));
-+
-+		if (&native_ufs_root_step && native_ufs_root_step == 3) {
-+			native_ufs_root_step = 4;
-+		}
-+		if ((error = bdevvp(rootdev, &rootvp))) {
-+			if (&native_ufs_root_step && native_ufs_root_step == 4) {
-+				native_ufs_root_step = 5;
-+			}
-+			printf("vfs_mountroot: can't setup bdevvp\n");
-+
-+			KDBG_RELEASE(DBG_MOUNTROOT | DBG_FUNC_END, error, 1);
-+			return error;
-+		}
-+		if (&native_ufs_root_step && native_ufs_root_step == 4) {
-+			native_ufs_root_step = 6;
-+		}
-+	}
-+
- 	/*
- 	 * 4951998 - code we call in vfc_mountroot may replace rootvp
- 	 * so keep a local copy for some house keeping.
-@@ -1253,6 +1324,13 @@
- 		if (vfsp->vfc_mountroot == NULL
- 		    && !ISSET(vfsp->vfc_vfsflags, VFC_VFSCANMOUNTROOT)) {
- 			continue;
-+		}
-+		{
-+			extern volatile uint32_t native_ufs_root_step __attribute__((weak));
-+
-+			if (&native_ufs_root_step && native_ufs_root_step >= 6) {
-+				native_ufs_root_step++;
-+			}
- 		}
- 
- 		mp = vfs_rootmountalloc_internal(vfsp, "root_device");
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
 new file mode 100644
+index 0000000..8337155
 --- /dev/null
 +++ b/bsd/dev/sweet_ufs.c
-@@ -0,0 +1,634 @@
+@@ -0,0 +1,652 @@
 +/*
 + * Internal UFS root device for the Realme 5 Pro (RMX1971, codename "sweet"), read-only.
 + *
@@ -300,6 +138,16 @@ new file mode 100644
 +	dev_t bdev;
 +	bool ready;
 +} su;
++
++/*
++ * Round 12l: remember the last device read larger than a page, so the decmpfs
++ * probe can report what the driver actually pulled out of DMA.  Printing this
++ * from the strategy would cost stage rows that we need for the boot sequence.
++ */
++uint64_t rmx_ufs_big_calls;
++uint64_t rmx_ufs_big_count;
++uint64_t rmx_ufs_big_lba;
++uint32_t rmx_ufs_big_head;
 +
 +static char ufs_want[64] = "userdata";
 +static LCK_GRP_DECLARE(sweet_ufs_grp, "sweet_ufs");
@@ -584,6 +432,14 @@ new file mode 100644
 +		if (error) {
 +			break;
 +		}
++		if (count >= 8) {
++			const unsigned char *b = (const unsigned char *)(su.dma + DMA_BOUNCE + skip);
++			rmx_ufs_big_calls++;
++			rmx_ufs_big_count = count;
++			rmx_ufs_big_lba = su.first_block + lba;
++			rmx_ufs_big_head = ((uint32_t)b[0] << 24) | ((uint32_t)b[1] << 16) |
++			    ((uint32_t)b[2] << 8) | (uint32_t)b[3];
++		}
 +		memcpy(vaddr + done, (const void *)(su.dma + DMA_BOUNCE + skip), want);
 +		done += want;
 +		buf_setresid(bp, count - done);
@@ -800,3 +656,155 @@ new file mode 100644
 +	}
 +	return 0;
 +}
+diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
+index 57aece6..f4fb7d1 100644
+--- a/bsd/vfs/vfs_subr.c
++++ b/bsd/vfs/vfs_subr.c
+@@ -1219,6 +1219,63 @@ vfs_mountroot(void)
+ 	mount_t mp;
+ 	vnode_t bdevvp_rootvp;
+ 
++	/*
++	 * RMX1971: make rootdev point at the internal UFS before anything tries to use it.
++	 *
++	 * setconf() runs first, and its lookup leaves rootdev at makedev(6, 0) -- "sd0a",
++	 * the fallback bsd_init.c assigns when IOFindBSDRoot fails. It is not NODEV here,
++	 * so an earlier version of this block, which only took over an unset rootdev, never
++	 * ran: bdevvp() was asked for a device no driver owns, vfs_mountroot() returned an
++	 * error, and the retry loop printed "cannot mount root" every five seconds. Taking
++	 * over both the unset device and that fallback is what puts this driver on the mount
++	 * path at all. A root that IOFindBSDRoot genuinely found is left alone.
++	 *
++	 * The driver caches its own state, so repeated entries are free. The boot progress
++	 * hook is weak because the bootstrap pass of the XNU build links without the kit
++	 * archives, and a strong reference would turn that expected failure into a real one.
++	 */
++	{
++		extern int sweet_ufs_rootdev(dev_t *dev);
++		extern void boot_progress_stage(const char *text) __attribute__((weak));
++		static int ufs_state = -2;      /* -2: not tried yet */
++		static dev_t ufs_dev = 0;
++
++		if (ufs_state == -2) {
++			ufs_state = sweet_ufs_rootdev(&ufs_dev);
++			printf("RMX1971 UFS: driver init -> %d, dev 0x%x, rootdev 0x%x\n",
++			    ufs_state, (unsigned)ufs_dev, (unsigned)rootdev);
++			if (boot_progress_stage != NULL) {
++				char stage[64];
++
++				snprintf(stage, sizeof(stage), "UFS init %d rootdev 0x%x",
++				    ufs_state, (unsigned)rootdev);
++				boot_progress_stage(stage);
++			}
++		}
++		if (ufs_state == 0 && (rootdev == NODEV || rootdev == makedev(6, 0))) {
++			char stage[64];
++
++			{
++				extern char native_vfs_names[] __attribute__((weak));
++				if (&native_vfs_names[0]) {
++					struct vfstable *e;
++					native_vfs_names[0] = 0;
++					for (e = vfsconf; e; e = e->vfc_next) {
++						strlcat(native_vfs_names, e->vfc_name, 56);
++						strlcat(native_vfs_names, " ", 56);
++					}
++				}
++			}
++			rootdev = ufs_dev;
++			printf("RMX1971 UFS: rootdev <- 0x%x\n", (unsigned)rootdev);
++			if (boot_progress_stage != NULL) {
++				snprintf(stage, sizeof(stage), "UFS rootdev 0x%x dev %d,%d",
++				    (unsigned)rootdev, major(ufs_dev), minor(ufs_dev));
++				boot_progress_stage(stage);
++			}
++		}
++	}
++
+ 	/*
+ 	 * Reset any prior "unmounting everything" state.  This handles the
+ 	 * situation where mount root and then unmountall and re-mountroot
+@@ -1237,12 +1294,26 @@ vfs_mountroot(void)
+ 		KDBG_RELEASE(DBG_MOUNTROOT | DBG_FUNC_END, error, 0);
+ 		return error;
+ 	}
+-	if ((error = bdevvp(rootdev, &rootvp))) {
+-		printf("vfs_mountroot: can't setup bdevvp\n");
++	{
++		extern volatile uint32_t native_ufs_root_step __attribute__((weak));
+ 
+-		KDBG_RELEASE(DBG_MOUNTROOT | DBG_FUNC_END, error, 1);
+-		return error;
++		if (&native_ufs_root_step && native_ufs_root_step == 3) {
++			native_ufs_root_step = 4;
++		}
++		if ((error = bdevvp(rootdev, &rootvp))) {
++			if (&native_ufs_root_step && native_ufs_root_step == 4) {
++				native_ufs_root_step = 5;
++			}
++			printf("vfs_mountroot: can't setup bdevvp\n");
++
++			KDBG_RELEASE(DBG_MOUNTROOT | DBG_FUNC_END, error, 1);
++			return error;
++		}
++		if (&native_ufs_root_step && native_ufs_root_step == 4) {
++			native_ufs_root_step = 6;
++		}
+ 	}
++
+ 	/*
+ 	 * 4951998 - code we call in vfc_mountroot may replace rootvp
+ 	 * so keep a local copy for some house keeping.
+@@ -1254,6 +1325,13 @@ vfs_mountroot(void)
+ 		    && !ISSET(vfsp->vfc_vfsflags, VFC_VFSCANMOUNTROOT)) {
+ 			continue;
+ 		}
++		{
++			extern volatile uint32_t native_ufs_root_step __attribute__((weak));
++
++			if (&native_ufs_root_step && native_ufs_root_step >= 6) {
++				native_ufs_root_step++;
++			}
++		}
+ 
+ 		mp = vfs_rootmountalloc_internal(vfsp, "root_device");
+ 		mp->mnt_devvp = rootvp;
+diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
+index 92142f7..8d8fbc8 100644
+--- a/iokit/bsddev/IOKitBSDInit.cpp
++++ b/iokit/bsddev/IOKitBSDInit.cpp
+@@ -778,6 +778,34 @@ IOFindBSDRoot( char * rootName, unsigned int rootNameSize,
+ 			regEntry->release();                                                            /* Toss the entry */
+ 		}
+ 	}
++	//
++	//	RMX1971: the internal UFS as a root candidate (bsd/dev/sweet_ufs.c).
++	//
++	//	Kept even though vfs_mountroot now probes the driver itself: this is the only
++	//	place that sees how "rd" arrived in boot_args, and that is worth one log line.
++	//	IOFindBSDRoot finds nothing to match on this board, so this branch stays a
++	//	diagnostic and the mount path is the one in vfs_subr.c.
++	//
++	{
++		extern int sweet_ufs_rootdev(dev_t *dev);
++		static int ufs_state = -2;
++		static dev_t ufs_dev = 0;
++
++		if (ufs_state == -2) {
++			ufs_state = sweet_ufs_rootdev(&ufs_dev);
++			IOLog("RMX1971 UFS: init -> %d, dev 0x%x\n", ufs_state, (unsigned)ufs_dev);
++		}
++		IOLog("RMX1971 UFS: rd=\"%s\", state %d\n", rdBootVar, ufs_state);
++		if (strcmp(rdBootVar, "ufsroot0") == 0 && ufs_state == 0) {
++			OSSafeReleaseNULL(matching);
++			*root = ufs_dev;
++			strlcpy(rootName, rdBootVar, rootNameSize);
++			IOLog("BSD root: %s, major %d, minor %d\n", rootName, major(*root), minor(*root));
++			*oflags = 0;
++			goto iofrootx;
++		}
++	}
++
+ 
+ //
+ //	Now check if we are trying to root on a memory device

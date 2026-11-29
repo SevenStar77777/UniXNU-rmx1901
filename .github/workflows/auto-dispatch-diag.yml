@@ -31,6 +31,11 @@ name: Auto dispatch early-freeze diagnostic build
 # Round 12h: run 26 died in 24 s without ever dispatching a kernel build.  The gh CLI
 # dispatch is replaced by an explicit REST POST whose HTTP status is checked, and any
 # refusal is published as a release body, because the job log needs a signed-in session.
+# Round 12i: run 12h still died inside the dispatch step, in about two seconds, and it
+# never reached the error handler, which means the curl assignment itself failed under
+# set -e.  Both dispatches now run with the error captured (rc plus the merged body)
+# and write it into ci-dispatch-error.txt on main, because that push is the one write
+# this workflow is already proven to be allowed to make.
 on:
   push:
     branches: [main]
@@ -75,22 +80,28 @@ jobs:
       - name: Dispatch the kernel build and wait for it
         id: kernel
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          report() {
+            { echo "$1"; echo "rc=$2 http=$3"; cat "$4" 2>/dev/null; } > /tmp/report.txt
+            cp /tmp/report.txt "$PWD/ci-dispatch-error.txt"
+            git add ci-dispatch-error.txt
+            git -c user.name="rmx1901 ci" -c user.email="ci@users.noreply.github.com" \
+              commit -m "ci: record a failed workflow dispatch" >/dev/null 2>&1 || true
+            git push >/dev/null 2>&1 || true
+          }
           since=$(date -u +%s)
-          # Dispatch through the REST API and publish any refusal as a release: the job log
-          # needs a signed-in session, a release body does not.
+          rc=0
           code=$(curl -sS -o /tmp/dispatch.json -w '%{http_code}' -X POST \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" \
-            -d '{"ref":"main","inputs":{"device_repository":"SevenStar77777/UniXNU-rmx1901","device_ref":"main","unixnu_ref":"main","defconfig":"rmx1901_defconfig","steps":"kernel","xcode":"26.6","ipsw_url":"","pre_build":""}}')
-          echo "kernel dispatch: HTTP $code"
-          if [ "$code" != "202" ]; then
-            tag="diag-err-$(date -u +%Y%m%d%H%M%S)"
-            { echo "kernel dispatch returned HTTP $code"; cat /tmp/dispatch.json; } > /tmp/err.txt
-            gh release create "$tag" --repo "$REPO" --title "diag error $tag" --notes-file /tmp/err.txt || true
+            -d '{"ref":"main","inputs":{"device_repository":"SevenStar77777/UniXNU-rmx1901","device_ref":"main","unixnu_ref":"main","defconfig":"rmx1901_defconfig","steps":"kernel","xcode":"26.6","ipsw_url":"","pre_build":""}}' 2>&1) || rc=$?
+          echo "kernel dispatch: rc=$rc http=$code"
+          if [ "$rc" != "0" ] || [ "$code" != "202" ]; then
+            report "kernel dispatch failed" "$rc" "$code" /tmp/dispatch.json
             exit 1
           fi
+          set -e
           run_id=""
           for i in $(seq 1 60); do
             run_id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 5 \
@@ -131,20 +142,28 @@ jobs:
       - name: Dispatch the payload build and wait for it
         id: payload
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          report() {
+            { echo "$1"; echo "rc=$2 http=$3"; cat "$4" 2>/dev/null; } > /tmp/report.txt
+            cp /tmp/report.txt "$PWD/ci-dispatch-error.txt"
+            git add ci-dispatch-error.txt
+            git -c user.name="rmx1901 ci" -c user.email="ci@users.noreply.github.com" \
+              commit -m "ci: record a failed workflow dispatch" >/dev/null 2>&1 || true
+            git push >/dev/null 2>&1 || true
+          }
           since=$(date -u +%s)
+          rc=0
           code=$(curl -sS -o /tmp/dispatch2.json -w '%{http_code}' -X POST \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/$REPO/actions/workflows/unixnu-efi.yml/dispatches" \
-            -d "{\"ref\":\"main\",\"inputs\":{\"kernel_run_id\":\"${{ steps.kernel.outputs.run_id }}\"}}")
-          echo "payload dispatch: HTTP $code"
-          if [ "$code" != "202" ]; then
-            tag="diag-err-$(date -u +%Y%m%d%H%M%S)"
-            { echo "payload dispatch returned HTTP $code"; cat /tmp/dispatch2.json; } > /tmp/err2.txt
-            gh release create "$tag" --repo "$REPO" --title "diag error $tag" --notes-file /tmp/err2.txt || true
+            -d "{\"ref\":\"main\",\"inputs\":{\"kernel_run_id\":\"${{ steps.kernel.outputs.run_id }}\"}}" 2>&1) || rc=$?
+          echo "payload dispatch: rc=$rc http=$code"
+          if [ "$rc" != "0" ] || [ "$code" != "202" ]; then
+            report "payload dispatch failed" "$rc" "$code" /tmp/dispatch2.json
             exit 1
           fi
+          set -e
           run_id=""
           for i in $(seq 1 60); do
             run_id=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 5 \

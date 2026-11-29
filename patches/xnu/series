@@ -51,11 +51,11 @@ rmx1901-launchd-read-probe.patch
 rmx1901-decmpfs-state-probe.patch
 # The probe named the layer: the decmpfs gate opens (UF_COMPRESSED, 16-byte
 # header, payload in the resource fork) but nothing is registered for the on-disk
-# type, so every read returns ENOTSUP and pid 1 dies with errno 8. This patch
-# loads the original AppleFSCompression component that the payload carries (the
-# same one a real 21H461 kernelcache runs from) before the root is mounted.
-rmx1901-fscomp-load.patch
-# The load runs during bsd_init, so its stage rows scroll out of the panel's
-# seven-line window long before pid 1 execs. Keep the last kmod status in a
-# global and paint it next to the launchd magic probe instead.
-rmx1901-fscomp-status.patch
+# type, so every read returns ENOTSUP and pid 1 dies with errno 8. This loads the
+# original AppleFSCompression component that the payload carries - the same one a
+# real 21H461 kernelcache runs - right before the first pid-1 exec, i.e. after the
+# root is mounted and IOKit can resolve the kext, and paints the kmod return code
+# on the panel so a still-zero magic can be told apart from a failed load.
+# Replaces the earlier bsd_init-time load, whose result the seven-line panel
+# window had already scrolled away.
+rmx1901-fscomp-exec.patch

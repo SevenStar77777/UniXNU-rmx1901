@@ -10,3 +10,201 @@ index 19b4065..c33fbe2 100644
  
  bsd/net/net_stubs.c		standard
  bsd/net/bpf.c			optional bpfilter
+diff --git a/bsd/kern/decmpfs.c b/bsd/kern/decmpfs.c
+index ff8c5e3..7f6bc3f 100644
+--- a/bsd/kern/decmpfs.c
++++ b/bsd/kern/decmpfs.c
+@@ -1148,6 +1148,29 @@ out:
+ 	return ret;
+ }
+ 
++/*
++ * rmx1901: install our own type 4 (zlib) decompressor, replacing whichever
++ * registration the closed AppleFSCompression kext installed.  On this board the
++ * prelinked kext registers fine but its fetch returns ENOMEM, so the resource
++ * fork stream is inflated by bsd/kern/rmx1901_decmpfs_zlib.c instead.
++ */
++extern decmpfs_registration *rmx1901_decmpfs_type4_registration(void);
++
++static void
++rmx1901_decmpfs_override_type4(void)
++{
++	decmpfs_registration *reg = rmx1901_decmpfs_type4_registration();
++
++	if (reg == NULL) {
++		return;
++	}
++	lck_rw_lock_exclusive(&decompressorsLock);
++	decompressors[4 /* CMP_Type4: zlib stream in the resource fork */] = reg;
++	lck_rw_unlock_exclusive(&decompressorsLock);
++	IOServicePublishResource("com.apple.AppleFSCompression.Type4", TRUE);
++	printf("[rmx1901-zlib] type4 decompressor installed (rmxZ1)\n");
++}
++
+ static int
+ compression_type_valid(vnode_t vp, decmpfs_header *hdr)
+ {
+@@ -2360,6 +2383,7 @@ decmpfs_init(void)
+ 	decmpfs_ctx = vfs_context_create(vfs_context_kernel());
+ 
+ 	register_decmpfs_decompressor(CMP_Type1, &Type1Reg);
++	rmx1901_decmpfs_override_type4();
+ 
+ 	ktriage_register_subsystem_strings(KDBG_TRIAGE_SUBSYS_DECMPFS, &ktriage_decmpfs_subsystem_strings);
+ 
+diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
+new file mode 100644
+index 0000000..1c32440
+--- /dev/null
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -0,0 +1,150 @@
++/*
++ * rmx1901: decmpfs type 4 (zlib) decompressor.
++ *
++ * On 21H461 the launchd / dyld binaries are decmpfs type 4: the com.apple.decmpfs
++ * xattr carries only the 16-byte header and the zlib stream lives in the
++ * resource fork (decmpfs_decompress_file truncates the data fork before it
++ * writes the uncompressed bytes back, so the stream cannot live there).
++ * Upstream xnu only ships the type 1 decompressor; type 3/4 are registered by the
++ * closed AppleFSCompression kext, whose fetch returns ENOMEM (12) on this board.
++ * We inflate the stream ourselves with the zlib already linked into the kernel.
++ *
++ * @APPLE_OSREFERENCE_LICENSE_HEADER_START@
++ * @APPLE_OSREFERENCE_LICENSE_HEADER_END@
++ */
++
++#include <sys/kernel.h>
++#include <sys/vnode_internal.h>
++#include <sys/decmpfs.h>
++#include <sys/uio_internal.h>
++#include <libkern/libkern.h>
++#include <libkern/zlib.h>
++#include <kern/kalloc.h>
++
++#if FS_COMPRESSION
++
++#define RMX_MAX_STREAM  (4 * 1024 * 1024)
++#define RMX_MAX_FILE    (32 * 1024 * 1024)
++
++static size_t
++rmx_rsrc_read(vnode_t vp, unsigned char *buf, size_t cap)
++{
++	size_t sz = 0, got = 0;
++	uio_t u;
++	int err;
++
++	err = vn_getxattr(vp, XATTR_RESOURCEFORK_NAME, NULL, &sz, XATTR_NOSECURITY, decmpfs_ctx);
++	if (err != 0 || sz == 0 || sz > cap) {
++		printf("[rmx1901-zlib] rmxZ rsrc sz=%lu err=%d\n", (unsigned long)sz, err);
++		return 0;
++	}
++	u = uio_create(1, 0, UIO_SYSSPACE, UIO_READ);
++	if (u == NULL) {
++		return 0;
++	}
++	if (uio_addiov(u, (uintptr_t)buf, sz) != 0) {
++		uio_free(u);
++		return 0;
++	}
++	err = vn_getxattr(vp, XATTR_RESOURCEFORK_NAME, u, &got, XATTR_NOSECURITY, decmpfs_ctx);
++	uio_free(u);
++	if (err != 0 || got != sz) {
++		printf("[rmx1901-zlib] rmxZ rsrc err=%d got=%lu/%lu\n",
++		    err, (unsigned long)got, (unsigned long)sz);
++		return 0;
++	}
++	return got;
++}
++
++static int
++rmx_validate(__unused vnode_t vp, __unused vfs_context_t ctx, decmpfs_header *hdr)
++{
++	if (hdr->compression_type != 4 || hdr->attr_size != sizeof(decmpfs_disk_header)) {
++		return EINVAL;
++	}
++	if (hdr->uncompressed_size == 0 || hdr->uncompressed_size > RMX_MAX_FILE) {
++		return EINVAL;
++	}
++	return 0;
++}
++
++static int
++rmx_fetch(__unused vnode_t vp, __unused vfs_context_t ctx, decmpfs_header *hdr, off_t off,
++    user_ssize_t size, int nvec, decmpfs_vector *vec, uint64_t *bytes_read)
++{
++	unsigned char *c = NULL, *o = NULL;
++	size_t csz = 0;
++	uint64_t usz = hdr->uncompressed_size;
++	uLongf dlen = (uLongf)usz;
++	user_ssize_t left = size;
++	off_t cur = off;
++	int i, err = EINVAL;
++
++	if (off < 0 || size < 0 || nvec <= 0 || vec == NULL) {
++		return EINVAL;
++	}
++	if (usz == 0 || usz > RMX_MAX_FILE || (uint64_t)off + (uint64_t)size > usz) {
++		return EINVAL;
++	}
++
++	c = kalloc(RMX_MAX_STREAM);
++	o = kalloc((size_t)usz);
++	if (c == NULL || o == NULL) {
++		err = ENOMEM;
++		goto out;
++	}
++	csz = rmx_rsrc_read(vp, c, RMX_MAX_STREAM);
++	printf("[rmx1901-zlib] rmxZ csz=%lu usz=%llu off=%lld size=%lld\n",
++	    (unsigned long)csz, (unsigned long long)usz, (long long)off, (long long)size);
++	if (csz == 0) {
++		err = EIO;
++		goto out;
++	}
++	if (uncompress((Bytef *)o, &dlen, (const Bytef *)c, (uLong)csz) != Z_OK ||
++	    dlen != (uLongf)usz) {
++		printf("[rmx1901-zlib] rmxZ inflate failed dlen=%lu\n", (unsigned long)dlen);
++		goto out;
++	}
++	printf("[rmx1901-zlib] rmxZ inflate ok\n");
++
++	for (i = 0; (i < nvec) && (left > 0); i++) {
++		user_ssize_t n = vec[i].size;
++		if (n > left) {
++			n = left;
++		}
++		memcpy(vec[i].buf, o + cur, (size_t)n);
++		cur += n;
++		left -= n;
++	}
++	if (bytes_read != NULL) {
++		*bytes_read = (uint64_t)(size - left);
++	}
++	err = 0;
++
++out:
++	if (c != NULL) {
++		kfree(c, RMX_MAX_STREAM);
++	}
++	if (o != NULL) {
++		kfree(o, (size_t)usz);
++	}
++	return err;
++}
++
++static decmpfs_registration rmx_registration =
++{
++	.decmpfs_registration = DECMPFS_REGISTRATION_VERSION,
++	.validate = rmx_validate,
++	.adjust_fetch = NULL,
++	.fetch = rmx_fetch,
++	.free_data = NULL,
++	.get_flags = NULL,
++};
++
++decmpfs_registration *
++rmx1901_decmpfs_type4_registration(void)
++{
++	return &rmx_registration;
++}
++
++#endif /* FS_COMPRESSION */

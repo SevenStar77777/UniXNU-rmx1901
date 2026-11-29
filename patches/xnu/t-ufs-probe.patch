@@ -1,0 +1,43 @@
+--- bsd/dev/sweet_ufs.c
++++ bsd/dev/sweet_ufs.c
+@@ -162,6 +162,7 @@
+ static int
+ ufs_scsi(const uint8_t *cdb, unsigned cdb_len, uint32_t len)
+ {
++	char line[64];
+ 	struct utrd *utrd = (struct utrd *)(su.dma + DMA_UTRL);
+ 	struct ucd *ucd = (struct ucd *)(su.dma + DMA_UCD);
+ 	uint64_t ucd_pa = su.dma_pa + DMA_UCD, bounce_pa = su.dma_pa + DMA_BOUNCE;
+@@ -211,6 +212,8 @@
+ 		if (mach_absolute_time() > deadline) {
+ 			ufs_wr(REG_UTRLCLR, ~1u);
+ 			printf("SWEET UFS: command 0x%02x timed out\n", cdb[0]);
++			snprintf(line, sizeof(line), "ufsS TMO %02x", cdb[0]);
++			BP_STAGE(line);
+ 			return ETIMEDOUT;
+ 		}
+ 		delay(1);
+@@ -387,6 +390,11 @@
+ 	uint64_t off = (uint64_t)buf_blkno(bp) * su.secsize;
+ 	uint32_t count = buf_count(bp);
+ 	uint64_t part_bytes = su.nblocks * UFS_BLOCK;
++	char line[96];
++	unsigned moved = 0;
++	snprintf(line, sizeof(line), "ufsS c=%x lba=%x n=%u",
++	    (unsigned)buf_blkno(bp), (unsigned)(off / UFS_BLOCK), count);
++	BP_STAGE(line);
+ 
+ 	buf_setresid(bp, count);
+ 	if (!(buf_flags(bp) & B_READ)) {
+@@ -418,8 +426,11 @@
+ 		}
+ 		memcpy(vaddr + done, (const void *)(su.dma + DMA_BOUNCE + skip), want);
+ 		done += want;
++		moved = done;
+ 		buf_setresid(bp, count - done);
+ 	}
++	snprintf(line, sizeof(line), "ufsS end e=%d m=%u n=%u", error, moved, count);
++	BP_STAGE(line);
+ 	lck_mtx_unlock(&sweet_ufs_lock);
+ 	buf_unmap(bp);
+ 

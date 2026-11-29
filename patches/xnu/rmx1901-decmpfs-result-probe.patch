@@ -1,0 +1,42 @@
+diff --git a/bsd/kern/decmpfs.c b/bsd/kern/decmpfs.c
+--- a/bsd/kern/decmpfs.c
++++ b/bsd/kern/decmpfs.c
+@@ -875,6 +875,19 @@ decmpfs_file_is_compressed(vnode_t vp, decmpfs_cnode *cp)
+ 			ret = FILE_IS_NOT_COMPRESSED;
+ 			goto done;
+ 		}
++		{
++			/* rmx1901: what the gate actually decided. ty=type usz=uncompressed size
++			 * at=header bytes, so a zero-data fork shows up as usz=0. */
++			char rmx_ibuf[72];
++			extern void boot_progress_stage(const char *text) __attribute__((weak));
++			snprintf(rmx_ibuf, sizeof(rmx_ibuf), "rmxI ty=%u usz=%llu at=%u",
++			    (unsigned)hdr->compression_type,
++			    (unsigned long long)hdr->uncompressed_size,
++			    (unsigned)hdr->attr_size);
++			if (boot_progress_stage != NULL) {
++				boot_progress_stage(rmx_ibuf);
++			}
++		}
+ 		ret = FILE_IS_COMPRESSED;
+ 		goto done;
+ 	}
+@@ -1876,6 +1889,18 @@ decmpfs_read_compressed(struct vnop_read_args *ap, int *is_compressed, decmpfs_c
+ decompress:
+ 		vec = (decmpfs_vector){ .buf = data, .size = curUplSize };
+ 		err = decmpfs_fetch_uncompressed_data(vp, cp, hdr, curUplPos, curUplSize, 1, &vec, &did_read);
++		{
++			/* rmx1901: err, bytes produced, and the first four decompressed bytes. */
++			char rmx_rbuf[80];
++			unsigned char *rmx_p = (unsigned char *)data;
++			extern void boot_progress_stage(const char *text) __attribute__((weak));
++			snprintf(rmx_rbuf, sizeof(rmx_rbuf), "rmxR e=%d n=%llu m=%02x%02x%02x%02x",
++			    err, (unsigned long long)did_read,
++			    rmx_p[0], rmx_p[1], rmx_p[2], rmx_p[3]);
++			if (boot_progress_stage != NULL) {
++				boot_progress_stage(rmx_rbuf);
++			}
++		}
+ 		if (err) {
+ 			ErrorLogWithPath("decmpfs_fetch_uncompressed_data err %d\n", err);
+ 

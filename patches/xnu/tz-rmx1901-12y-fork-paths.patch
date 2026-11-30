@@ -1,0 +1,178 @@
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -623,7 +623,7 @@
+     user_ssize_t size, int nvec, decmpfs_vector *vec, uint64_t *bytes_read)
+ {
+ 	unsigned char *c = NULL, *o = NULL;
+-	size_t csz = 0, xnz = 0, n1 = 0, z2 = 0, n2 = 0, z3 = 0, n3 = 0;
++	size_t csz = 0, xnz = 0, z1 = 0, n1 = 0, z2 = 0, n2 = 0, z3 = 0, n3 = 0;
+ 	uint64_t usz = hdr->uncompressed_size;
+ 	user_ssize_t left = size;
+ 	off_t cur = off;
+@@ -655,7 +655,8 @@
+ 	 * data fork as hex, so "wrong object" and "wrong field" cannot hide.
+ 	 */
+ 	{
+-		unsigned char *rb = (unsigned char *)kalloc_data(64, Z_WAITOK);
++		size_t dsz = 0;
++		int derr;
+ 
+ 		rmx_begin();
+ 		rmx_s("rmx9 tag");
+@@ -687,47 +688,21 @@
+ 		}
+ 		rmx_end();
+ 
+-		if (rb != NULL) {
+-			size_t dsz = 0, got = 0;
+-			int derr, rerr = 0;
+-			uio_t u;
+-
+-			derr = vn_getxattr(vp, "com.apple.decmpfs", NULL, &dsz,
+-			    XATTR_NOSECURITY, decmpfs_ctx);
+-			rmx_begin();
+-			rmx_s("rmxA decmpfs sz");
+-			rmx_d((long long)dsz);
+-			rmx_s(" e");
+-			rmx_d(derr);
+-			rmx_end();
+-
+-			rb[0] = rb[1] = rb[2] = rb[3] = 0;
+-			u = uio_create(1, 0, UIO_SYSSPACE, UIO_READ);
+-			if (u != NULL) {
+-				if (uio_addiov(u, (uintptr_t)rb, 16) == 0) {
+-					rerr = VNOP_READ(vp, u, 0, ctx);
+-					got = 16 - (size_t)uio_resid(u);
+-				}
+-				uio_free(u);
+-			}
+-			rmx_begin();
+-			rmx_s("rmxB fork16 g");
+-			rmx_d((long long)got);
+-			rmx_s(" e");
+-			rmx_d(rerr);
+-			rmx_s(" ");
+-			rmx_hex4(rb);
+-			rmx_s(" ");
+-			rmx_hex4(rb + 4);
+-			rmx_s(" ");
+-			rmx_hex4(rb + 8);
+-			rmx_s(" ");
+-			rmx_hex4(rb + 12);
+-			rmx_end();
+-			h4 = ((uint32_t)rb[0] << 24) | ((uint32_t)rb[1] << 16) |
+-			    ((uint32_t)rb[2] << 8) | (uint32_t)rb[3];
+-			kfree_data(rb, 64);
+-		}
++		/*
++		 * Round 12y: the round-12x attempt to peek the data fork with
++		 * VNOP_READ on this same vnode re-entered decmpfs and deadlocked the
++		 * whole fetch, so it is gone.  Type 4 keeps nothing in the data fork
++		 * anyway; the payload lives in the resource fork.
++		 */
++		derr = vn_getxattr(vp, "com.apple.decmpfs", NULL, &dsz,
++		    XATTR_NOSECURITY, decmpfs_ctx);
++		rmx_begin();
++		rmx_s("rmxA decmpfs sz");
++		rmx_d((long long)dsz);
++		rmx_s(" e");
++		rmx_d(derr);
++		rmx_end();
++		h4 = 0;
+ 	}
+ 
+ 	c = (unsigned char *)kalloc_data(RMX_MAX_STREAM, Z_WAITOK);
+@@ -754,57 +729,53 @@
+ 	}
+ 
+ 	/*
+-	 * Round 12v.  The 12u panel settled two things: no device read of eight
+-	 * blocks or more happens at all while the resource fork is read (no rmx4
+-	 * row), and that read never returned (31 s, then the 257 s deadline).  So
+-	 * the bulk xattr request is both a dead end and a hang.  Ask the fork its
+-	 * size, take 64 bytes, print both, and only go wider when those 64 bytes
+-	 * are real.  A nonzero head means the fork is reachable in small reads and
+-	 * the 4 KiB chunked path is the repair; a zero head means the fork content
+-	 * never exists above the driver and the fix belongs in APFS/window mapping.
++	 * Round 12y.  Two independent ways to reach the resource fork bytes, both
++	 * tried: the named stream (how APFS actually stores a fork) and the xattr
++	 * interface that round 12g used, which answered with 223318 zero bytes and
++	 * err 0.  Whichever returns real bytes gets decoded.  If neither does, the
++	 * bytes never exist above the block driver and no decoder change can help.
+ 	 */
+-	if (h4 != 0) {
+-		z3 = rmx_read_stream_chunked(vp, c, RMX_MAX_STREAM, &e3);
+-		n3 = rmx_nz(c, z3);
+-		rmx_begin();
+-		rmx_s("rmx6 chunk");
+-		rmx_d((long long)z3);
+-		rmx_s(" n");
+-		rmx_d((long long)n3);
+-		rmx_s(" e");
+-		rmx_d(e3);
+-		rmx_end();
+-	} else {
+-		rmx_begin();
+-		rmx_s("rmx6 headzero bulk skipped");
+-		rmx_end();
+-	}
+-	csz = n3 > 0 ? z3 : 0;
+-	n1 = 0;
+-	n2 = 0;
++	z1 = rmx_read_xattr(vp, c, RMX_MAX_STREAM, &e1);
++	n1 = rmx_nz(c, z1);
+ 	rmx_begin();
+-	rmx_s("rmxZ x");
+-	rmx_d((long long)csz);
+-	rmx_s("n");
++	rmx_s("rmx5 xattr");
++	rmx_d((long long)z1);
++	rmx_s(" n");
+ 	rmx_d((long long)n1);
+-	rmx_s("e");
++	rmx_s(" e");
+ 	rmx_d(e1);
+-	rmx_s(" y");
++	rmx_s(" h");
++	rmx_hex4(c);
++	rmx_end();
++
++	z2 = rmx_read_stream(vp, c, RMX_MAX_STREAM, &e2);
++	n2 = rmx_nz(c, z2);
++	rmx_begin();
++	rmx_s("rmx7 stream");
+ 	rmx_d((long long)z2);
+-	rmx_s("n");
++	rmx_s(" n");
+ 	rmx_d((long long)n2);
+-	rmx_s("e");
++	rmx_s(" e");
+ 	rmx_d(e2);
+-	rmx_s(" z");
+-	rmx_d((long long)n3);
++	rmx_s(" h");
++	rmx_hex4(c);
+ 	rmx_end();
+-	if (n3 > 0) {
+-		csz = z3;
+-		xnz = n3;
+-	} else if (n2 > 0) {
++
++	(void)h4;
++	/* The buffer is shared, so the winner must be the read that ran last
++	 * among the nonzero ones: xattr (z1), then named stream (z2), which is
++	 * the order they are attempted in.  The 4 KiB chunked reader is not
++	 * attempted at all: round 12v showed it can hang, and it walks the same
++	 * blocks the named stream already covers. */
++	(void)z3;
++	(void)n3;
++	(void)e3;
++	(void)rmx_read_stream_chunked;
++	if (n2 > 0) {
+ 		csz = z2;
+ 		xnz = n2;
+ 	} else {
++		csz = z1;
+ 		xnz = n1;
+ 	}
+ 	if (csz == 0 || xnz == 0) {

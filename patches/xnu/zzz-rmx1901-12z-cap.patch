@@ -1,0 +1,30 @@
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -748,7 +748,10 @@
+ 	rmx_hex4(c);
+ 	rmx_end();
+ 
++	rmx_cap_n = 0;
++	rmx_cap_on = 1;
+ 	z2 = rmx_read_stream(vp, c, RMX_MAX_STREAM, &e2);
++	rmx_cap_on = 0;
+ 	n2 = rmx_nz(c, z2);
+ 	rmx_begin();
+ 	rmx_s("rmx7 stream");
+--- a/bsd/dev/sweet_ufs.c
++++ b/bsd/dev/sweet_ufs.c
+@@ -521,6 +521,14 @@
+ 		}
+ 		{
+ 			const unsigned char *b = (const unsigned char *)(su.dma + DMA_BOUNCE + skip);
++			if (rmx_cap_on && rmx_cap_n < 8) {
++				printf("rmx8 blk%llu s%u off%llu lba%llu c%u h%02x%02x%02x%02x\n",
++				    (unsigned long long)buf_blkno(bp), su.secsize,
++				    (unsigned long long)off,
++				    (unsigned long long)(su.first_block + lba), blocks,
++				    b[0], b[1], b[2], b[3]);
++				rmx_cap_n++;
++			}
+ 			rmx_ufs_reads++;
+ 			rmx_ufs_big_calls++;
+ 			rmx_ufs_big_count = count;

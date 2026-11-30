@@ -12,10 +12,10 @@ index 19b4065..dbdbf0a 100644
  bsd/dev/unix_startup.c			standard
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
 new file mode 100644
-index 0000000..0c770ff
+index 0000000..34053ff
 --- /dev/null
 +++ b/bsd/dev/sweet_ufs.c
-@@ -0,0 +1,746 @@
+@@ -0,0 +1,757 @@
 +/*
 + * Internal UFS root device for the Realme 5 Pro (RMX1971, codename "sweet"), read-only.
 + *
@@ -348,7 +348,15 @@ index 0000000..0c770ff
 +		    ((uint32_t)bb[2] << 8) | (uint32_t)bb[3];
 +		{
 +			uint32_t bh = rmx_ufs_last_head;
-+			if (rmx_cap_on && count >= 8 && rmx_cap_n < 6) {
++			/*
++			 * Round 12y: the round-12u filter of "eight blocks or more"
++			 * was wrong.  APFS asks for the resource fork one 4 KiB block
++			 * at a time, so the capture never fired and "no device I/O"
++			 * proved nothing.  Capture from the first block, and print the
++			 * row from here instead of from the panel: if the read path
++			 * deadlocks afterwards, the LBA evidence is already on screen.
++			 */
++			if (rmx_cap_on && count >= 1 && rmx_cap_n < 6) {
 +				const unsigned char *ob2 = (const unsigned char *)out;
 +				rmx_cap_lba[rmx_cap_n] = lba;
 +				rmx_cap_cnt[rmx_cap_n] = count;
@@ -356,6 +364,9 @@ index 0000000..0c770ff
 +				rmx_cap_oh[rmx_cap_n] = ((uint32_t)ob2[0] << 24) |
 +				    ((uint32_t)ob2[1] << 16) | ((uint32_t)ob2[2] << 8) |
 +				    (uint32_t)ob2[3];
++				printf("rmx4 i%u l%llu c%u b%08x o%08x\n",
++				    rmx_cap_n, (unsigned long long)lba, count,
++				    (unsigned)bh, (unsigned)rmx_cap_oh[rmx_cap_n]);
 +				rmx_cap_n++;
 +			}
 +		}

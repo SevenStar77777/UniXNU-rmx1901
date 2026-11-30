@@ -1,8 +1,10 @@
 name: publish the 12ad payload from the finished kernel run
 
-# 2026-12-01 03:58 CST.  The 8-second failure was before the artifact was touched, so
-# this version refuses to die: every step is wrapped, everything it learns goes into
-# /tmp/state.txt, and that file is published no matter what.
+# 2026-12-01 04:02 CST.  Root cause of the last two reds: the default run shell is
+# `bash -eo pipefail`, and this script used `... | head -1`; head exits after one line,
+# the producer takes SIGPIPE, pipefail turns that into a failed pipeline and -e kills
+# the step in zero seconds.  Fixed by an explicit shell without -e, `-print -quit`
+# instead of `| head -1`, and a breadcrumb written to the state file before every phase.
 
 on:
   push:
@@ -19,68 +21,77 @@ env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
 
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Collect
         run: |
+          set -u
           state=/tmp/state.txt
           : > "$state"
-          {
-            echo "gh: $(gh --version | head -1)"
-            echo "token length: ${#GH_TOKEN}"
-            echo '=== kernel runs ==='
-            gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 3 \
-              --json databaseId,runNumber,status,conclusion \
-              --jq '.[] | "\(.databaseId) #\(.runNumber) \(.status) \(.conclusion)"' 2>&1
-          } >> "$state"
+          say() { printf '%s\n' "$*" >> "$state"; }
+          say "phase: list kernel runs"
+          gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 3 \
+            --json databaseId,runNumber,status,conclusion \
+            --jq '.[] | "\(.databaseId) #\(.runNumber) \(.status) \(.conclusion)"' >> "$state" 2>&1
           eid=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId' 2>>"$state")
-          echo "eid=[$eid]" >> "$state"
-          if [ -n "$eid" ]; then
-            echo "KID=$eid" >> "$GITHUB_ENV"
-            rm -rf /tmp/a && mkdir -p /tmp/a
-            {
-              echo '=== artifact listing from the api ==='
-              gh api "repos/$REPO/actions/runs/$eid/artifacts" \
-                --jq '.artifacts[] | "\(.name) \(.size_in_bytes) \(.expired)"' 2>&1
-              echo '=== download ==='
-              gh run download "$eid" --repo "$REPO" -n rmx1971-xnu-1 -D /tmp/a 2>&1 && echo 'download ok'
-              echo '=== local files ==='
-              find /tmp/a -type f | head -60
-              du -sh /tmp/a 2>/dev/null
-            } >> "$state"
+          say "eid=[${eid:-}]"
+          if [ -z "${eid:-}" ]; then
+            cat "$state"
+            exit 1
           fi
+          echo "KID=$eid" >> "$GITHUB_ENV"
+          rm -rf /tmp/a
+          mkdir -p /tmp/a
+          say "phase: artifact list"
+          gh api "repos/$REPO/actions/runs/$eid/artifacts" \
+            --jq '.artifacts[] | "\(.name) \(.size_in_bytes) expired=\(.expired)"' >> "$state" 2>&1
+          say "phase: download"
+          gh run download "$eid" --repo "$REPO" -n rmx1971-xnu-1 -D /tmp/a >> "$state" 2>&1
+          say "download rc=$?"
+          say "phase: files"
+          find /tmp/a -type f >> "$state" 2>&1
+          du -sh /tmp/a >> "$state" 2>&1
           cat "$state"
 
-      - name: Publish whatever we have
+      - name: Publish
+        if: always()
         run: |
-          set -uo pipefail
+          set -u
           state=/tmp/state.txt
-          img=$(find /tmp/a -type f -name '*.img' 2>/dev/null | head -1)
-          km=$(find /tmp/a -type f -name 'kernel.macho' 2>/dev/null | head -1)
-          {
-            echo "kernel run ${KID:-none}"
-            [ -n "$km" ] && echo "kernel.macho sha256 $(sha256sum "$km" | cut -d' ' -f1)"
-            if [ -n "$km" ]; then
-              for t in rmxV 'rmx8 blk' 'rmx9 tag' 'rmxA decmpfs' rmx_cap_on; do
-                printf 'macho %s -> %s\n' "$t" "$(strings -a "$km" | grep -c "$t" || true)"
-              done
-            fi
-            echo
-            cat "$state"
-          } > /tmp/notes.txt 2>&1
-          tag="pub-$(date +%s)"
-          if [ -n "$img" ]; then
-            sha256sum "$img" | tee -a /tmp/notes.txt
-            xz -9 -T0 -k "$img"
-            ls -l "$img" "$img.xz" | tee -a /tmp/notes.txt
-            { echo "payload sha256 $(sha256sum "$img" | cut -d' ' -f1)"; echo; cat /tmp/notes.txt; } > /tmp/notes2.txt
-            gh release create "payload-${KID:-x}" --repo "$REPO" --title "payload volume ${KID:-x} (12ad)" \
-              --notes-file /tmp/notes2.txt "$img" "$img.xz" && echo 'payload published'
+          say() { printf '%s\n' "$*" >> /tmp/notes.txt; }
+          : > /tmp/notes.txt
+          kid="${KID:-none}"
+          img=$(find /tmp/a -type f -name '*.img' -print -quit 2>/dev/null)
+          km=$(find /tmp/a -type f -name 'kernel.macho' -print -quit 2>/dev/null)
+          say "kernel run $kid"
+          if [ -n "$km" ]; then
+            say "kernel.macho sha256 $(sha256sum "$km" | cut -d' ' -f1)"
+            for t in rmxV 'rmx8 blk' 'rmx9 tag' 'rmxA decmpfs' rmx_cap_on; do
+              say "macho $t -> $(strings -a "$km" | grep -c "$t" || true)"
+            done
           else
-            echo 'no .img found' | tee -a /tmp/notes.txt
+            say 'kernel.macho: none'
           fi
-          gh release create "$tag" --repo "$REPO" --title "publish attempt $tag" \
-            --notes-file /tmp/notes.txt /tmp/notes.txt || true
+          say "img=[${img:-none}]"
+          if [ -n "$img" ]; then
+            say "payload sha256 $(sha256sum "$img" | cut -d' ' -f1)"
+            say "payload size $(stat -c %s "$img")"
+          fi
+          say '--- collect state ---'
+          cat "$state" >> /tmp/notes.txt 2>/dev/null
+          cat /tmp/notes.txt
+          if [ -n "$img" ]; then
+            xz -9 -T0 -k "$img"
+            gh release delete "payload-$kid" --repo "$REPO" --yes > /dev/null 2>&1
+            gh release create "payload-$kid" --repo "$REPO" --title "payload volume $kid (12ad)" \
+              --notes-file /tmp/notes.txt "$img" "$img.xz" && echo 'payload published'
+          fi
+          gh release create "pub-$(date +%s)" --repo "$REPO" --title "publish log" \
+            --notes-file /tmp/notes.txt /tmp/notes.txt

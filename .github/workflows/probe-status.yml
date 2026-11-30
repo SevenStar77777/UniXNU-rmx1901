@@ -1,8 +1,7 @@
 name: run status
 
-# 2026-12-01 03:25 CST: probe-payload-12ac failed twice and I will not guess a
-# third time.  This prints the recent run table plus the failed log of the newest
-# payload-volume run and the newest payload workflow run.
+# 2026-12-01 03:07 CST: dump the newest probe-payload-12ac attempt's failed log and
+# the payload-volume runs around it, plus the exact commands each step ran.
 
 on:
   push:
@@ -24,27 +23,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Runs and failures
+      - name: Newest attempts
         run: |
           set -uo pipefail
           {
-            echo '=== recent runs ==='
-            gh run list --repo "$REPO" --limit 10 \
-              --json databaseId,workflowName,status,conclusion,createdAt \
-              --jq '.[] | "\(.databaseId) \(.workflowName) \(.status) \(.conclusion // "-") \(.createdAt)"'
-
-            for wf in unixnu-efi.yml probe-payload-12ac.yml; do
-              echo "=== newest $wf ==="
-              id=$(gh run list --repo "$REPO" --workflow "$wf" --limit 1 --json databaseId --jq '.[0].databaseId')
-              echo "run $id"
-              gh run view "$id" --repo "$REPO" --json status,conclusion,headSha \
-                --jq '.status + " " + (.conclusion // "?") + " " + .headSha[0:7]'
+            echo '=== probe-payload runs ==='
+            gh run list --repo "$REPO" --workflow probe-payload-12ac.yml --limit 3 \
+              --json databaseId,status,conclusion,createdAt \
+              --jq '.[] | "\(.databaseId) \(.status) \(.conclusion // "-") \(.createdAt)"'
+            echo '=== unixnu-efi runs ==='
+            gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 4 \
+              --json databaseId,status,conclusion,createdAt \
+              --jq '.[] | "\(.databaseId) \(.status) \(.conclusion // "-") \(.createdAt)"'
+            for id in $(gh run list --repo "$REPO" --workflow probe-payload-12ac.yml --limit 2 --json databaseId --jq '.[].databaseId'); do
+              echo "=== attempt $id ==="
               gh run view "$id" --repo "$REPO" --json jobs \
-                --jq '.jobs[] | .name, (.steps[] | "  \(.name) \(.conclusion)")' | head -30
-              echo "--- its failed log ---"
-              gh run view "$id" --repo "$REPO" --log-failed 2>/dev/null | tail -45 || true
+                --jq '.jobs[] | (.steps[] | "  \(.name) \(.conclusion)")'
+              gh run view "$id" --repo "$REPO" --log 2>/dev/null | sed 's/^payload\t[^\t]*\t[^Z]*Z //' | grep -vE '^\s*$' | tail -35 || true
             done
+            echo '=== newest efi failure, if any ==='
+            eid=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            gh run view "$eid" --repo "$REPO" --json conclusion --jq .conclusion
+            gh run view "$eid" --repo "$REPO" --log-failed 2>/dev/null | sed 's/^build\t[^\t]*\t[^Z]*Z //' | tail -40 || true
           } > /tmp/res.txt 2>&1
           cat /tmp/res.txt
           tag="status-$(date +%s)"
-          gh release create "$tag" --repo "$REPO" --title "why the payload run died" --notes-file /tmp/res.txt /tmp/res.txt || true
+          gh release create "$tag" --repo "$REPO" --title "payload wrapper post-mortem" --notes-file /tmp/res.txt /tmp/res.txt || true

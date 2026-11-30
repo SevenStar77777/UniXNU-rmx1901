@@ -1,0 +1,109 @@
+name: 12ab chain build verify publish
+
+# Run #64 was green but still carried 12x code: patches/xnu/series is the list the
+# build actually applies, and tz-rmx1901-12y-fork-paths.patch / zzz-rmx1901-12z-cap.patch
+# were never in it - the guard rewrite in the build script never mattered.  series now
+# carries both, so this dispatches one kernel build, checks the strings in the kernel it
+# produced, and only then rolls the payload volume and publishes it as a release.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-build-12ab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - name: Kernel build with the new series
+        run: |
+          set -uo pipefail
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "previous kernel run=$before"
+          gh workflow run unixnu-kernel.yml --repo "$REPO" \
+            -f device_repository="$REPO" -f device_ref=main -f unixnu_ref=main \
+            -f defconfig=rmx1901_defconfig -f steps=kernel -f xcode=26.6 -f ipsw_url=
+          id=""
+          for i in $(seq 1 40); do
+            sleep 10
+            id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ -n "$id" ] && [ "$id" != "$before" ]; then break; fi
+          done
+          echo "KID=$id" >> "$GITHUB_ENV"
+          echo "kernel run=$id"
+          for i in $(seq 1 150); do
+            st=$(gh run view "$id" --repo "$REPO" --json status --jq .status 2>/dev/null || echo unknown)
+            [ "$st" = completed ] && break
+            sleep 20
+          done
+          gh run view "$id" --repo "$REPO" --json status,conclusion --jq '.status + " " + (.conclusion // "?")'
+
+      - name: Check the kernel strings and publish the verdict
+        run: |
+          set -uo pipefail
+          id="$KID"
+          echo "artifacts:"
+          gh api "repos/$REPO/actions/runs/$id/artifacts" --jq '.artifacts[].name' || true
+          rm -rf /tmp/k && mkdir -p /tmp/k
+          gh run download "$id" --repo "$REPO" -D /tmp/k 2>&1 | tail -3 || true
+          f=$(find /tmp/k -name 'kernel.macho' | head -1)
+          echo "macho=[$f]"
+          if [ -z "$f" ]; then
+            printf 'VERDICT NO-MACHO\n' > /tmp/res.txt
+          else
+            python3 - "$f" > /tmp/res.txt <<'PY'
+          import sys
+          d = open(sys.argv[1], 'rb').read()
+          print('bytes', len(d))
+          for n in [b'rmx8 blk', b'rmx5 xattr', b'rmx7 stream', b'rmx9 tag', b'rmxB fork16', b'rmx6 headzero']:
+              i = d.find(n)
+              print(('FOUND  ' if i >= 0 else 'MISSING'), n.decode(), hex(i) if i >= 0 else '')
+          print('VERDICT', '12z' if d.find(b'rmx8 blk') >= 0 else 'OLD')
+          PY
+          fi
+          cat /tmp/res.txt
+          tag="verify-$id"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "kernel strings of run $id" --notes-file /tmp/res.txt /tmp/res.txt || true
+
+      - name: Payload volume, only if the kernel is really 12z
+        run: |
+          set -uo pipefail
+          if ! grep -q '^VERDICT 12z' /tmp/res.txt; then
+            echo "verdict is not 12z, payload not built"
+            exit 0
+          fi
+          gh workflow run unixnu-efi.yml --repo "$REPO" -f unixnu_ref=main -f kernel_run_id="$KID"
+          eid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            eid=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            [ -n "$eid" ] && break
+          done
+          echo "payload run=$eid"
+          for i in $(seq 1 90); do
+            st=$(gh run view "$eid" --repo "$REPO" --json status --jq .status 2>/dev/null || echo unknown)
+            [ "$st" = completed ] && break
+            sleep 20
+          done
+          gh run view "$eid" --repo "$REPO" --json status,conclusion --jq '.status + " " + (.conclusion // "?")'
+          rm -rf /tmp/p && mkdir -p /tmp/p
+          gh run download "$eid" --repo "$REPO" -n rmx1971-payload -D /tmp/p
+          ls -l /tmp/p
+          img=$(find /tmp/p -name 'rmx1971-payload.img' | head -1)
+          sha256sum "$img"
+          tag="payload-$eid"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "payload volume for run $eid" \
+            --notes "kernel run $KID, payload run $eid, $(sha256sum "$img" | cut -d' ' -f1)" "$img"

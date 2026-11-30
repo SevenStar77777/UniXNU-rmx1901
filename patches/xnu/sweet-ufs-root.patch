@@ -1,9 +1,9 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
 new file mode 100644
-index 0000000..027e61d
+index 0000000..8071cf6
 --- /dev/null
 +++ b/bsd/dev/sweet_ufs.c
-@@ -0,0 +1,731 @@
+@@ -0,0 +1,720 @@
 +/*
 + * Internal UFS root device for the Realme 5 Pro (RMX1971, codename "sweet"), read-only.
 + *
@@ -313,22 +313,11 @@ index 0000000..027e61d
 +				rmx_zero_lba_first = lba;
 +			}
 +			rmx_zero_lba_last = lba;
-+			/* A zero bounce buffer with a successful command is never
-+			 * legitimate for the regions we read; one repeat separates a
-+			 * lost transfer from a page that really reads all zero. */
++			/* Count only. Retrying here issued a second SCSI command
++			 * inside the read path on three quarters of all reads, and the
++			 * machine then stalled in bsd_init before pid 1 ever ran;
++			 * evidence is worth nothing if the boot cannot reach the probe. */
 +			rmx_ufs_zero++;
-+			rmx_retry++;
-+			if (!ufs_read_blocks(lba, count)) {
-+				nz = 0;
-+				for (i = 0; i < 64; i++) {
-+					if (bb[i]) {
-+						nz++;
-+					}
-+				}
-+				if (nz) {
-+					rmx_retry_ok++;
-+				}
-+			}
 +		}
 +		rmx_ufs_last_head = ((uint32_t)bb[0] << 24) | ((uint32_t)bb[1] << 16) |
 +		    ((uint32_t)bb[2] << 8) | (uint32_t)bb[3];

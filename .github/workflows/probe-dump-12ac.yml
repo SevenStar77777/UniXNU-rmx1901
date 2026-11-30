@@ -1,0 +1,58 @@
+name: dump the 12ac kernel failure
+
+# Kernel run 46474516450 failed and uploaded no rmx1971-xnu artifact, so
+# verify-46474516450 says only NO-MACHO.  This pulls that run's log and keeps the
+# lines that say why: the per-patch decisions, every compiler/linker error, and
+# the tail of the failing step.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-dump-12ac.yml"
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: kernel run to dump (empty = newest)
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Pull the log and keep the failure
+        run: |
+          set -uo pipefail
+          id="${{ inputs.run_id }}"
+          if [ -z "$id" ]; then
+            id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId,conclusion --jq '.[0].databaseId')
+          fi
+          echo "kernel run id=$id"
+          gh run view "$id" --repo "$REPO" --json status,conclusion --jq '.status + " " + (.conclusion // "?")' || true
+          gh run view "$id" --repo "$REPO" --log > /tmp/full.log 2>/tmp/err.txt || true
+          wc -c /tmp/full.log /tmp/err.txt
+          {
+            echo "run $id"
+            echo '--- gh log errors ---'
+            head -20 /tmp/err.txt
+            echo '--- patch decisions ---'
+            grep -n -E 'PATCH-APPLIED|PATCH-ALREADY|PATCH-FAILED|error: patch failed|does not apply|guard patched|GUARD-NOT-FOUND|== kernel: patch' /tmp/full.log | tail -120 || echo none
+            echo '--- compiler and script errors ---'
+            grep -n -E 'error:|fatal error|undefined (symbol|reference)|ld: |clang.*not found|make\[[0-9]\]: \*\*\*|: line [0-9]+:' /tmp/full.log | tail -80 || echo none
+            echo '--- failing step tail ---'
+            tail -60 /tmp/full.log
+          } > /tmp/res.txt 2>&1
+          wc -c /tmp/res.txt
+          tag="dump-$id"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "kernel failure log of run $id" --notes-file /tmp/res.txt /tmp/res.txt

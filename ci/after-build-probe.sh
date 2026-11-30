@@ -1,19 +1,17 @@
 #!/bin/bash
-# 2026-12-01 02:25 CST
+# 2026-12-01 02:40 CST
 #
-# Run as the kernel workflow's pre_build input: it installs a wrapper in front of
-# ./unixnu so the diagnostics run in the same job, right after `unixnu build
-# kernel` returns, against the tree the build actually used.  No workflow file is
-# touched and no second build is needed.
+# Run as the kernel workflow's pre_build input.  Installs a wrapper in front of
+# ./unixnu so the diagnostics run in the same job, right after the build.
 #
-# Why: the offline replay of the four patches that touch
-# bsd/kern/rmx1901_decmpfs_zlib.c produces rmxV / rmx5 / rmx7 (round 12y and 12ac
-# both landed), and yet the published kernel.macho from run 46476271884 has
-# neither of them, while it still has rmx9 and rmxA, and has lost rmxB and rmx6
-# (the two blocks 12y deletes).  Those four facts cannot all be true of one
-# source file, so one of the intermediate steps - patch application, the conf
-# entry, the object build, the link - is lying.  This prints the truth at every
-# one of those steps.
+# What the last round proved: at build time the patched source at
+# .cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c (21823 B) *does* contain rmxV,
+# rmx5 and rmx7, and bsd/conf/files lists it, yet the compiled
+# rmx1901_decmpfs_zlib.o contains rmx9 and rmxA and none of the three.  So the
+# object does not match the source: either it was not rebuilt, or it came from a
+# cache.  This round prints source and object timestamps, the source md5, and
+# every rmx string the object carries; and if the object still lacks rmxV it
+# deletes that object and builds again, which tells the two cases apart.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -24,43 +22,44 @@ cat > ./unixnu <<'WRAP'
 #!/bin/bash
 set -uo pipefail
 cd "$(dirname "$0")"
+
+probe() {
+  echo "== rmx1901 probe: $1 =="
+  python3 - <<'PY'
+import glob, hashlib, os, subprocess, time
+srcs = glob.glob('out/*/*/*/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c')
+objs = glob.glob('out/*/*/*/tree/build/xnu/ios-obj/**/rmx1901_decmpfs_zlib.o', recursive=True)
+for p in srcs:
+    d = open(p, 'rb').read()
+    print('SRC', os.path.getsize(p), time.strftime('%H:%M:%S', time.localtime(os.path.getmtime(p))), 'md5', hashlib.md5(d).hexdigest())
+    print('   src counts', {m.decode(): d.count(m) for m in [b'rmxV ty', b'rmx5 xattr', b'rmx7 stream', b'rmx9 tag', b'rmxA decmpfs']})
+for p in objs:
+    print('OBJ', os.path.getsize(p), time.strftime('%H:%M:%S', time.localtime(os.path.getmtime(p))), p)
+    out = subprocess.run(['strings', '-a', p], capture_output=True, text=True).stdout
+    got = sorted({line for line in out.splitlines() if line.startswith('rmx')})
+    print('   obj rmx strings', got[:40])
+    print('   obj has rmxV', b'rmxV ty' in open(p, 'rb').read())
+PY
+}
+
 ./unixnu.real "$@"
 rc=$?
-echo "== rmx1901 post-build probe rc=$rc =="
-python3 - <<'PY'
-import glob, os
-marks = [b'rmxV ty', b'rmx5 xattr', b'rmx7 stream', b'rmx9 tag',
-         b'rmxA decmpfs', b'rmxB fork16', b'rmx6 headzero', b'rmx_cap_on']
-srcs = glob.glob('out/*/*/*/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c')
-print('sources', srcs)
-for p in srcs:
-    t = open(p, 'rb').read()
-    print('SOURCE', p, len(t))
-    for m in marks:
-        print('   src', m.decode(), t.count(m))
-    conf = os.path.normpath(os.path.join(os.path.dirname(p), '..', 'conf', 'files'))
-    print('   conf/files', conf, os.path.exists(conf))
-    if os.path.exists(conf):
-        for line in open(conf, errors='replace'):
-            if 'rmx1901' in line:
-                print('   conf:', line.strip())
-objs = glob.glob('out/*/*/*/tree/build/xnu/ios-obj/**/rmx1901_decmpfs_zlib.o', recursive=True)
-print('OBJECTS', objs)
-for o in objs:
-    d = open(o, 'rb').read()
-    print('OBJ', o, len(d))
-    for m in marks:
-        print('   obj', m.decode(), d.find(m))
-machos = glob.glob('out/*/*/*/tree/build/xnu/ios-obj/**/mach.development*', recursive=True)
-machos += glob.glob('out/*/*/kernel/kernel.macho') + glob.glob('out/*/*/*/kernel/kernel.macho')
-for m in machos:
-    if not os.path.isfile(m):
-        continue
-    d = open(m, 'rb').read()
-    print('MACHO', m, len(d))
-    for k in marks:
-        print('   macho', k.decode(), d.find(k))
+probe first
+
+if ! python3 - <<'PY'
+import glob
+for p in glob.glob('out/*/*/*/tree/build/xnu/ios-obj/**/rmx1901_decmpfs_zlib.o', recursive=True):
+    if b'rmxV ty' in open(p, 'rb').read():
+        raise SystemExit(0)
+raise SystemExit(1)
 PY
+then
+  echo '== object lacks rmxV, deleting it and rebuilding =='
+  find out -name 'rmx1901_decmpfs_zlib.o' -delete
+  ./unixnu.real "$@"
+  rc=$?
+  probe second
+fi
 exit $rc
 WRAP
 chmod +x ./unixnu

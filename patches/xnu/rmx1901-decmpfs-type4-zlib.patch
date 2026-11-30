@@ -54,10 +54,10 @@ index ff8c5e3..7f6bc3f 100644
  
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..c4a82b8
+index 0000000..18e7d82
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,884 @@
+@@ -0,0 +1,890 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -725,7 +725,13 @@ index 0000000..c4a82b8
 +		rmx_s(" fl");
 +		rmx_d(vp->v_flag);
 +		rmx_s(" sz");
-+		rmx_d((long long)vp->v_size);
++		{
++			/* struct vnode has no v_size on xnu-10063; the size has to
++			 * come from the filesystem, not from a field. */
++			off_t vsz = 0;
++			(void)vnode_size(vp, &vsz, ctx);
++			rmx_d((long long)vsz);
++		}
 +		rmx_s(" n ");
 +		{
 +			int k = 0;

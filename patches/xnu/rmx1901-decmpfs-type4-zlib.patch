@@ -1,3 +1,57 @@
+diff --git a/bsd/conf/files b/bsd/conf/files
+index 19b4065..dbdbf0a 100644
+--- a/bsd/conf/files
++++ b/bsd/conf/files
+@@ -161,6 +161,7 @@ bsd/miscfs/mockfs/mockfs_vnops.c	optional mockfs
+ bsd/miscfs/routefs/routefs_ops.c	optional routefs
+ 
+ bsd/kern/decmpfs.c			standard
++bsd/kern/rmx1901_decmpfs_zlib.c		standard
+ 
+ bsd/net/net_stubs.c			standard
+ bsd/net/bpf.c				optional bpfilter
+diff --git a/bsd/kern/decmpfs.c b/bsd/kern/decmpfs.c
+index ff8c5e3..7f6bc3f 100644
+--- a/bsd/kern/decmpfs.c
++++ b/bsd/kern/decmpfs.c
+@@ -1148,6 +1148,29 @@ out:
+ 	return ret;
+ }
+ 
++/*
++ * rmx1901: install our own type 4 (zlib) decompressor, replacing whichever
++ * registration the closed AppleFSCompression kext installed.  On this board the
++ * prelinked kext registers fine but its fetch returns ENOMEM, so the resource
++ * fork stream is inflated by bsd/kern/rmx1901_decmpfs_zlib.c instead.
++ */
++extern decmpfs_registration *rmx1901_decmpfs_type4_registration(void);
++
++static void
++rmx1901_decmpfs_override_type4(void)
++{
++	decmpfs_registration *reg = rmx1901_decmpfs_type4_registration();
++
++	if (reg == NULL) {
++		return;
++	}
++	lck_rw_lock_exclusive(&decompressorsLock);
++	decompressors[4 /* CMP_Type4: zlib stream in the resource fork */] = reg;
++	lck_rw_unlock_exclusive(&decompressorsLock);
++	IOServicePublishResource("com.apple.AppleFSCompression.Type4", TRUE);
++	printf("[rmx1901-zlib] type4 decompressor installed (rmxZ1)\n");
++}
++
+ static int
+ compression_type_valid(vnode_t vp, decmpfs_header *hdr)
+ {
+@@ -2360,6 +2383,7 @@ decmpfs_init(void)
+ 	decmpfs_ctx = vfs_context_create(vfs_context_kernel());
+ 
+ 	register_decmpfs_decompressor(CMP_Type1, &Type1Reg);
++	rmx1901_decmpfs_override_type4();
+ 
+ 	ktriage_register_subsystem_strings(KDBG_TRIAGE_SUBSYS_DECMPFS, &ktriage_decmpfs_subsystem_strings);
+ 
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
 index 0000000..c4a82b8

@@ -1,10 +1,11 @@
 name: payload for the 12ac kernel
 
-# 2026-12-01 03:08 CST.  Previous attempt died on its own bug, not on the build:
-# it wrote "payload run=<id>" into $GITHUB_ENV, which is not KEY=VALUE, so the
-# next step referenced an unset $EID under set -u and aborted.  Fixed, and now it
-# reuses the payload run it already dispatched if one is still recent instead of
-# burning another two minutes of runner time.
+# 2026-12-01 03:06 CST, third cut.  The last two failures were both mine and both
+# were the wrapper, not the build: cut 1 wrote "payload run=<id>" (not KEY=VALUE)
+# into $GITHUB_ENV and cut 2 started with a gh-run-list --jq filter that exits 1
+# under bash -e, so the step died in one second before printing anything.  This
+# one has no clever parts: dispatch, poll a new run id, wait, download with
+# retries, publish.  If the payload build itself fails, its log is printed.
 
 on:
   push:
@@ -27,24 +28,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Find or build the payload volume for that kernel
+      - name: Dispatch and wait
         run: |
           set -uo pipefail
-          eid=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 \
-                  --json databaseId,createdAt,conclusion \
-                  --jq 'select((now - (.createdAt | fromdateiso8601)) < 1800) | .databaseId' 2>/dev/null | head -1)
-          if [ -n "${eid:-}" ]; then
-            echo "reusing payload run $eid"
-          else
-            gh workflow run unixnu-efi.yml --repo "$REPO" -f unixnu_ref=main -f kernel_run_id="$KID"
-            for i in $(seq 1 40); do
-              sleep 10
-              eid=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
-              [ -n "$eid" ] && break
-            done
-            echo "dispatched payload run $eid"
-          fi
-          echo "EID=$eid" >> "$GITHUB_ENV"
+          before=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "previous payload run=[$before]"
+          gh workflow run unixnu-efi.yml --repo "$REPO" -f unixnu_ref=main -f kernel_run_id="$KID" || exit 1
+          eid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            eid=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ -n "$eid" ] && [ "$eid" != "$before" ]; then break; fi
+          done
+          echo "payload run=[$eid]"
+          [ -n "$eid" ] || exit 1
+          printf 'EID=%s\n' "$eid" >> "$GITHUB_ENV"
           for i in $(seq 1 90); do
             st=$(gh run view "$eid" --repo "$REPO" --json status --jq .status 2>/dev/null || echo unknown)
             [ "$st" = completed ] && break
@@ -53,19 +51,31 @@ jobs:
           gh run view "$eid" --repo "$REPO" --json status,conclusion --jq '.status + " " + (.conclusion // "?")'
 
       - name: Publish the image and an xz copy
+        env:
+          EID: ${{ env.EID }}
         run: |
           set -uo pipefail
+          eid=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "using payload run $eid"
           rm -rf /tmp/p && mkdir -p /tmp/p
-          gh run download "$EID" --repo "$REPO" -n rmx1971-payload -D /tmp/p
+          ok=0
+          for i in 1 2 3 4; do
+            if gh run download "$eid" --repo "$REPO" -n rmx1971-payload -D /tmp/p; then ok=1; break; fi
+            echo "download attempt $i failed, sleeping"; sleep 30
+          done
+          if [ "$ok" = 0 ]; then
+            echo 'artifact download kept failing; the payload log:'
+            gh run view "$eid" --repo "$REPO" --log-failed | tail -60 || true
+            exit 1
+          fi
           ls -lR /tmp/p | head -20
           img=$(find /tmp/p -name 'rmx1971-payload.img' | head -1)
-          echo "img=[$img]"
-          [ -n "$img" ] || { echo 'no image in the artifact'; gh run view "$EID" --repo "$REPO" --log-failed | tail -40; exit 1; }
+          [ -n "$img" ] || { echo 'no image in the artifact'; exit 1; }
           sha256sum "$img"
           xz -9 -T0 -k "$img"
           ls -l "$img" "$img.xz"
-          tag="payload-$EID"
+          tag="payload-$eid"
           gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
-          gh release create "$tag" --repo "$REPO" --title "payload volume for run $EID" \
-            --notes "kernel run $KID (12ac), payload run $EID, sha256 $(sha256sum "$img" | cut -d' ' -f1). xz -d the .xz, then fastboot flash vm-system <img>." \
+          gh release create "$tag" --repo "$REPO" --title "payload volume for run $eid" \
+            --notes "kernel run $KID (12ac), payload run $eid, sha256 $(sha256sum "$img" | cut -d' ' -f1). xz -d the .xz, then fastboot flash vm-system <img>." \
             "$img" "$img.xz"

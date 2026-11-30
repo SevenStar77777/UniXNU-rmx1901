@@ -1,0 +1,42 @@
+name: run status
+
+# 2026-12-01 02:32 CST: no verify or probe release appeared after the instrumented
+# dispatch, so print the run list instead of guessing which job went red.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-status.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Latest runs
+        run: |
+          set -uo pipefail
+          {
+            echo "--- recent runs ---"
+            gh run list --repo "$REPO" --limit 12 \
+              --json databaseId,workflowName,status,conclusion,createdAt,headSha \
+              --jq '.[] | "\(.databaseId) \(.workflowName) \(.status) \(.conclusion // "-") \(.createdAt) \(.headSha[0:7])"'
+            echo "--- newest kernel run, failed steps ---"
+            id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            echo "kernel run $id"
+            gh run view "$id" --repo "$REPO" --json status,conclusion,headSha --jq '.status + " " + (.conclusion // "?") + " " + .headSha'
+            gh run view "$id" --repo "$REPO" --log-failed 2>/dev/null | tail -60 || true
+          } > /tmp/res.txt 2>&1
+          cat /tmp/res.txt
+          tag="status-$(date +%s)"
+          gh release create "$tag" --repo "$REPO" --title "run status" --notes-file /tmp/res.txt /tmp/res.txt || true

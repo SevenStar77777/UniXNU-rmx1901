@@ -1,12 +1,12 @@
 name: 12ac chain build verify publish
 
-# 2026-12-01 02:26 CST.  The 12ac kernel built (run 46476271884) but its macho has
-# no rmxV and no rmx5/rmx7, even though an offline replay of the same four
-# patches on the same base produces all three.  It did lose rmxB/rmx6, which is
-# what 12y deletes.  Those facts cannot coexist in one source file, so this round
-# passes pre_build=ci/after-build-probe.sh, which wraps ./unixnu and prints the
-# patched source, the conf entry, the object and the macho right after the build,
-# before anything is published.  Nothing about the kernel changes.
+# 2026-12-01 02:41 CST.  Last round answered half the question: at build time the
+# patched source has rmxV/rmx5/rmx7 and bsd/conf/files lists it, but the compiled
+# object has neither.  The object does not match the source.  This round's
+# pre_build=ci/after-build-probe.sh prints source and object timestamps, the source
+# md5 and every rmx string in the object, and rebuilds that object once if it still
+# lacks rmxV.  The verdict step below follows it, so the same run either hands us a
+# kernel with rmxV or tells us which way the build lies.
 
 on:
   push:
@@ -26,7 +26,7 @@ env:
 jobs:
   chain:
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 150
     steps:
       - name: Kernel build with the 12ac series, instrumented
         run: |
@@ -45,7 +45,7 @@ jobs:
           done
           echo "KID=$id" >> "$GITHUB_ENV"
           echo "kernel run=$id"
-          for i in $(seq 1 160); do
+          for i in $(seq 1 220); do
             st=$(gh run view "$id" --repo "$REPO" --json status --jq .status 2>/dev/null || echo unknown)
             [ "$st" = completed ] && break
             sleep 20
@@ -53,23 +53,30 @@ jobs:
           gh run view "$id" --repo "$REPO" --json status,conclusion --jq '.status + " " + (.conclusion // "?")'
 
       - name: What the build believed
+        if: always()
         run: |
           set -uo pipefail
           id="$KID"
           gh run view "$id" --repo "$REPO" --log > /tmp/all.log 2>/dev/null || true
+          grep -n '== rmx1901 probe' /tmp/all.log > /tmp/hits.txt 2>/dev/null || true
+          awk '/== rmx1901 probe/{f=1} f' /tmp/all.log | sed 's/^build[^Z]*Z //' > /tmp/p.txt 2>/dev/null || true
           {
             echo "run $id"
-            echo "--- post-build probe ---"
-            sed -n '/== rmx1901 post-build probe/,$p' /tmp/all.log | sed 's/^build\t[^\t]*\t[^\t]*Z //' | head -120
-            echo "--- pre-build wrapper install ---"
-            grep -n 'post-build probe wrapper installed\|no ./unixnu' /tmp/all.log | head -5 || true
-          } > /tmp/probe.txt 2>&1
+            cat /tmp/hits.txt
+            head -160 /tmp/p.txt
+          } > /tmp/probe.txt
           cat /tmp/probe.txt
-          tag="probe-$id"
+
+      - name: Publish the probe
+        if: always()
+        run: |
+          set -uo pipefail
+          tag="probe-${KID}"
           gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
-          gh release create "$tag" --repo "$REPO" --title "build-time probe of run $id" --notes-file /tmp/probe.txt /tmp/probe.txt || true
+          gh release create "$tag" --repo "$REPO" --title "build-time probe of run $KID" --notes-file /tmp/probe.txt /tmp/probe.txt || true
 
       - name: Check the kernel strings and publish the verdict
+        if: always()
         run: |
           set -uo pipefail
           id="$KID"
@@ -102,6 +109,7 @@ jobs:
           gh release create "$tag" --repo "$REPO" --title "kernel strings of run $id" --notes-file /tmp/res.txt /tmp/res.txt || true
 
       - name: Payload volume, only if the kernel carries rmxV and rmx8
+        if: always()
         run: |
           set -uo pipefail
           if ! grep -q '^VERDICT 12ac' /tmp/res.txt; then
@@ -127,9 +135,6 @@ jobs:
           ls -l /tmp/p
           img=$(find /tmp/p -name 'rmx1971-payload.img' | head -1)
           sha256sum "$img"
-          # The image is a FAT volume that is mostly zeros; at the 110 KB/s the
-          # board's line actually gives, an xz copy turns the download from 45
-          # minutes into a handful.
           xz -9 -T0 -k "$img"
           ls -l "$img" "$img.xz"
           tag="payload-$eid"

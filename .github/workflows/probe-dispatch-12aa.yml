@@ -1,0 +1,48 @@
+name: 12aa dispatch
+
+# The 12z payload came out of the build as round 12x code: kernel.macho still carries
+# `rmxB fork16` and `rmx6 headzero`, which 12y deletes, and it has none of the 12y/12z
+# strings (`rmx5 xattr`, `rmx7 stream`, `rmx8 blk`).  Cause is in
+# scripts/build-xnu-4k-baseline.sh: every patch in patches/xnu is applied only when
+# `git apply --reverse --check` fails.  A delta patch applied on top of its own base
+# satisfies the reverse check on a tree that does not have it yet, so it is skipped as
+# "already applied" - quietly, with exit status 0.  That is why the 12y fork-path delta
+# and the 12z overlay never reached the compiler and why the build still went green.
+#
+# This workflow dispatches the kernel job with a pre_build step that rewrites the guard
+# to try the forward apply first and to fail loudly when neither direction applies, then
+# lists the patches the build will see.  Nothing else changes.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-dispatch-12aa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Dispatch the kernel build with the patch-guard fix
+        run: |
+          set -uo pipefail
+          PRE="$(printf '%s' 'Y2QgIiRERVZJQ0VfRElSIgpweXRob24zIC0gPDwnUFknCnA9J3NjcmlwdHMvYnVpbGQteG51LTRrLWJhc2VsaW5lLnNoJwpzPW9wZW4ocCkucmVhZCgpCm9sZD0nICBpZiAhIGdpdCAtQyAuY2FjaGUveG51LXdvcmsgYXBwbHkgLS1yZXZlcnNlIC0tY2hlY2sgIiRQQVRDSCIgPi9kZXYvbnVsbCAyPiYxOyB0aGVuXG4gICAgZ2l0IC1DIC5jYWNoZS94bnUtd29yayBhcHBseSAtLWNoZWNrICIkUEFUQ0giXG4gICAgZ2l0IC1DIC5jYWNoZS94bnUtd29yayBhcHBseSAiJFBBVENIIlxuICBmaScKbmV3PScgIGlmIGdpdCAtQyAuY2FjaGUveG51LXdvcmsgYXBwbHkgLS1jaGVjayAiJFBBVENIIiA+L2Rldi9udWxsIDI+JjE7IHRoZW5cbiAgICBnaXQgLUMgLmNhY2hlL3hudS13b3JrIGFwcGx5ICIkUEFUQ0giXG4gICAgZWNobyAiUEFUQ0gtQVBQTElFRCAkKGJhc2VuYW1lICIkUEFUQ0giKSJcbiAgZWxpZiBnaXQgLUMgLmNhY2hlL3hudS13b3JrIGFwcGx5IC0tcmV2ZXJzZSAtLWNoZWNrICIkUEFUQ0giID4vZGV2L251bGwgMj4mMTsgdGhlblxuICAgIGVjaG8gIlBBVENILUFMUkVBRFkgJChiYXNlbmFtZSAiJFBBVENIIikiXG4gIGVsc2VcbiAgICBlY2hvICJQQVRDSC1GQUlMRUQgJChiYXNlbmFtZSAiJFBBVENIIikiXG4gICAgZXhpdCAxXG4gIGZpJwppZiBvbGQgaW4gczoKICAgIG9wZW4ocCwndycpLndyaXRlKHMucmVwbGFjZShvbGQsbmV3KSkKICAgIHByaW50KCdndWFyZCBwYXRjaGVkJykKZWxzZToKICAgIHByaW50KCdHVUFSRC1OT1QtRk9VTkQnKQpQWQpscyAtMSBwYXRjaGVzL3hudS8qLnBhdGNo' | base64 -d)"
+          python3 -c 'import json,sys; print(json.dumps({"ref":"main","inputs":{"device_repository":"SevenStar77777/UniXNU-rmx1901","device_ref":"main","unixnu_ref":"main","defconfig":"rmx1901_defconfig","steps":"kernel","xcode":"26.6","ipsw_url":"","pre_build":sys.argv[1]}}))' "$PRE" > /tmp/dispatch.json
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" \
+            -d @/tmp/dispatch.json)
+          echo "dispatch http=$code"
+          cat /tmp/out.json
+          [ "$code" = "204" ] || exit 1

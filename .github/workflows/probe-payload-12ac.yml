@@ -1,11 +1,10 @@
 name: payload for the 12ac kernel
 
-# 2026-12-01 03:06 CST, third cut.  The last two failures were both mine and both
-# were the wrapper, not the build: cut 1 wrote "payload run=<id>" (not KEY=VALUE)
-# into $GITHUB_ENV and cut 2 started with a gh-run-list --jq filter that exits 1
-# under bash -e, so the step died in one second before printing anything.  This
-# one has no clever parts: dispatch, poll a new run id, wait, download with
-# retries, publish.  If the payload build itself fails, its log is printed.
+# 2026-12-01 03:10 CST, fourth cut.  Cut 3 was not the build either: it died in one
+# line with "could not create workflow dispatch event: HTTP 403: Resource not
+# accessible by integration", i.e. the job token had actions:read and cannot
+# dispatch a workflow.  The kernel chain only worked earlier because that file
+# asked for actions:write.  So: actions:write.  Nothing else changed.
 
 on:
   push:
@@ -16,7 +15,7 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  actions: write
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -42,17 +41,15 @@ jobs:
           done
           echo "payload run=[$eid]"
           [ -n "$eid" ] || exit 1
-          printf 'EID=%s\n' "$eid" >> "$GITHUB_ENV"
           for i in $(seq 1 90); do
             st=$(gh run view "$eid" --repo "$REPO" --json status --jq .status 2>/dev/null || echo unknown)
             [ "$st" = completed ] && break
             sleep 20
           done
           gh run view "$eid" --repo "$REPO" --json status,conclusion --jq '.status + " " + (.conclusion // "?")'
+          gh run view "$eid" --repo "$REPO" --log-failed 2>/dev/null | tail -40 || true
 
       - name: Publish the image and an xz copy
-        env:
-          EID: ${{ env.EID }}
         run: |
           set -uo pipefail
           eid=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')

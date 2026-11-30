@@ -1,9 +1,9 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
 new file mode 100644
-index 0000000..8071cf6
+index 0000000..0c770ff
 --- /dev/null
 +++ b/bsd/dev/sweet_ufs.c
-@@ -0,0 +1,720 @@
+@@ -0,0 +1,746 @@
 +/*
 + * Internal UFS root device for the Realme 5 Pro (RMX1971, codename "sweet"), read-only.
 + *
@@ -157,6 +157,19 @@ index 0000000..8071cf6
 +uint64_t rmx_ufs_calls;
 +uint64_t rmx_ufs_zero;
 +uint32_t rmx_ufs_last_head;
++
++/*
++ * Round 12u: the driver read is proven byte-exact against the image, so record
++ * exactly what the filesystem asked for while a file read is in flight: LBA,
++ * block count, and the first four bytes of both the bounce buffer and the
++ * caller's destination.  That tells a wrong LBA apart from a lost copy.
++ */
++int rmx_cap_on;
++int rmx_cap_n;
++uint64_t rmx_cap_lba[6];
++uint32_t rmx_cap_cnt[6];
++uint32_t rmx_cap_bh[6];
++uint32_t rmx_cap_oh[6];
 +uint64_t rmx_strategy_calls;
 +uint32_t rmx_dma_align;                 /* su.dma & 0xfff, 0 means page aligned */
 +uint32_t rmx_dma_gap;                   /* pages whose PA is not dma_pa + i*4096 */
@@ -321,6 +334,19 @@ index 0000000..8071cf6
 +		}
 +		rmx_ufs_last_head = ((uint32_t)bb[0] << 24) | ((uint32_t)bb[1] << 16) |
 +		    ((uint32_t)bb[2] << 8) | (uint32_t)bb[3];
++		{
++			uint32_t bh = rmx_ufs_last_head;
++			if (rmx_cap_on && count >= 8 && rmx_cap_n < 6) {
++				const unsigned char *ob2 = (const unsigned char *)out;
++				rmx_cap_lba[rmx_cap_n] = lba;
++				rmx_cap_cnt[rmx_cap_n] = count;
++				rmx_cap_bh[rmx_cap_n] = bh;
++				rmx_cap_oh[rmx_cap_n] = ((uint32_t)ob2[0] << 24) |
++				    ((uint32_t)ob2[1] << 16) | ((uint32_t)ob2[2] << 8) |
++				    (uint32_t)ob2[3];
++				rmx_cap_n++;
++			}
++		}
 +		__atomic_fetch_add(&native_ufs_block_reads, count, __ATOMIC_RELAXED);
 +		memcpy(out, (const void *)(su.dma + DMA_BOUNCE),
 +		    (size_t)count * UFS_BLOCK);

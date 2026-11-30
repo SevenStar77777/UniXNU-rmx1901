@@ -1,19 +1,12 @@
 name: 12ac chain build verify publish
 
-# retrigger 2026-12-01 01:42 CST: the first 12ac push died in 30 s because git called
-# zzzz-rmx1901-12ac-validate.patch corrupt (hunk said 24 additions, had 18).  The
-# patch is fixed; this commit only exists to run the chain again against it.
-#
-# The 12z boot showed no decmpfs row at all: no rmx9, no rmxA, no rmxZ, while the
-# launchd read reported EIO(5).  Either rmx_fetch is never entered (defect above
-# decmpfs) or the identity block it prints was pushed out of the panel.  This
-# dispatches one kernel build that carries rmxV - a row printed from validate(),
-# the first function of ours the decmpfs layer calls - then checks the strings in
-# the kernel it actually produced, and only then rolls the payload volume.
-#
-# Gate: rmxV and rmx8 must both be in the kernel.  The 12y markers are printed in
-# the verdict rather than gated on, so one run answers both "is the code in" and
-# "does the code run".
+# 2026-12-01 02:26 CST.  The 12ac kernel built (run 46476271884) but its macho has
+# no rmxV and no rmx5/rmx7, even though an offline replay of the same four
+# patches on the same base produces all three.  It did lose rmxB/rmx6, which is
+# what 12y deletes.  Those facts cannot coexist in one source file, so this round
+# passes pre_build=ci/after-build-probe.sh, which wraps ./unixnu and prints the
+# patched source, the conf entry, the object and the macho right after the build,
+# before anything is published.  Nothing about the kernel changes.
 
 on:
   push:
@@ -35,14 +28,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 110
     steps:
-      - name: Kernel build with the 12ac series
+      - name: Kernel build with the 12ac series, instrumented
         run: |
           set -uo pipefail
           before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
           echo "previous kernel run=$before"
           gh workflow run unixnu-kernel.yml --repo "$REPO" \
             -f device_repository="$REPO" -f device_ref=main -f unixnu_ref=main \
-            -f defconfig=rmx1901_defconfig -f steps=kernel -f xcode=26.6 -f ipsw_url=
+            -f defconfig=rmx1901_defconfig -f steps=kernel -f xcode=26.6 -f ipsw_url= \
+            -f pre_build="bash device/ci/after-build-probe.sh"
           id=""
           for i in $(seq 1 40); do
             sleep 10
@@ -57,6 +51,23 @@ jobs:
             sleep 20
           done
           gh run view "$id" --repo "$REPO" --json status,conclusion --jq '.status + " " + (.conclusion // "?")'
+
+      - name: What the build believed
+        run: |
+          set -uo pipefail
+          id="$KID"
+          gh run view "$id" --repo "$REPO" --log > /tmp/all.log 2>/dev/null || true
+          {
+            echo "run $id"
+            echo "--- post-build probe ---"
+            sed -n '/== rmx1901 post-build probe/,$p' /tmp/all.log | sed 's/^build\t[^\t]*\t[^\t]*Z //' | head -120
+            echo "--- pre-build wrapper install ---"
+            grep -n 'post-build probe wrapper installed\|no ./unixnu' /tmp/all.log | head -5 || true
+          } > /tmp/probe.txt 2>&1
+          cat /tmp/probe.txt
+          tag="probe-$id"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "build-time probe of run $id" --notes-file /tmp/probe.txt /tmp/probe.txt || true
 
       - name: Check the kernel strings and publish the verdict
         run: |

@@ -41,3 +41,9 @@ tz-rmx1901-12y-fork-paths.patch
 # (rmx8 blk ... s/off/lba/c/h, 8 lines) so the real LBA and offset can be read off
 # the panel and the partition base stops depending on the old 0x163908 guess.
 zzz-rmx1901-12z-cap.patch
+# Round 12ac: the 12z boot printed no decmpfs row at all and the launchd read
+# returned EIO, so this prints, from validate() -- the first of our functions the
+# decmpfs layer calls -- the header it was handed and the com.apple.decmpfs size
+# the same vnode reports. A rmxV row proves the type 4 path is alive; no row proves
+# the read never reaches decmpfs. Runs last so it sees the 12y/12z code.
+zzzz-rmx1901-12ac-validate.patch

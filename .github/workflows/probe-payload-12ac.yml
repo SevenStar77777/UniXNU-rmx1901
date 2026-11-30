@@ -1,0 +1,65 @@
+name: payload for the 12ac kernel
+
+# 2026-12-01 03:00 CST.  Kernel run 46486035844 built fine (kernel.macho sha256
+# f21c1a86...).  Its payload volume was skipped only because the verdict gate in
+# probe-build-12ac.yml searches the macho for byte-exact strings - and this
+# object pool tail-merges literal suffixes, so "rmxV ty" is stored as "rmxV"
+# plus a pointer into a shared " ty", which the search calls MISSING.  The probe
+# dump settles it the other way: the object carries rmxV, rmxv_err, rmxv_sz,
+# rmx_validate, rmx5/rmx7 and rmx_cap_on, i.e. 12y and 12ac were compiled in.
+# So build the volume for that kernel and publish it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-payload-12ac.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  KID: "46486035844"
+
+jobs:
+  payload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Build the payload volume for that kernel
+        run: |
+          set -uo pipefail
+          gh workflow run unixnu-efi.yml --repo "$REPO" -f unixnu_ref=main -f kernel_run_id="$KID"
+          eid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            eid=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            [ -n "$eid" ] && break
+          done
+          echo "payload run=$eid" >> "$GITHUB_ENV"
+          for i in $(seq 1 60); do
+            st=$(gh run view "$eid" --repo "$REPO" --json status --jq .status 2>/dev/null || echo unknown)
+            [ "$st" = completed ] && break
+            sleep 20
+          done
+          gh run view "$eid" --repo "$REPO" --json status,conclusion --jq '.status + " " + (.conclusion // "?")'
+
+      - name: Publish the image and an xz copy
+        run: |
+          set -uo pipefail
+          rm -rf /tmp/p && mkdir -p /tmp/p
+          gh run download "$EID" --repo "$REPO" -n rmx1971-payload -D /tmp/p
+          ls -l /tmp/p
+          img=$(find /tmp/p -name 'rmx1971-payload.img' | head -1)
+          sha256sum "$img"
+          xz -9 -T0 -k "$img"
+          ls -l "$img" "$img.xz"
+          tag="payload-$EID"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "payload volume for run $EID" \
+            --notes "kernel run $KID (12ac: rmxV in rmx_validate, rmx5/rmx7 in rmx_fetch), payload run $EID, sha256 $(sha256sum "$img" | cut -d' ' -f1). Unpack the xz with xz -d, then fastboot flash vm-system <img>." \
+            "$img" "$img.xz"

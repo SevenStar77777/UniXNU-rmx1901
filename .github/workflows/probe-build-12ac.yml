@@ -1,5 +1,9 @@
 name: 12ac chain build verify publish
 
+# retrigger 2026-12-01 01:42 CST: the first 12ac push died in 30 s because git called
+# zzzz-rmx1901-12ac-validate.patch corrupt (hunk said 24 additions, had 18).  The
+# patch is fixed; this commit only exists to run the chain again against it.
+#
 # The 12z boot showed no decmpfs row at all: no rmx9, no rmxA, no rmxZ, while the
 # launchd read reported EIO(5).  Either rmx_fetch is never entered (defect above
 # decmpfs) or the identity block it prints was pushed out of the panel.  This
@@ -95,7 +99,6 @@ jobs:
           fi
           gh workflow run unixnu-efi.yml --repo "$REPO" -f unixnu_ref=main -f kernel_run_id="$KID"
           eid=""
-          before=""
           for i in $(seq 1 40); do
             sleep 10
             eid=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')

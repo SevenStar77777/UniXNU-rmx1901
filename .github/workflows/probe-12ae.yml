@@ -1,0 +1,145 @@
+name: 12ae land patch, build kernel, build payload volume, publish
+
+# 2026-12-01.  Round 12ae, in one run, so nothing has to be shuffled by hand:
+#   1. land patches/xnu/zzzzz-rmx1901-12ae-fetch.patch and its series line
+#   2. dispatch unixnu-kernel.yml steps=kernel and wait (~20 min)
+#   3. dispatch unixnu-efi.yml with that run id and wait (~8 min)
+#   4. download rmx1971-payload, xz it, publish release payload-<efi run id>
+#
+# Round 12ad's panel ended on the second "rmxA": fetch never returned, because
+# the 16-byte VNOP_READ probe on the same vnode re-enters decmpfs and deadlocks
+# -- the very thing 12y existed to remove, and dropping 12y out of the series
+# put it back.  The 12ae patch also stops using kalloc_data for a 561856-byte
+# buffer (far past the largest kalloc zone, which is what errno 12 has been
+# since 12x) and moves the diagnostics into rmx1901_probe_rows(), i.e. after
+# the exec rows, where the six line window cannot push them out.
+#
+# Two rules already paid for are baked in: the run shell must not be
+# `bash -eo pipefail` (a producer piped into head dies of SIGPIPE and kills the
+# step in zero seconds), and dispatching a workflow needs `actions: write`.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-12ae.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  PATCH_URL: https://aka.doubaocdn.com/s/XnppMBUEzf
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Land the 12ae patch
+        run: |
+          set -u
+          curl -fsSL "$PATCH_URL" -o patches/xnu/zzzzz-rmx1901-12ae-fetch.patch
+          wc -l patches/xnu/zzzzz-rmx1901-12ae-fetch.patch
+          head -4 patches/xnu/zzzzz-rmx1901-12ae-fetch.patch
+          python3 - <<'PY'
+          p = 'patches/xnu/series'
+          s = open(p).read()
+          if 'zzzzz-rmx1901-12ae-fetch.patch' not in s:
+              note = ('rmx1901-decmpfs-type4-zlib.patch\n'
+                      '# 12ae: must come immediately after the carrier, it edits the file\n'
+                      '# the carrier creates.  No VNOP_READ on the compressed vnode, resource\n'
+                      '# fork through xattr then named stream, kmem_alloc, rows after exec.\n'
+                      'zzzzz-rmx1901-12ae-fetch.patch\n')
+              s = s.replace('rmx1901-decmpfs-type4-zlib.patch\n', note, 1)
+              open(p, 'w').write(s)
+              print('series updated')
+          else:
+              print('series already has the line')
+          print(open(p).read()[:1200])
+          PY
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git commit -m "12ae: read only the resource fork, kmem_alloc, rows after exec" || echo "nothing to commit"
+          git push || echo "push failed"
+
+      - name: Kernel
+        run: |
+          set -u
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "newest kernel run before dispatch: $before"
+          gh workflow run unixnu-kernel.yml --repo "$REPO" \
+            -f device_repository="$REPO" -f device_ref=main \
+            -f defconfig=rmx1901_defconfig -f steps=kernel
+          kid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then kid="$now"; break; fi
+          done
+          if [ -z "$kid" ]; then echo "no new kernel run appeared"; exit 1; fi
+          echo "KID=$kid" >> "$GITHUB_ENV"
+          echo "kernel run: $kid"
+          for i in $(seq 1 300); do
+            s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 20
+          done
+          gh run view "$kid" --repo "$REPO" --json status,conclusion --jq '"kernel run \(.status) \(.conclusion)"'
+
+      - name: Payload volume
+        run: |
+          set -u
+          if [ -z "${KID:-}" ]; then echo "no kernel run id"; exit 1; fi
+          before=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh workflow run unixnu-efi.yml --repo "$REPO" -f kernel_run_id="$KID"
+          eid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then eid="$now"; break; fi
+          done
+          if [ -z "$eid" ]; then echo "no new payload run appeared"; exit 1; fi
+          echo "EID=$eid" >> "$GITHUB_ENV"
+          echo "payload run: $eid"
+          for i in $(seq 1 300); do
+            s=$(gh run view "$eid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 20
+          done
+          gh run view "$eid" --repo "$REPO" --json status,conclusion --jq '"payload run \(.status) \(.conclusion)"'
+
+      - name: Publish
+        if: always()
+        run: |
+          set -u
+          echo "KID=${KID:-none} EID=${EID:-none}"
+          if [ -z "${KID:-}" ]; then echo "kernel never started"; exit 0; fi
+          gh run view "$KID" --repo "$REPO" --log-failed || true
+          if [ -z "${EID:-}" ]; then echo "payload run never started; kernel failed"; exit 0; fi
+          gh run view "$EID" --repo "$REPO" --log-failed || true
+          rm -rf /tmp/p
+          mkdir -p /tmp/p
+          gh run download "$EID" --repo "$REPO" -n rmx1971-payload -D /tmp/p || echo "artifact download failed"
+          find /tmp/p -type f
+          img=$(find /tmp/p -type f -name '*.img' -print -quit)
+          echo "img=[${img:-none}]"
+          if [ -z "${img:-}" ]; then echo "no image in the artifact"; exit 0; fi
+          sha256sum "$img"
+          stat -c '%s %n' "$img"
+          xz -9 -T0 -k "$img"
+          gh release delete "payload-$EID" --repo "$REPO" --yes > /dev/null 2>&1 || true
+          gh release create "payload-$EID" --repo "$REPO" \
+            --title "payload volume $EID (12ae, kernel $KID)" \
+            --notes "12ae: no VNOP_READ on the compressed vnode, resource fork via xattr then named stream, kmem_alloc instead of kalloc_data, diagnostics printed after exec." \
+            "$img" "$img.xz"

@@ -1,0 +1,36 @@
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -593,5 +593,29 @@
+ static int
+ rmx_validate(__unused vnode_t vp, __unused vfs_context_t ctx, decmpfs_header *hdr)
+ {
++	size_t rmxv_sz = 0;
++	int rmxv_err;
++
++	/*
++	 * Round 12ac: the 12z boot showed no decmpfs row at all (no rmx9, no rmxA,
++	 * no rmxZ), and the exec path reported EIO.  So the question is no longer
++	 * what the decompressor does with the stream, it is whether our type 4
++	 * registration is consulted for this file in the first place.  validate()
++	 * is the first function of ours the decmpfs layer calls, so the answer is
++	 * printed here: the header we were handed, and what the same vnode answers
++	 * when asked for com.apple.decmpfs directly.  A row here means the type 4
++	 * path is alive; no row means the read never reaches decmpfs and the defect
++	 * is above it (APFS / window mapping), not in this file.
++	 */
++	rmxv_err = vn_getxattr(vp, "com.apple.decmpfs", NULL, &rmxv_sz,
++	    XATTR_NOSECURITY, decmpfs_ctx);
++	rmx_begin();
++	rmx_s("rmxV ty");
++	rmx_d((long long)hdr->compression_type);
++	rmx_s(" at");
++	rmx_d((long long)hdr->attr_size);
++	rmx_s(" usz");
++	rmx_d((long long)hdr->uncompressed_size);
++	rmx_s(" gx");
++	rmx_d((long long)rmxv_err);
++	rmx_s(" sz");
++	rmx_d((long long)rmxv_sz);
++	rmx_end();
+ 	if (hdr->compression_type != 4 || hdr->attr_size != sizeof(decmpfs_disk_header)) {
+ 		return EINVAL;

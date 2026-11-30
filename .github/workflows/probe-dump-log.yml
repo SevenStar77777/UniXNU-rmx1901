@@ -1,0 +1,49 @@
+name: dump patch decisions of the last kernel run
+
+# verify-46448574531 says the kernel of the newest run is still 12x code
+# (rmxB fork16 / rmx6 headzero present, rmx8 blk / rmx5 xattr / rmx7 stream absent),
+# so the guard rewrite either did not run or did not reach the tree that got compiled.
+# This pulls the run log and publishes the lines that say what happened to each patch.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-dump-log.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Pull the log and keep the patch lines
+        run: |
+          set -uo pipefail
+          id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "kernel run id=$id"
+          gh run view "$id" --repo "$REPO" --log > /tmp/full.log 2>/tmp/err.txt || true
+          wc -c /tmp/full.log /tmp/err.txt
+          {
+            echo "run $id"
+            cat /tmp/err.txt
+            echo '--- patch related ---'
+            grep -n -i -E 'PATCH-|git apply|\.patch|guard patched|GUARD-NOT-FOUND' /tmp/full.log | head -400 || echo 'none'
+            echo '--- pre-build step ---'
+            grep -n -i -E 'Run pre-build|guard patched|patches/xnu|already up to date|fatal|error' /tmp/full.log | head -200 || true
+            echo '--- build script head ---'
+            grep -n -i -E 'build-xnu-4k-baseline|xnu-work|xnu-source|prepare-xnu' /tmp/full.log | head -120 || true
+          } > /tmp/res.txt 2>&1
+          wc -c /tmp/res.txt
+          head -80 /tmp/res.txt
+          tag="dump-$id"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "patch log of run $id" --notes-file /tmp/res.txt /tmp/res.txt

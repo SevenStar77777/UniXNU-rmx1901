@@ -17,50 +17,27 @@ zzza-rmx1901-vfsroot-probes.patch
 # is never loaded and /sbin/launchd exec fails with errno 8 (ENOEXEC).
 rmx1901-trust-cache-guard.patch
 rmx1901-trust-cache-init.patch
-# Synchronous execve trace. The boot panel's console region is an early
-# snapshot (sirius HANDOFF) and freezes when the timer IRQ stops, so printf
-# alone never reaches the photo. rmx1901-exec-panel.patch mirrors each exec
-# step into boot_progress_stage(), which paints row 5 synchronously, so the
-# exact step where pid1 stops is visible on the next boot photo.
-# NOTE: XNU_BOOT_PROGRESS=1 makes boot_progress_stage a real function; the file
-# explicitly #undef's any empty-macro definition from the stripped export header.
+# Synchronous execve trace, mirrored into the boot panel's row 5.
 rmx1901-exec-panel.patch
-# AMFI exec-policy bypass, ported from 57UU/UniXNU-sirius (same SDM710). The
-# unmodified AMFI refuses every image (no trust cache it accepts) and kills
-# launchd with EXEC_EXIT_REASON_SECURITY_POLICY; amfi boot args are ignored.
-# With rmx1901-skip-cs=1 this records the answer and lets the image run, which
-# is exactly how sirius reached "execve activate 0" and userland.
+# AMFI exec-policy bypass, ported from 57UU/UniXNU-sirius (same SDM710).
 rmx1901-skip-exec-policy.patch
-# Post-exec userland fix, ported from 57UU/UniXNU-sirius (same SDM710). After
-# pid 1's exec writes argv into the init map, vm_fault installs the PTE but the
-# retried copyout faults again because a stale translation fault is cached in
-# the TLB and the invalidation never reaches that address. copyio has no restart
-# path, so flush the fault page before returning from the recoverable abort.
-# Touches only osfmk/arm64/sleh.c (no overlap with the other board patches).
+# Post-exec userland TLB fix, ported from 57UU/UniXNU-sirius.
 rmx1901-post-exec-tlb-flush.patch
-# Diagnostic: after exec_activate_image() reads /sbin/launchd, paint the first
-# four header bytes plus resid onto the on-screen stage panel. One build tells
-# us whether errno 8 (ENOEXEC) is an all-zero/short read, a valid Mach-O magic
-# that a later gate rejects, or an encrypted/corrupt image. No behavior change.
+# Diagnostic: paint the first four header bytes of /sbin/launchd after exec.
 rmx1901-launchd-magic-probe.patch
-# The first magic probe showed magic=00000000 resid=0: the read finished with a
-# full page but the bytes were zero. Pin down whether the zero comes from the
-# vnode's data (second read also zero) or from the first buffer / TLB (second
-# read valid), and print the resolved path and file size so a wrong vnode is
-# excluded. One more build, then no more guessing at this layer.
+# Diagnostic: is the zero in the vnode data or in the read buffer.
 rmx1901-launchd-read-probe.patch
-# Which layer turns /sbin/launchd into zeros. Registers nothing; it only
-# reports the vnode's BSD flags + decmpfs xattr size, and whether the read
-# or page-in path bailed with ENOTSUP because the on-disk type (4/9) has no
-# decompressor. One build names the layer; no behaviour change.
+# Diagnostic: which layer turns /sbin/launchd into zeros (vnode flags + xattr size).
 rmx1901-decmpfs-state-probe.patch
-# Round 10: the runtime kmod load is DISABLED. Round 9 measured it end to end:
-# OSKextLoadKextWithIdentifier returned KERN_SUCCESS (rmxF zlib=0) but the
-# decompressor it had just registered returned ENOMEM (rmxR e=12) with zero
-# bytes out (n=0, m=ffffffff), i.e. the table was overwritten by a copy whose
-# code/data is not relocated the way the prelinked component is. The iPadOS
-# 17.7.11 profile's prelink roots already list
-# com.apple.AppleFSCompression.AppleFSCompressionTypeZlib, so the second load
-# only clobbers it. Leave the load off and let the prelinked registration stand.
-# rmx1901-fscomp-exec.patch
+# Round 10: runtime kmod load stays disabled; the prelinked registration stands.
 rmx1901-decmpfs-result-probe.patch
+# Round 12y: read the launchd data fork through the xattr / stream forks instead of
+# calling VNOP_READ from inside rmx_fetch, which recursed on the same vnode and
+# deadlocked (the second rmxA line in the 12x panel). This deletes the self-probe
+# and takes the count>=1 capture threshold.
+tz-rmx1901-12y-fork-paths.patch
+# Round 12z: rmx_cap_on has no setter anywhere in 12y, so the capture prints never
+# ran. Switch it on around rmx_read_stream() and dump the UFS strategy blocks
+# (rmx8 blk ... s/off/lba/c/h, 8 lines) so the real LBA and offset can be read off
+# the panel and the partition base stops depending on the old 0x163908 guess.
+zzz-rmx1901-12z-cap.patch

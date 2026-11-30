@@ -1,8 +1,8 @@
 name: run status
 
-# 2026-12-01 02:34 CST: the instrumented kernel build (46481601795) succeeded but
-# the chain that was supposed to read it failed.  Get two things: why the chain
-# died, and what the post-build wrapper printed in the kernel log.
+# 2026-12-01 03:25 CST: probe-payload-12ac failed twice and I will not guess a
+# third time.  This prints the recent run table plus the failed log of the newest
+# payload-volume run and the newest payload workflow run.
 
 on:
   push:
@@ -24,30 +24,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Why the chain died
+      - name: Runs and failures
         run: |
           set -uo pipefail
           {
-            echo "=== chain 46481583184, failed steps ==="
-            gh run view 46481583184 --repo "$REPO" --log-failed 2>&1 | tail -40 || true
-            echo "=== chain job steps ==="
-            gh run view 46481583184 --repo "$REPO" --json jobs --jq '.jobs[] | .name, (.steps[] | "  \(.name) \(.conclusion)")' 2>&1 | head -40 || true
-          } > /tmp/chain.txt 2>&1
-          cat /tmp/chain.txt
+            echo '=== recent runs ==='
+            gh run list --repo "$REPO" --limit 10 \
+              --json databaseId,workflowName,status,conclusion,createdAt \
+              --jq '.[] | "\(.databaseId) \(.workflowName) \(.status) \(.conclusion // "-") \(.createdAt)"'
 
-      - name: What the wrapper printed
-        run: |
-          set -uo pipefail
-          gh run view 46481601795 --repo "$REPO" --log > /tmp/k.log 2>/dev/null || true
-          {
-            echo "=== kernel 46481601795, post-build probe ==="
-            grep -n 'post-build probe wrapper installed\|== rmx1901 post-build probe' /tmp/k.log | head -5 || true
-            awk '/== rmx1901 post-build probe/{f=1} f' /tmp/k.log | sed 's/^build[^Z]*Z //' | head -120 || true
-          } > /tmp/probe.txt 2>&1
-          cat /tmp/probe.txt
-
-      - name: Publish both
-        run: |
-          cat /tmp/chain.txt /tmp/probe.txt > /tmp/res.txt
+            for wf in unixnu-efi.yml probe-payload-12ac.yml; do
+              echo "=== newest $wf ==="
+              id=$(gh run list --repo "$REPO" --workflow "$wf" --limit 1 --json databaseId --jq '.[0].databaseId')
+              echo "run $id"
+              gh run view "$id" --repo "$REPO" --json status,conclusion,headSha \
+                --jq '.status + " " + (.conclusion // "?") + " " + .headSha[0:7]'
+              gh run view "$id" --repo "$REPO" --json jobs \
+                --jq '.jobs[] | .name, (.steps[] | "  \(.name) \(.conclusion)")' | head -30
+              echo "--- its failed log ---"
+              gh run view "$id" --repo "$REPO" --log-failed 2>/dev/null | tail -45 || true
+            done
+          } > /tmp/res.txt 2>&1
+          cat /tmp/res.txt
           tag="status-$(date +%s)"
-          gh release create "$tag" --repo "$REPO" --title "chain failure and build-time probe" --notes-file /tmp/res.txt /tmp/res.txt || true
+          gh release create "$tag" --repo "$REPO" --title "why the payload run died" --notes-file /tmp/res.txt /tmp/res.txt || true

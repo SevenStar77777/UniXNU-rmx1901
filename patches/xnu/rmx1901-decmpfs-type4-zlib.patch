@@ -1,9 +1,9 @@
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..cccd1b4
+index 0000000..c4a82b8
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,897 @@
+@@ -0,0 +1,884 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -637,6 +637,7 @@ index 0000000..cccd1b4
 +	int e1 = 0, e2 = 0, e3 = 0, esq = 0;
 +	size_t szq = 0, sh = 0;
 +	uint32_t sh4 = 0;
++	uint32_t h4 = 0;
 +
 +	if (off < 0 || size < 0 || nvec <= 0 || vec == NULL) {
 +		return EINVAL;
@@ -646,7 +647,88 @@ index 0000000..cccd1b4
 +	}
 +
 +	rmx_saved_ctx = ctx;
-+	rmx_probe_once(ctx);
++	if (0) {
++		rmx_probe_once(ctx);
++	}
++
++	/* Round 12x: stop assuming which object this is.
++	 * Everything since 12p rested on "this vnode is /sbin/launchd, its header
++	 * says type 4 and 561856 bytes".  The host never found that header, or any
++	 * 561856-byte Mach-O, or a zlib stream that yields one, so the number may
++	 * be true of an object that this hook is not actually decoding.  Print the
++	 * identity before the read: tag/type/flags/size/name, the decmpfs xattr
++	 * size as the filesystem reports it, and the first sixteen bytes of the
++	 * data fork as hex, so "wrong object" and "wrong field" cannot hide.
++	 */
++	{
++		unsigned char *rb = (unsigned char *)kalloc_data(64, Z_WAITOK);
++
++		rmx_begin();
++		rmx_s("rmx9 tag");
++		rmx_d(vp->v_tag);
++		rmx_s(" ty");
++		rmx_d(vp->v_type);
++		rmx_s(" fl");
++		rmx_d(vp->v_flag);
++		rmx_s(" sz");
++		rmx_d((long long)vp->v_size);
++		rmx_s(" n ");
++		{
++			int k = 0;
++			if (vp->v_name != NULL) {
++				while (k < 24 && vp->v_name[k] != '\0') {
++					*rmx_p++ = vp->v_name[k];
++					k++;
++				}
++			}
++			if (k == 0) {
++				rmx_s("?");
++			}
++		}
++		rmx_end();
++
++		if (rb != NULL) {
++			size_t dsz = 0, got = 0;
++			int derr, rerr = 0;
++			uio_t u;
++
++			derr = vn_getxattr(vp, "com.apple.decmpfs", NULL, &dsz,
++			    XATTR_NOSECURITY, decmpfs_ctx);
++			rmx_begin();
++			rmx_s("rmxA decmpfs sz");
++			rmx_d((long long)dsz);
++			rmx_s(" e");
++			rmx_d(derr);
++			rmx_end();
++
++			rb[0] = rb[1] = rb[2] = rb[3] = 0;
++			u = uio_create(1, 0, UIO_SYSSPACE, UIO_READ);
++			if (u != NULL) {
++				if (uio_addiov(u, (uintptr_t)rb, 16) == 0) {
++					rerr = VNOP_READ(vp, u, 0, ctx);
++					got = 16 - (size_t)uio_resid(u);
++				}
++				uio_free(u);
++			}
++			rmx_begin();
++			rmx_s("rmxB fork16 g");
++			rmx_d((long long)got);
++			rmx_s(" e");
++			rmx_d(rerr);
++			rmx_s(" ");
++			rmx_hex4(rb);
++			rmx_s(" ");
++			rmx_hex4(rb + 4);
++			rmx_s(" ");
++			rmx_hex4(rb + 8);
++			rmx_s(" ");
++			rmx_hex4(rb + 12);
++			rmx_end();
++			h4 = ((uint32_t)rb[0] << 24) | ((uint32_t)rb[1] << 16) |
++			    ((uint32_t)rb[2] << 8) | (uint32_t)rb[3];
++			kfree_data(rb, 64);
++		}
++	}
 +
 +	c = (unsigned char *)kalloc_data(RMX_MAX_STREAM, Z_WAITOK);
 +	o = (unsigned char *)kalloc_data((vm_size_t)usz, Z_WAITOK);
@@ -660,83 +742,15 @@ index 0000000..cccd1b4
 +		err = ENOMEM;
 +		goto out;
 +	}
-+	/* Round 12w ------------------------------------------------------------
-+	 * The fork's compressed bytes provably exist in the image: a host scan of
-+	 * userdata-root.img found a zlib stream at image offset 0x0F0C1C53B
-+	 * (4039230779) that inflates to exactly 561856 bytes and starts cf fa ed
-+	 * fe, an ARM64 Mach-O -- the size the decmpfs header reports for
-+	 * /sbin/launchd.  The filesystem still hands back zeros for that same
-+	 * fork, so stop asking the filesystem.  Pull the blocks straight off the
-+	 * drive by absolute LBA: 12t already showed this path returns the image
-+	 * byte for byte, so a zero here would be a real finding, not a guess.
-+	 *   absolute block = userdataFirstBlock + imageOffset / 4096
-+	 *   skip           = imageOffset % 4096
-+	 */
-+	{
-+		extern int rmx1901_ufs_read(uint64_t lba, uint32_t count, void *out);
-+		static const struct {
-+			uint64_t usz;
-+			uint64_t imgoff;
-+		} tab[] = {
-+			{ 561856ull, 4039230779ull },	/* /sbin/launchd */
-+		};
-+		unsigned ti;
-+
-+		for (ti = 0; ti < sizeof(tab) / sizeof(tab[0]); ti++) {
-+			uint64_t lba, bufsz;
-+			uint32_t skip, nblk;
-+			unsigned char *d;
-+			int doff = 0, dwb = 0, dz = 0;
-+
-+			if (tab[ti].usz != usz) {
-+				continue;
-+			}
-+			lba = 1456392ull + tab[ti].imgoff / 4096ull;
-+			skip = (uint32_t)(tab[ti].imgoff % 4096ull);
-+			nblk = (uint32_t)((skip + 270336u + 4095u) / 4096u);
-+			if (nblk > 256u) {
-+				nblk = 256u;
-+			}
-+			bufsz = (uint64_t)nblk * 4096ull;
-+			d = (unsigned char *)kalloc_data((vm_size_t)bufsz, Z_WAITOK);
-+			if (d == NULL) {
-+				continue;
-+			}
-+			if (rmx1901_ufs_read(lba, nblk, d) == 0) {
-+				if (rmx_inflate(o, usz, d + skip,
-+				    (size_t)(bufsz - skip), &doff, &dwb, &dz) == 0) {
-+					rmx_begin();
-+					rmx_s("rmx8 direct ok lba");
-+					rmx_d((long long)lba);
-+					rmx_s(" sk");
-+					rmx_d((long long)skip);
-+					rmx_s(" wb");
-+					rmx_d(dwb);
-+					rmx_end();
-+					kfree_data(d, (vm_size_t)bufsz);
-+					goto copyout;
-+				}
-+				rmx_begin();
-+				rmx_s("rmx8 direct fail lba");
-+				rmx_d((long long)lba);
-+				rmx_s(" z");
-+				rmx_d(dz);
-+				rmx_end();
-+			} else {
-+				rmx_begin();
-+				rmx_s("rmx8 direct ioerr lba");
-+				rmx_d((long long)lba);
-+				rmx_end();
-+			}
-+			kfree_data(d, (vm_size_t)bufsz);
-+		}
-+	}
-+
 +	/* Both older bulk readers stay in the file for the next round, but nothing
 +	 * calls them any more; keep them referenced so the build stays warning-clean. */
 +	if (0) {
 +		(void)rmx_read_xattr(vp, c, 0, &e1);
 +		(void)rmx_read_stream(vp, c, 0, &e2);
++		(void)sh;
++		(void)sh4;
++		(void)szq;
++		(void)esq;
 +	}
 +
 +	/*
@@ -749,32 +763,7 @@ index 0000000..cccd1b4
 +	 * the 4 KiB chunked path is the repair; a zero head means the fork content
 +	 * never exists above the driver and the fix belongs in APFS/window mapping.
 +	 */
-+	sh = rmx_stream_head(vp, c, 4096, &e2);
-+	sh4 = ((uint32_t)c[0] << 24) | ((uint32_t)c[1] << 16) |
-+	    ((uint32_t)c[2] << 8) | (uint32_t)c[3];
-+	rmx_begin();
-+	rmx_s("rmx7 g");
-+	rmx_d((long long)sh);
-+	rmx_s(" h");
-+	rmx_hex4(sh4);
-+	rmx_s(" e");
-+	rmx_d(e2);
-+	rmx_end();
-+	szq = 0;
-+	esq = vn_getxattr(vp, XATTR_RESOURCEFORK_NAME, NULL, &szq,
-+	    XATTR_NOSECURITY, decmpfs_ctx);
-+	csz = rmx_xattr_head(vp, c, 64, &e1);
-+	rmx_begin();
-+	rmx_s("rmx5 sz");
-+	rmx_d((long long)szq);
-+	rmx_s(" e");
-+	rmx_d(esq);
-+	rmx_s(" h");
-+	rmx_hex4(c);
-+	rmx_s(" e");
-+	rmx_d(e1);
-+	rmx_end();
-+	if ((csz >= 4 && (c[0] | c[1] | c[2] | c[3]) != 0) || sh4 != 0) {
++	if (h4 != 0) {
 +		z3 = rmx_read_stream_chunked(vp, c, RMX_MAX_STREAM, &e3);
 +		n3 = rmx_nz(c, z3);
 +		rmx_begin();
@@ -895,9 +884,7 @@ index 0000000..cccd1b4
 +void
 +rmx1901_probe_rows(void)
 +{
-+	if (rmx_saved_ctx == NULL) {
-+		return;
-+	}
-+	rmx_probe_force = 1;
-+	rmx_probe_once(rmx_saved_ctx);
++	/* 12x: the identity rows matter more than the W/M/Z readback, and the
++	 * stage keeps only the last six rows, so this one stands down. */
++	return;
 +}

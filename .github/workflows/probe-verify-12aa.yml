@@ -1,0 +1,63 @@
+name: verify 12aa kernel and roll payload
+
+# Kernel #64 went green in 14m46s, but that dispatch asked for steps=kernel only, so no
+# payload and no release exist for it.  Before anything is flashed, this checks the
+# kernel artifact the run actually produced: the 12y/12z markers must be in kernel.macho.
+# It publishes the verdict as a tiny release so it can be read without a token, and only
+# dispatches the payload build when the verdict is 12z.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-verify-12aa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check the kernel strings, then roll the payload if 12z is really in
+        run: |
+          set -uo pipefail
+          id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "kernel run id=$id"
+          rm -rf /tmp/a && mkdir -p /tmp/a
+          gh run download "$id" --repo "$REPO" -D /tmp/a 2>&1 | tail -5 || true
+          find /tmp/a -maxdepth 3 -type f -printf '%p %s\n' | head -20
+          f=$(find /tmp/a -name 'kernel.macho' | head -1)
+          echo "macho=[$f]"
+          if [ -z "$f" ]; then
+            echo "VERDICT NO-MACHO" > /tmp/res.txt
+          else
+            python3 - "$f" > /tmp/res.txt <<'PY'
+          import sys
+          d = open(sys.argv[1], 'rb').read()
+          print('bytes', len(d))
+          for n in [b'rmx8 blk', b'rmx5 xattr', b'rmx7 stream', b'rmx9 tag', b'rmxB fork16', b'rmx6 headzero']:
+              i = d.find(n)
+              print(('FOUND  ' if i >= 0 else 'MISSING'), n.decode(), hex(i) if i >= 0 else '')
+          print('VERDICT', '12z' if d.find(b'rmx8 blk') >= 0 else 'OLD')
+          PY
+          fi
+          cat /tmp/res.txt
+          tag="verify-$id"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "kernel strings of run $id" --notes-file /tmp/res.txt /tmp/res.txt
+          if grep -q '^VERDICT 12z' /tmp/res.txt; then
+            echo "12z confirmed, dispatching payload"
+            gh workflow run unixnu-kernel.yml --repo "$REPO" \
+              -f device_repository="$REPO" -f device_ref=main -f unixnu_ref=main \
+              -f defconfig=rmx1901_defconfig -f steps=payload -f xcode=26.6 -f ipsw_url=
+          else
+            echo "12z not confirmed, payload NOT dispatched"
+          fi

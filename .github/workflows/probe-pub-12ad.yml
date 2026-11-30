@@ -1,0 +1,97 @@
+name: publish the 12ad payload from the finished kernel run
+
+# 2026-12-01 03:55 CST.  Kernel run #70 (12ad) succeeded; the wrapper only died at the
+# last step because it looked for a hardcoded "rmx1971-payload.img" and the kernel
+# workflow's payload directory uses different names.  No rebuild: take the artifact
+# of the newest kernel run and publish whatever .img is actually in it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-pub-12ad.yml"
+  workflow_dispatch:
+    inputs:
+      kernel_run_id:
+        description: Kernel run id (empty takes the newest kernel run)
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Take the image out of the kernel artifact
+        run: |
+          set -uo pipefail
+          eid="${{ inputs.kernel_run_id }}"
+          if [ -z "$eid" ]; then
+            eid=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "kernel run=$eid"
+          gh run view "$eid" --repo "$REPO" --json runNumber,status,conclusion,displayTitle \
+            --jq '"#\(.runNumber) \(.status) \(.conclusion) \(.displayTitle)"'
+          echo "KID=$eid" >> "$GITHUB_ENV"
+          rm -rf /tmp/a && mkdir -p /tmp/a
+          ok=0
+          for i in 1 2 3 4; do
+            if gh run download "$eid" --repo "$REPO" -n rmx1971-xnu-1 -D /tmp/a; then ok=1; break; fi
+            echo "download attempt $i failed"; sleep 25
+          done
+          if [ "$ok" = 0 ]; then
+            echo 'download kept failing'
+            exit 1
+          fi
+          echo '=== artifact contents ==='
+          find /tmp/a -type f -printf '%10s  %p\n' | sort -k2
+
+      - name: Publish the image and an xz copy
+        if: always()
+        run: |
+          set -uo pipefail
+          [ -n "${KID:-}" ] || { echo 'no run id'; exit 1; }
+          img=$(find /tmp/a -type f -name '*.img' | head -1)
+          km=$(find /tmp/a -type f -name 'kernel.macho' | head -1)
+          {
+            echo "kernel run $KID, series without 12y/12z, 12ac kept as the probe"
+            if [ -n "$km" ]; then
+              echo "kernel.macho sha256 $(sha256sum "$km" | cut -d' ' -f1)"
+              for t in rmxV 'rmx8 blk' 'rmx9 tag' 'rmxA decmpfs' rmx_cap_on; do
+                printf '%s -> %s\n' "$t" "$(strings -a "$km" | grep -c "$t" || true)"
+              done
+            else
+              echo 'kernel.macho: not in the artifact'
+            fi
+            echo
+            echo 'artifact files:'
+            find /tmp/a -type f -printf '%10s  %p\n' | sort -k2
+          } > /tmp/notes.txt 2>&1
+          cat /tmp/notes.txt
+          if [ -z "$img" ]; then
+            echo 'no .img in the artifact; publishing the notes only'
+            gh release create "notes-$KID" --repo "$REPO" --title "artifact notes $KID" \
+              --notes-file /tmp/notes.txt /tmp/notes.txt || true
+            exit 1
+          fi
+          sha256sum "$img"
+          xz -9 -T0 -k "$img"
+          ls -l "$img" "$img.xz"
+          {
+            echo "payload sha256 $(sha256sum "$img" | cut -d' ' -f1)"
+            echo
+            cat /tmp/notes.txt
+          } > /tmp/notes2.txt
+          cat /tmp/notes2.txt
+          tag="payload-$KID"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "payload volume for run $KID (12ad)" \
+            --notes-file /tmp/notes2.txt "$img" "$img.xz"

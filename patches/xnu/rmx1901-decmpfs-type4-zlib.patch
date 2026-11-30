@@ -62,10 +62,10 @@ index ff8c5e3..7f6bc3f 100644
  
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..6c63ae5
+index 0000000..291cd38
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,699 @@
+@@ -0,0 +1,726 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -238,6 +238,12 @@ index 0000000..6c63ae5
 +extern uint64_t rmx_zero_lba_first;
 +extern uint64_t rmx_zero_lba_last;
 +extern uint64_t rmx_last_lba;
++extern int rmx_cap_on;
++extern int rmx_cap_n;
++extern uint64_t rmx_cap_lba[6];
++extern uint32_t rmx_cap_cnt[6];
++extern uint32_t rmx_cap_bh[6];
++extern uint32_t rmx_cap_oh[6];
 +extern uint32_t rmx_last_count;
 +extern int rmx1901_ufs_read(uint64_t lba, uint32_t count, void *out);
 +extern void rmx1901_ufs_geometry(uint64_t *first, uint64_t *nblocks,
@@ -648,7 +654,28 @@ index 0000000..6c63ae5
 +	 * and those bytes are then good enough to inflate.  All of it goes on ONE
 +	 * panel line, because the stage line keeps only the last six rows.
 +	 */
++	rmx_cap_n = 0;
++	rmx_cap_on = 1;
 +	csz = rmx_read_xattr(vp, c, RMX_MAX_STREAM, &e1);
++	rmx_cap_on = 0;
++	if (rmx_cap_n > 0) {
++		int ci;
++		rmx_begin();
++		rmx_s("rmx4");
++		for (ci = 0; ci < rmx_cap_n && ci < 4; ci++) {
++			rmx_s(" ");
++			rmx_d((long long)rmx_cap_lba[ci]);
++			rmx_s(",");
++			rmx_d((long long)rmx_cap_cnt[ci]);
++			rmx_s(",");
++			rmx_probe_hex(rmx_cap_bh[ci]);
++			rmx_s(",");
++			rmx_probe_hex(rmx_cap_oh[ci]);
++		}
++		rmx_s(" n");
++		rmx_d((long long)rmx_cap_n);
++		rmx_end();
++	}
 +	n1 = rmx_nz(c, csz);
 +	if (csz == 0 || n1 == 0) {
 +		z2 = rmx_read_stream(vp, c, RMX_MAX_STREAM, &e2);

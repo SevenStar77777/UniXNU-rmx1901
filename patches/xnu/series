@@ -31,19 +31,18 @@ rmx1901-launchd-read-probe.patch
 rmx1901-decmpfs-state-probe.patch
 # Round 10: runtime kmod load stays disabled; the prelinked registration stands.
 rmx1901-decmpfs-result-probe.patch
-# Round 12y: read the launchd data fork through the xattr / stream forks instead of
-# calling VNOP_READ from inside rmx_fetch, which recursed on the same vnode and
-# deadlocked (the second rmxA line in the 12x panel). This deletes the self-probe
-# and takes the count>=1 capture threshold.
-tz-rmx1901-12y-fork-paths.patch
-# Round 12z: rmx_cap_on has no setter anywhere in 12y, so the capture prints never
-# ran. Switch it on around rmx_read_stream() and dump the UFS strategy blocks
-# (rmx8 blk ... s/off/lba/c/h, 8 lines) so the real LBA and offset can be read off
-# the panel and the partition base stops depending on the old 0x163908 guess.
-zzz-rmx1901-12z-cap.patch
+# Round 12ad: 12y (tz-rmx1901-12y-fork-paths.patch) and 12z (zzz-rmx1901-12z-cap.patch)
+# are PULLED OUT of the series, not deleted.  Fact from the panels: 12x entered
+# decmpfs (rmxI ty=4 usz=561856), 12z and 12ac never did (no decmpfs row at all,
+# only rmxR e=5 EIO).  12z only adds a cap flag and printing, so the read semantics
+# change is 12y's and it is the prime suspect for the EIO.  Dropping both restores
+# the 12x read path; 12ac stays so validate() still reports whether it is entered.
+# Re-add a line here to bisect back in.
+# tz-rmx1901-12y-fork-paths.patch
+# zzz-rmx1901-12z-cap.patch
 # Round 12ac: the 12z boot printed no decmpfs row at all and the launchd read
 # returned EIO, so this prints, from validate() -- the first of our functions the
 # decmpfs layer calls -- the header it was handed and the com.apple.decmpfs size
 # the same vnode reports. A rmxV row proves the type 4 path is alive; no row proves
-# the read never reaches decmpfs. Runs last so it sees the 12y/12z code.
+# the read never reaches decmpfs.
 zzzz-rmx1901-12ac-validate.patch

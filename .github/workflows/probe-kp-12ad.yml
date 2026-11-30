@@ -1,0 +1,101 @@
+name: kernel plus payload for 12ad
+
+# 2026-12-01 03:24 CST.  One dispatch does both build steps, so the payload volume
+# is cut from the very kernel in the same run and there is no cross-run dispatch to
+# get 403'd.  Series for this build: 12y and 12z pulled out, 12ac kept.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-kp-12ad.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Dispatch the kernel build with the payload step
+        run: |
+          set -uo pipefail
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "previous kernel run=[$before]"
+          gh workflow run unixnu-kernel.yml --repo "$REPO" \
+            -f device_repository="$REPO" \
+            -f device_ref=main \
+            -f unixnu_ref=main \
+            -f defconfig=rmx1901_defconfig \
+            -f steps='kernel payload' \
+            -f xcode=26.6
+          eid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            eid=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ -n "$eid" ] && [ "$eid" != "$before" ]; then break; fi
+          done
+          echo "kernel run=[$eid]"
+          [ -n "$eid" ] || exit 1
+          echo "KID=$eid" >> "$GITHUB_ENV"
+          for i in $(seq 1 150); do
+            st=$(gh run view "$eid" --repo "$REPO" --json status --jq .status 2>/dev/null || echo unknown)
+            [ "$st" = completed ] && break
+            sleep 20
+          done
+          gh run view "$eid" --repo "$REPO" --json status,conclusion --jq '.status + " " + (.conclusion // "?")'
+          gh run view "$eid" --repo "$REPO" --log-failed 2>/dev/null | tail -40 || true
+
+      - name: Take the payload out of the artifact and publish it
+        if: always()
+        run: |
+          set -uo pipefail
+          [ -n "${KID:-}" ] || { echo 'no kernel run id'; exit 1; }
+          rm -rf /tmp/a && mkdir -p /tmp/a
+          ok=0
+          for i in 1 2 3 4; do
+            if gh run download "$KID" --repo "$REPO" -n rmx1971-xnu-1 -D /tmp/a; then ok=1; break; fi
+            echo "download attempt $i failed"; sleep 30
+          done
+          if [ "$ok" = 0 ]; then
+            echo 'no artifact to download'
+            gh run view "$KID" --repo "$REPO" --log-failed | tail -60 || true
+            exit 1
+          fi
+          ls -lR /tmp/a | head -40
+          km=$(find /tmp/a -name kernel.macho | head -1)
+          img=$(find /tmp/a -name 'rmx1971-payload.img' | head -1)
+          [ -n "$km" ] && { echo "kernel: $km"; sha256sum "$km"; }
+          if [ -n "$km" ]; then
+            for t in rmxV 'rmx8 blk' 'rmx9 tag' 'rmxA decmpfs' rmx_cap_on; do
+              printf '%s -> %s\n' "$t" "$(strings -a "$km" | grep -c "$t" || true)"
+            done | tee /tmp/tok.txt
+          else
+            echo 'no kernel.macho in the artifact' > /tmp/tok.txt
+          fi
+          if [ -z "$img" ]; then
+            echo 'the artifact has no payload volume (the payload step probably failed)'
+            exit 1
+          fi
+          sha256sum "$img"
+          xz -9 -T0 -k "$img"
+          ls -l "$img" "$img.xz"
+          tag="payload-$KID"
+          {
+            echo "kernel run $KID, series without 12y/12z, 12ac kept as the probe."
+            echo "payload sha256 $(sha256sum "$img" | cut -d' ' -f1)"
+            echo "kernel.macho sha256 $(sha256sum "$km" | cut -d' ' -f1)"
+            echo
+            cat /tmp/tok.txt
+          } > /tmp/notes.txt
+          cat /tmp/notes.txt
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "payload volume for run $KID (12ad)" \
+            --notes-file /tmp/notes.txt "$img" "$img.xz"

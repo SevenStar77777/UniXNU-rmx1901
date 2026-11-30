@@ -62,10 +62,10 @@ index ff8c5e3..7f6bc3f 100644
  
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..4497451
+index 0000000..6c63ae5
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,680 @@
+@@ -0,0 +1,699 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -262,6 +262,51 @@ index 0000000..4497451
 +	rmx_hex4(b);
 +}
 +
++
++/*
++ * Round 12t: the "first 64 bytes are zero" test was a bad classifier.  The
++ * image itself carries multi-hundred-megabyte holes (0x04000000, 0x08000000,
++ * 0x10000000, 0x20000000 are pure zero), and plenty of real blocks start with
++ * zero bytes, so a zero prefix says nothing about whether the transfer landed.
++ * Read eight consecutive blocks and report, per block, the non-zero byte count
++ * across the whole 4 KiB, one hex digit each (digit = nz / 512, so 8 means the
++ * block is full of data and 0 means it really is empty).  The host can compute
++ * the same digits from the image and compare position by position.
++ */
++static void
++rmx_profile(uint64_t lba, char tag)
++{
++	static const char hex[] = "0123456789abcdef";
++	unsigned char *pb;
++	char digits[10];
++	int err;
++	unsigned i, j;
++
++	pb = (unsigned char *)kalloc_data(8 * 4096, Z_WAITOK | Z_ZERO);
++	if (pb == NULL) {
++		return;
++	}
++	err = rmx1901_ufs_read(lba, 8, pb);
++	for (i = 0; i < 8; i++) {
++		size_t nz = (err == 0) ? rmx_nz(pb + (size_t)i * 4096, 4096) : 0;
++		digits[i] = hex[(nz / 512) > 8 ? 8 : (nz / 512)];
++	}
++	digits[8] = '\0';
++	rmx_begin();
++	rmx_s("rmx3 ");
++	*rmx_p++ = tag;
++	rmx_s(" ");
++	rmx_s(digits);
++	rmx_s(" h");
++	rmx_hex4(pb);
++	rmx_s("/");
++	rmx_hex4(pb + 4096);
++	rmx_s(" e");
++	rmx_d(err);
++	rmx_end();
++	kfree_data(pb, 8 * 4096);
++}
++
 +static uint64_t rmx_rep_ok;
 +static uint32_t rmx_rep_head;
 +static int rmx_rep_err;
@@ -332,37 +377,17 @@ index 0000000..4497451
 +		 * back. All eight nonzero means that LBA holds real data and the hero
 +		 * read was lost in flight; fewer means the content there really is
 +		 * zero, or the store never held anything. */
-+		rmx_rep_ok = 0;
-+		rmx_rep_err = EINVAL;
-+		rmx_rep_head = 0;
 +		{
-+			uint64_t rep = rmx_zero_lba_last;
-+			unsigned char *rb = (unsigned char *)kalloc_data(4096, Z_WAITOK | Z_ZERO);
-+			if (rb != NULL) {
-+				unsigned j;
-+				for (j = 0; j < 8; j++) {
-+					uint32_t k2, nzb = 0;
-+					bzero(rb, 4096);
-+					rmx_rep_err = rmx1901_ufs_read(rep, 1, rb);
-+					if (rmx_rep_err == 0) {
-+						for (k2 = 0; k2 < 64; k2++) {
-+							if (rb[k2]) {
-+								nzb++;
-+							}
-+						}
-+						if (nzb) {
-+							rmx_rep_ok++;
-+						}
-+					}
-+				}
-+				rmx_rep_head = ((uint32_t)rb[0] << 24) | ((uint32_t)rb[1] << 16) |
-+				    ((uint32_t)rb[2] << 8) | (uint32_t)rb[3];
-+				kfree_data(rb, 4096);
-+			}
++			uint64_t first = 0, nblocks = 0;
++			uint32_t bb = 0;
++			rmx1901_ufs_geometry(&first, &nblocks, &bb);
++			(void)nblocks;
++			(void)bb;
++			/* M: the manifest block, which always holds "SHNGROOT".
++			 * Z: the last block that came back zero. */
++			rmx_profile(first, 'M');
++			rmx_profile(rmx_zero_lba_last, 'Z');
 +		}
-+
-+		/* What the driver saw: the last read it served (LBA/count), the first
-+		 * and last LBA that came back zero, and the repeat result. */
 +		rmx_begin();
 +		rmx_s("rmx2 l");
 +		rmx_d((long long)rmx_last_lba);
@@ -372,12 +397,6 @@ index 0000000..4497451
 +		rmx_d((long long)(rmx_zero_lba_first == ~0ull ? 0ull : rmx_zero_lba_first));
 +		rmx_s("-");
 +		rmx_d((long long)rmx_zero_lba_last);
-+		rmx_s(" x");
-+		rmx_d((long long)rmx_rep_ok);
-+		rmx_s("/8 h");
-+		rmx_probe_hex(rmx_rep_head);
-+		rmx_s(" e");
-+		rmx_d(rmx_rep_err);
 +		rmx_end();
 +	}
 +

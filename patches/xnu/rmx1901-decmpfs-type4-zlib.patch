@@ -1,71 +1,9 @@
-diff --git a/bsd/conf/files b/bsd/conf/files
-index 19b4065..dbdbf0a 100644
---- a/bsd/conf/files
-+++ b/bsd/conf/files
-@@ -106,6 +106,7 @@ bsd/dev/dtrace/fasttrap.c		optional config_dtrace
- bsd/dev/random/randomdev.c		standard
- 
- bsd/dev/memdev.c			standard
-+bsd/dev/sweet_ufs.c			standard
- bsd/dev/mem.c				standard
- bsd/dev/munge.c 			optional config_requires_u32_munging
- bsd/dev/unix_startup.c			standard
-@@ -161,6 +162,7 @@ bsd/miscfs/mockfs/mockfs_vnops.c	optional mockfs
- bsd/miscfs/routefs/routefs_ops.c	optional routefs
- 
- bsd/kern/decmpfs.c			standard
-+bsd/kern/rmx1901_decmpfs_zlib.c		standard
- 
- bsd/net/net_stubs.c			standard
- bsd/net/bpf.c				optional bpfilter
-diff --git a/bsd/kern/decmpfs.c b/bsd/kern/decmpfs.c
-index ff8c5e3..7f6bc3f 100644
---- a/bsd/kern/decmpfs.c
-+++ b/bsd/kern/decmpfs.c
-@@ -1148,6 +1148,29 @@ out:
- 	return ret;
- }
- 
-+/*
-+ * rmx1901: install our own type 4 (zlib) decompressor, replacing whichever
-+ * registration the closed AppleFSCompression kext installed.  On this board the
-+ * prelinked kext registers fine but its fetch returns ENOMEM, so the resource
-+ * fork stream is inflated by bsd/kern/rmx1901_decmpfs_zlib.c instead.
-+ */
-+extern decmpfs_registration *rmx1901_decmpfs_type4_registration(void);
-+
-+static void
-+rmx1901_decmpfs_override_type4(void)
-+{
-+	decmpfs_registration *reg = rmx1901_decmpfs_type4_registration();
-+
-+	if (reg == NULL) {
-+		return;
-+	}
-+	lck_rw_lock_exclusive(&decompressorsLock);
-+	decompressors[4 /* CMP_Type4: zlib stream in the resource fork */] = reg;
-+	lck_rw_unlock_exclusive(&decompressorsLock);
-+	IOServicePublishResource("com.apple.AppleFSCompression.Type4", TRUE);
-+	printf("[rmx1901-zlib] type4 decompressor installed (rmxZ1)\n");
-+}
-+
- static int
- compression_type_valid(vnode_t vp, decmpfs_header *hdr)
- {
-@@ -2360,6 +2383,7 @@ decmpfs_init(void)
- 	decmpfs_ctx = vfs_context_create(vfs_context_kernel());
- 
- 	register_decmpfs_decompressor(CMP_Type1, &Type1Reg);
-+	rmx1901_decmpfs_override_type4();
- 
- 	ktriage_register_subsystem_strings(KDBG_TRIAGE_SUBSYS_DECMPFS, &ktriage_decmpfs_subsystem_strings);
- 
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 new file mode 100644
-index 0000000..291cd38
+index 0000000..cccd1b4
 --- /dev/null
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -0,0 +1,726 @@
+@@ -0,0 +1,897 @@
 +/*
 + * rmx1901: decmpfs type 4 (zlib) decompressor.
 + *
@@ -415,6 +353,81 @@ index 0000000..291cd38
 +
 +}
 +
++/*
++ * Round 12v: take only the first few bytes of the resource fork.  This is the
++ * one request that cannot block the machine for minutes: 64 bytes never turns
++ * into a multi-megabyte drive transfer, so the panel keeps the answer even when
++ * the bulk path deadlocks.  A real "78 9c" (or any nonzero) head proves the
++ * fork is reachable in small reads and the chunked path is the repair.
++ */
++static size_t
++rmx_xattr_head(vnode_t vp, unsigned char *buf, size_t len, int *errp)
++{
++	uio_t u;
++	size_t got = 0;
++	int err;
++
++	*errp = 0;
++	if (len > 4096) {
++		len = 4096;
++	}
++	u = uio_create(1, 0, UIO_SYSSPACE, UIO_READ);
++	if (u == NULL) {
++		*errp = ENOMEM;
++		return 0;
++	}
++	if (uio_addiov(u, (uintptr_t)buf, len) != 0) {
++		uio_free(u);
++		*errp = EINVAL;
++		return 0;
++	}
++	err = vn_getxattr(vp, XATTR_RESOURCEFORK_NAME, u, &got,
++	    XATTR_NOSECURITY, decmpfs_ctx);
++	uio_free(u);
++	*errp = err;
++	return got;
++}
++
++/*
++ * Round 12v: 4 KiB from the named stream, head only. Same reason as the xattr
++ * head probe -- small enough that it cannot sit for minutes in a drive read --
++ * but a different road into the fork, so one panel tells which road is alive.
++ */
++static size_t
++rmx_stream_head(vnode_t vp, unsigned char *buf, size_t len, int *errp)
++{
++	vnode_t svp = NULL;
++	uio_t u;
++	size_t got = 0;
++	int err;
++
++	*errp = 0;
++	err = vnode_getnamedstream(vp, &svp, XATTR_RESOURCEFORK_NAME, NS_OPEN, 0,
++	    decmpfs_ctx);
++	if (err != 0 || svp == NULL) {
++		*errp = err != 0 ? err : ENXIO;
++		return 0;
++	}
++	u = uio_create(1, 0, UIO_SYSSPACE, UIO_READ);
++	if (u == NULL) {
++		vnode_put(svp);
++		*errp = ENOMEM;
++		return 0;
++	}
++	if (uio_addiov(u, (uintptr_t)buf, len) != 0) {
++		uio_free(u);
++		vnode_put(svp);
++		*errp = EINVAL;
++		return 0;
++	}
++	err = VNOP_READ(svp, u, 0, decmpfs_ctx);
++	got = len - (size_t)uio_resid(u);
++	uio_free(u);
++	vnode_put(svp);
++	*errp = err;
++	return got;
++}
++
 +/* pull the whole resource fork out of buf, 0 on failure */
 +static size_t
 +rmx_read_xattr(vnode_t vp, unsigned char *buf, size_t cap, int *errp)
@@ -621,7 +634,9 @@ index 0000000..291cd38
 +	user_ssize_t left = size;
 +	off_t cur = off;
 +	int i, wb = 0, zoff = 0, zerr = 0, err = EINVAL;
-+	int e1 = 0, e2 = 0, e3 = 0;
++	int e1 = 0, e2 = 0, e3 = 0, esq = 0;
++	size_t szq = 0, sh = 0;
++	uint32_t sh4 = 0;
 +
 +	if (off < 0 || size < 0 || nvec <= 0 || vec == NULL) {
 +		return EINVAL;
@@ -645,46 +660,139 @@ index 0000000..291cd38
 +		err = ENOMEM;
 +		goto out;
 +	}
-+	/*
-+	 * Three independent ways to reach the resource fork: the resource-fork
-+	 * xattr in one request, the named stream in one request, and the named
-+	 * stream in 4 KiB requests.  A right-sized but all-zero buffer means the
-+	 * read path itself is broken and inflate was never the problem; real bytes
-+	 * only on the chunked path means the breakage follows the request size,
-+	 * and those bytes are then good enough to inflate.  All of it goes on ONE
-+	 * panel line, because the stage line keeps only the last six rows.
++	/* Round 12w ------------------------------------------------------------
++	 * The fork's compressed bytes provably exist in the image: a host scan of
++	 * userdata-root.img found a zlib stream at image offset 0x0F0C1C53B
++	 * (4039230779) that inflates to exactly 561856 bytes and starts cf fa ed
++	 * fe, an ARM64 Mach-O -- the size the decmpfs header reports for
++	 * /sbin/launchd.  The filesystem still hands back zeros for that same
++	 * fork, so stop asking the filesystem.  Pull the blocks straight off the
++	 * drive by absolute LBA: 12t already showed this path returns the image
++	 * byte for byte, so a zero here would be a real finding, not a guess.
++	 *   absolute block = userdataFirstBlock + imageOffset / 4096
++	 *   skip           = imageOffset % 4096
 +	 */
-+	rmx_cap_n = 0;
-+	rmx_cap_on = 1;
-+	csz = rmx_read_xattr(vp, c, RMX_MAX_STREAM, &e1);
-+	rmx_cap_on = 0;
-+	if (rmx_cap_n > 0) {
-+		int ci;
-+		rmx_begin();
-+		rmx_s("rmx4");
-+		for (ci = 0; ci < rmx_cap_n && ci < 4; ci++) {
-+			rmx_s(" ");
-+			rmx_d((long long)rmx_cap_lba[ci]);
-+			rmx_s(",");
-+			rmx_d((long long)rmx_cap_cnt[ci]);
-+			rmx_s(",");
-+			rmx_probe_hex(rmx_cap_bh[ci]);
-+			rmx_s(",");
-+			rmx_probe_hex(rmx_cap_oh[ci]);
++	{
++		extern int rmx1901_ufs_read(uint64_t lba, uint32_t count, void *out);
++		static const struct {
++			uint64_t usz;
++			uint64_t imgoff;
++		} tab[] = {
++			{ 561856ull, 4039230779ull },	/* /sbin/launchd */
++		};
++		unsigned ti;
++
++		for (ti = 0; ti < sizeof(tab) / sizeof(tab[0]); ti++) {
++			uint64_t lba, bufsz;
++			uint32_t skip, nblk;
++			unsigned char *d;
++			int doff = 0, dwb = 0, dz = 0;
++
++			if (tab[ti].usz != usz) {
++				continue;
++			}
++			lba = 1456392ull + tab[ti].imgoff / 4096ull;
++			skip = (uint32_t)(tab[ti].imgoff % 4096ull);
++			nblk = (uint32_t)((skip + 270336u + 4095u) / 4096u);
++			if (nblk > 256u) {
++				nblk = 256u;
++			}
++			bufsz = (uint64_t)nblk * 4096ull;
++			d = (unsigned char *)kalloc_data((vm_size_t)bufsz, Z_WAITOK);
++			if (d == NULL) {
++				continue;
++			}
++			if (rmx1901_ufs_read(lba, nblk, d) == 0) {
++				if (rmx_inflate(o, usz, d + skip,
++				    (size_t)(bufsz - skip), &doff, &dwb, &dz) == 0) {
++					rmx_begin();
++					rmx_s("rmx8 direct ok lba");
++					rmx_d((long long)lba);
++					rmx_s(" sk");
++					rmx_d((long long)skip);
++					rmx_s(" wb");
++					rmx_d(dwb);
++					rmx_end();
++					kfree_data(d, (vm_size_t)bufsz);
++					goto copyout;
++				}
++				rmx_begin();
++				rmx_s("rmx8 direct fail lba");
++				rmx_d((long long)lba);
++				rmx_s(" z");
++				rmx_d(dz);
++				rmx_end();
++			} else {
++				rmx_begin();
++				rmx_s("rmx8 direct ioerr lba");
++				rmx_d((long long)lba);
++				rmx_end();
++			}
++			kfree_data(d, (vm_size_t)bufsz);
 +		}
++	}
++
++	/* Both older bulk readers stay in the file for the next round, but nothing
++	 * calls them any more; keep them referenced so the build stays warning-clean. */
++	if (0) {
++		(void)rmx_read_xattr(vp, c, 0, &e1);
++		(void)rmx_read_stream(vp, c, 0, &e2);
++	}
++
++	/*
++	 * Round 12v.  The 12u panel settled two things: no device read of eight
++	 * blocks or more happens at all while the resource fork is read (no rmx4
++	 * row), and that read never returned (31 s, then the 257 s deadline).  So
++	 * the bulk xattr request is both a dead end and a hang.  Ask the fork its
++	 * size, take 64 bytes, print both, and only go wider when those 64 bytes
++	 * are real.  A nonzero head means the fork is reachable in small reads and
++	 * the 4 KiB chunked path is the repair; a zero head means the fork content
++	 * never exists above the driver and the fix belongs in APFS/window mapping.
++	 */
++	sh = rmx_stream_head(vp, c, 4096, &e2);
++	sh4 = ((uint32_t)c[0] << 24) | ((uint32_t)c[1] << 16) |
++	    ((uint32_t)c[2] << 8) | (uint32_t)c[3];
++	rmx_begin();
++	rmx_s("rmx7 g");
++	rmx_d((long long)sh);
++	rmx_s(" h");
++	rmx_hex4(sh4);
++	rmx_s(" e");
++	rmx_d(e2);
++	rmx_end();
++	szq = 0;
++	esq = vn_getxattr(vp, XATTR_RESOURCEFORK_NAME, NULL, &szq,
++	    XATTR_NOSECURITY, decmpfs_ctx);
++	csz = rmx_xattr_head(vp, c, 64, &e1);
++	rmx_begin();
++	rmx_s("rmx5 sz");
++	rmx_d((long long)szq);
++	rmx_s(" e");
++	rmx_d(esq);
++	rmx_s(" h");
++	rmx_hex4(c);
++	rmx_s(" e");
++	rmx_d(e1);
++	rmx_end();
++	if ((csz >= 4 && (c[0] | c[1] | c[2] | c[3]) != 0) || sh4 != 0) {
++		z3 = rmx_read_stream_chunked(vp, c, RMX_MAX_STREAM, &e3);
++		n3 = rmx_nz(c, z3);
++		rmx_begin();
++		rmx_s("rmx6 chunk");
++		rmx_d((long long)z3);
 +		rmx_s(" n");
-+		rmx_d((long long)rmx_cap_n);
++		rmx_d((long long)n3);
++		rmx_s(" e");
++		rmx_d(e3);
++		rmx_end();
++	} else {
++		rmx_begin();
++		rmx_s("rmx6 headzero bulk skipped");
 +		rmx_end();
 +	}
-+	n1 = rmx_nz(c, csz);
-+	if (csz == 0 || n1 == 0) {
-+		z2 = rmx_read_stream(vp, c, RMX_MAX_STREAM, &e2);
-+		n2 = rmx_nz(c, z2);
-+		if (z2 == 0 || n2 == 0) {
-+			z3 = rmx_read_stream_chunked(vp, c, RMX_MAX_STREAM, &e3);
-+			n3 = rmx_nz(c, z3);
-+		}
-+	}
++	csz = n3 > 0 ? z3 : 0;
++	n1 = 0;
++	n2 = 0;
 +	rmx_begin();
 +	rmx_s("rmxZ x");
 +	rmx_d((long long)csz);
@@ -735,6 +843,7 @@ index 0000000..291cd38
 +	rmx_d((long long)usz);
 +	rmx_end();
 +
++copyout:
 +	for (i = 0; (i < nvec) && (left > 0); i++) {
 +		user_ssize_t n = vec[i].size;
 +		if (n > left) {

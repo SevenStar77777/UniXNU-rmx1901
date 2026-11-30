@@ -1,0 +1,70 @@
+name: publish payload volume and dump the chain failure
+
+# verify-46456555823 already says the kernel is real 12z code:
+#   FOUND rmx8 blk, MISSING rmxB fork16, MISSING rmx6 headzero
+# and the payload volume run that 12ab dispatched finished successfully too, so only the
+# last publish step of the chain broke.  This pulls that artifact into a release and, in
+# the same job, keeps the tail of the 12ab log so the publish step can be fixed for good.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-publish-12ab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Publish the payload volume that already built
+        run: |
+          set -uo pipefail
+          gh run list --repo "$REPO" --limit 8 --json databaseId,name,conclusion,createdAt \
+            --jq '.[] | "\(.databaseId) \(.name) \(.conclusion) \(.createdAt)"'
+          eid=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId,conclusion \
+            --jq '.[] | select(.conclusion=="success") | .databaseId' | head -1)
+          echo "payload volume run=$eid"
+          [ -n "$eid" ] || { echo "::error::no successful payload volume run"; exit 1; }
+          rm -rf /tmp/p && mkdir -p /tmp/p
+          gh run download "$eid" --repo "$REPO" -n rmx1971-payload -D /tmp/p
+          ls -l /tmp/p
+          img=$(find /tmp/p -name 'rmx1971-payload.img' | head -1)
+          echo "img=$img"
+          sha256sum "$img"
+          sum=$(sha256sum "$img" | cut -d' ' -f1)
+          tag="payload-$eid"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "payload volume for run $eid" \
+            --notes "payload volume run $eid\nkernel run 46456555823 (verdict 12z: rmx8 blk found, rmxB fork16 gone)\nsha256 $sum" \
+            "$img"
+          echo "published $tag"
+
+      - name: Keep the tail of the failed chain log
+        if: always()
+        run: |
+          set -uo pipefail
+          cid=$(gh run list --repo "$REPO" --workflow probe-build-12ab.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "chain run=$cid"
+          gh run view "$cid" --repo "$REPO" --json conclusion --jq '.conclusion' || true
+          gh run view "$cid" --repo "$REPO" --log > /tmp/c.log 2>&1 || true
+          wc -c /tmp/c.log
+          {
+            echo "chain run $cid"
+            grep -n -E 'error|Error|::error|failed|FAIL|verdict|payload volume|payload run=|publish' /tmp/c.log | tail -80 || true
+            echo '--- last 60 lines ---'
+            tail -60 /tmp/c.log
+          } > /tmp/cres.txt 2>&1
+          head -40 /tmp/cres.txt
+          tag="chainlog-$cid"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "chain log $cid" --notes-file /tmp/cres.txt /tmp/cres.txt || true

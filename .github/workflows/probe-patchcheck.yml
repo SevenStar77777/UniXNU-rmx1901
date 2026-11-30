@@ -1,0 +1,70 @@
+name: patch check, offline
+
+# 2026-12-01 02:10 CST.  The 12ac kernel built, but the strings tell a story that
+# cannot both be true: rmxB fork16 and rmx6 headzero (the code 12y deletes) are
+# gone, while rmx5 xattr and rmx7 stream (the code 12y adds) are also gone.  So
+# before another macOS build, replay the four patches that touch
+# bsd/kern/rmx1901_decmpfs_zlib.c in series order on a scratch tree and look at
+# the file that comes out.  No XNU build, no simulator: just git apply and grep.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-patchcheck.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: device
+
+      - name: Replay the series against the created file
+        run: |
+          set -uo pipefail
+          W=/tmp/x && rm -rf $W && mkdir -p $W && cd $W && git init -q .
+          P=/home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/patches/xnu
+          F=bsd/kern/rmx1901_decmpfs_zlib.c
+          {
+            echo "=== carrier creates the file ==="
+            git apply --include="$F" "$P/rmx1901-decmpfs-type4-zlib.patch" && echo "PASS carrier" || echo "FAIL carrier"
+            wc -l "$F" 2>/dev/null || true
+            for p in tz-rmx1901-12y-fork-paths.patch zzz-rmx1901-12z-cap.patch zzzz-rmx1901-12ac-validate.patch; do
+              echo "=== $p ==="
+              git apply --include="$F" --verbose "$P/$p" 2>&1 | sed -n '1,20p'
+              echo "rc=$?"
+            done
+            echo "=== strings in the resulting file ==="
+            for s in 'rmxV ty' 'rmx5 xattr' 'rmx7 stream' 'rmx9 tag' 'rmxA decmpfs' 'rmxB fork16' 'rmx6 headzero' 'rmx_cap_on'; do
+              printf '%-16s %s\n' "$s" "$(grep -cF "$s" "$F" 2>/dev/null || echo 0)"
+            done
+            echo "=== rmx_validate as it now stands ==="
+            grep -n 'rmx_validate' "$F" || true
+            sed -n '/^static int$/,/^}/p' "$F" | tail -80
+            echo "=== around the fork reads ==="
+            grep -n 'rmx5 xattr\|rmx7 stream\|rmx_read_stream(\|rmx_cap_on' "$F" | head -30 || true
+          } > /tmp/res.txt 2>&1
+          wc -l /tmp/res.txt
+
+      - name: What the linker could not find
+        run: |
+          id=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run view "$id" --repo "$REPO" --log > /tmp/all.log 2>/dev/null || true
+          {
+            echo "run $id"
+            grep -n -B2 -A25 'Undefined symbols\|symbol(s) not found' /tmp/all.log | head -120 || true
+          } >> /tmp/res.txt 2>&1
+          tag="check-$(date +%s)"
+          gh release create "$tag" --repo "$REPO" --title "offline patch replay" --notes-file /tmp/res.txt /tmp/res.txt || true

@@ -1,0 +1,446 @@
+diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
+index 18e7d82..387d92c 100644
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -21,6 +21,8 @@
+ #include <libkern/libkern.h>
+ #include <libkern/zlib.h>
+ #include <kern/kalloc.h>
++#include <mach/vm_statistics.h>
++#include <vm/vm_kern.h>
+ 
+ #define RMX_MAX_STREAM  (4 * 1024 * 1024)
+ #define RMX_MAX_FILE    (32 * 1024 * 1024)
+@@ -618,20 +620,52 @@ rmx_inflate(unsigned char *o, uint64_t usz, const unsigned char *c, size_t csz,
+ 	return EIO;
+ }
+ 
++/*
++ * Round 12ae.  Facts from the 12ad panel:
++ *   - decmpfs type 4 is entered again (rmx9 / rmxI / rmxA rows) once 12y and
++ *     12z are out of the series;
++ *   - the last row was the second "rmxA", so fetch never returned.  The
++ *     16-byte VNOP_READ probe on this same vnode re-entered decmpfs and
++ *     deadlocked, exactly what 12y's comment said it did, and pulling 12y out
++ *     of the series put that probe back.
++ *
++ * So: no VNOP_READ on vp at all.  The payload of a type 4 file lives in the
++ * resource fork, so that is what is read, through both roads the filesystem
++ * offers.  Buffers come from kmem_alloc, because kalloc_data cannot serve a
++ * 561856-byte request -- that is the whole of errno 12 in every round since
++ * 12x, and it happened before a single byte was decoded.  The numbers are
++ * kept in globals and printed by rmx1901_probe_rows(), which kern_exec calls
++ * after the exec rows, so they are the last rows instead of the ones the six
++ * line window pushed out.
++ */
++static int rmx_f_usz;
++static int rmx_f_alloc;
++static int rmx_f_rs_sz;
++static int rmx_f_rs_got;
++static int rmx_f_rs_nz;
++static int rmx_f_rs_err;
++static unsigned char rmx_f_rs_b[4];
++static int rmx_f_ch_got;
++static int rmx_f_ch_nz;
++static int rmx_f_ch_err;
++static int rmx_f_inf;
++static int rmx_f_z;
++static int rmx_f_zoff;
++static int rmx_f_wb;
++static int rmx_f_err;
++
+ static int
+ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+     user_ssize_t size, int nvec, decmpfs_vector *vec, uint64_t *bytes_read)
+ {
++	vm_offset_t caddr = 0, oaddr = 0;
+ 	unsigned char *c = NULL, *o = NULL;
+-	size_t csz = 0, xnz = 0, n1 = 0, z2 = 0, n2 = 0, z3 = 0, n3 = 0;
++	size_t csz = 0, nz = 0;
+ 	uint64_t usz = hdr->uncompressed_size;
+ 	user_ssize_t left = size;
+ 	off_t cur = off;
+-	int i, wb = 0, zoff = 0, zerr = 0, err = EINVAL;
+-	int e1 = 0, e2 = 0, e3 = 0, esq = 0;
+-	size_t szq = 0, sh = 0;
+-	uint32_t sh4 = 0;
+-	uint32_t h4 = 0;
++	int i, err = EINVAL;
++	int e_rs = 0, e_ch = 0;
+ 
+ 	if (off < 0 || size < 0 || nvec <= 0 || vec == NULL) {
+ 		return EINVAL;
+@@ -641,200 +675,134 @@ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+ 	}
+ 
+ 	rmx_saved_ctx = ctx;
+-	if (0) {
+-		rmx_probe_once(ctx);
+-	}
++	rmx_f_usz = (usz > 0x7fffffffULL) ? 0x7fffffff : (int)usz;
++	rmx_f_err = -1;
+ 
+-	/* Round 12x: stop assuming which object this is.
+-	 * Everything since 12p rested on "this vnode is /sbin/launchd, its header
+-	 * says type 4 and 561856 bytes".  The host never found that header, or any
+-	 * 561856-byte Mach-O, or a zlib stream that yields one, so the number may
+-	 * be true of an object that this hook is not actually decoding.  Print the
+-	 * identity before the read: tag/type/flags/size/name, the decmpfs xattr
+-	 * size as the filesystem reports it, and the first sixteen bytes of the
+-	 * data fork as hex, so "wrong object" and "wrong field" cannot hide.
+-	 */
++	/* The identity of the object this hook was handed.  v_name is enough to
++	 * say whether this is the launchd the caller thinks it is. */
++	rmx_begin();
++	rmx_s("rmx9 tag");
++	rmx_d(vp->v_tag);
++	rmx_s(" ty");
++	rmx_d(vp->v_type);
++	rmx_s(" fl");
++	rmx_d(vp->v_flag);
++	rmx_s(" n ");
+ 	{
+-		unsigned char *rb = (unsigned char *)kalloc_data(64, Z_WAITOK);
+-
+-		rmx_begin();
+-		rmx_s("rmx9 tag");
+-		rmx_d(vp->v_tag);
+-		rmx_s(" ty");
+-		rmx_d(vp->v_type);
+-		rmx_s(" fl");
+-		rmx_d(vp->v_flag);
+-		rmx_s(" sz");
+-		{
+-			/* struct vnode has no v_size on xnu-10063; the size has to
+-			 * come from the filesystem, not from a field. */
+-			off_t vsz = 0;
+-			(void)vnode_size(vp, &vsz, ctx);
+-			rmx_d((long long)vsz);
+-		}
+-		rmx_s(" n ");
+-		{
+-			int k = 0;
+-			if (vp->v_name != NULL) {
+-				while (k < 24 && vp->v_name[k] != '\0') {
+-					*rmx_p++ = vp->v_name[k];
+-					k++;
+-				}
+-			}
+-			if (k == 0) {
+-				rmx_s("?");
++		int k = 0;
++		if (vp->v_name != NULL) {
++			while (k < 24 && vp->v_name[k] != '\0') {
++				*rmx_p++ = vp->v_name[k];
++				k++;
+ 			}
+ 		}
+-		rmx_end();
+-
+-		if (rb != NULL) {
+-			size_t dsz = 0, got = 0;
+-			int derr, rerr = 0;
+-			uio_t u;
+-
+-			derr = vn_getxattr(vp, "com.apple.decmpfs", NULL, &dsz,
+-			    XATTR_NOSECURITY, decmpfs_ctx);
+-			rmx_begin();
+-			rmx_s("rmxA decmpfs sz");
+-			rmx_d((long long)dsz);
+-			rmx_s(" e");
+-			rmx_d(derr);
+-			rmx_end();
+-
+-			rb[0] = rb[1] = rb[2] = rb[3] = 0;
+-			u = uio_create(1, 0, UIO_SYSSPACE, UIO_READ);
+-			if (u != NULL) {
+-				if (uio_addiov(u, (uintptr_t)rb, 16) == 0) {
+-					rerr = VNOP_READ(vp, u, 0, ctx);
+-					got = 16 - (size_t)uio_resid(u);
+-				}
+-				uio_free(u);
+-			}
+-			rmx_begin();
+-			rmx_s("rmxB fork16 g");
+-			rmx_d((long long)got);
+-			rmx_s(" e");
+-			rmx_d(rerr);
+-			rmx_s(" ");
+-			rmx_hex4(rb);
+-			rmx_s(" ");
+-			rmx_hex4(rb + 4);
+-			rmx_s(" ");
+-			rmx_hex4(rb + 8);
+-			rmx_s(" ");
+-			rmx_hex4(rb + 12);
+-			rmx_end();
+-			h4 = ((uint32_t)rb[0] << 24) | ((uint32_t)rb[1] << 16) |
+-			    ((uint32_t)rb[2] << 8) | (uint32_t)rb[3];
+-			kfree_data(rb, 64);
++		if (k == 0) {
++			rmx_s("?");
+ 		}
+ 	}
++	rmx_end();
+ 
+-	c = (unsigned char *)kalloc_data(RMX_MAX_STREAM, Z_WAITOK);
+-	o = (unsigned char *)kalloc_data((vm_size_t)usz, Z_WAITOK);
+-	if (c != NULL) {
+-		c[0] = c[1] = c[2] = c[3] = 0;
+-	}
+-	if (c == NULL || o == NULL) {
+-		rmx_begin();
+-		rmx_s("rmxZ nomem");
+-		rmx_end();
+-		err = ENOMEM;
+-		goto out;
+-	}
+-	/* Both older bulk readers stay in the file for the next round, but nothing
+-	 * calls them any more; keep them referenced so the build stays warning-clean. */
+-	if (0) {
+-		(void)rmx_read_xattr(vp, c, 0, &e1);
+-		(void)rmx_read_stream(vp, c, 0, &e2);
+-		(void)sh;
+-		(void)sh4;
+-		(void)szq;
+-		(void)esq;
+-	}
+-
+-	/*
+-	 * Round 12v.  The 12u panel settled two things: no device read of eight
+-	 * blocks or more happens at all while the resource fork is read (no rmx4
+-	 * row), and that read never returned (31 s, then the 257 s deadline).  So
+-	 * the bulk xattr request is both a dead end and a hang.  Ask the fork its
+-	 * size, take 64 bytes, print both, and only go wider when those 64 bytes
+-	 * are real.  A nonzero head means the fork is reachable in small reads and
+-	 * the 4 KiB chunked path is the repair; a zero head means the fork content
+-	 * never exists above the driver and the fix belongs in APFS/window mapping.
+-	 */
+-	if (h4 != 0) {
+-		z3 = rmx_read_stream_chunked(vp, c, RMX_MAX_STREAM, &e3);
+-		n3 = rmx_nz(c, z3);
++	/* The header xattr: 16 bytes of decmpfs_header and nothing else. */
++	{
++		size_t dsz = 0;
++		int derr;
++
++		derr = vn_getxattr(vp, "com.apple.decmpfs", NULL, &dsz,
++		    XATTR_NOSECURITY, decmpfs_ctx);
+ 		rmx_begin();
+-		rmx_s("rmx6 chunk");
+-		rmx_d((long long)z3);
+-		rmx_s(" n");
+-		rmx_d((long long)n3);
++		rmx_s("rmxA decmpfs sz");
++		rmx_d((long long)dsz);
+ 		rmx_s(" e");
+-		rmx_d(e3);
+-		rmx_end();
+-	} else {
+-		rmx_begin();
+-		rmx_s("rmx6 headzero bulk skipped");
++		rmx_d(derr);
+ 		rmx_end();
+ 	}
+-	csz = n3 > 0 ? z3 : 0;
+-	n1 = 0;
+-	n2 = 0;
++
++	rmx_f_alloc = 0;
++	if (kmem_alloc(kernel_map, &caddr, (vm_size_t)RMX_MAX_STREAM,
++	    KMA_DATA, VM_KERN_MEMORY_FILE) != KERN_SUCCESS) {
++		caddr = 0;
++		rmx_f_alloc = 1;
++	}
++	if (kmem_alloc(kernel_map, &oaddr, (vm_size_t)usz,
++	    KMA_DATA, VM_KERN_MEMORY_FILE) != KERN_SUCCESS) {
++		oaddr = 0;
++		rmx_f_alloc = (rmx_f_alloc == 1) ? 3 : 2;
++	}
+ 	rmx_begin();
+-	rmx_s("rmxZ x");
+-	rmx_d((long long)csz);
+-	rmx_s("n");
+-	rmx_d((long long)n1);
+-	rmx_s("e");
+-	rmx_d(e1);
+-	rmx_s(" y");
+-	rmx_d((long long)z2);
+-	rmx_s("n");
+-	rmx_d((long long)n2);
+-	rmx_s("e");
+-	rmx_d(e2);
+-	rmx_s(" z");
+-	rmx_d((long long)n3);
++	rmx_s("rmxK alloc in=");
++	rmx_d(caddr != 0);
++	rmx_s(" out=");
++	rmx_d(oaddr != 0);
++	rmx_s(" usz");
++	rmx_d((long long)usz);
+ 	rmx_end();
+-	if (n3 > 0) {
+-		csz = z3;
+-		xnz = n3;
+-	} else if (n2 > 0) {
+-		csz = z2;
+-		xnz = n2;
+-	} else {
+-		xnz = n1;
++	if (caddr == 0 || oaddr == 0) {
++		err = ENOMEM;
++		rmx_f_err = ENOMEM;
++		goto out;
++	}
++	c = (unsigned char *)caddr;
++	o = (unsigned char *)oaddr;
++	c[0] = c[1] = c[2] = c[3] = 0;
++
++	/* Road 1: the fork through the xattr interface, which is how HFS+ and
++	 * APFS both hand out a resource fork.  Size first, so the panel says
++	 * whether the filesystem even sees the fork. */
++	{
++		size_t fsz = 0;
++		int ferr;
++
++		ferr = vn_getxattr(vp, XATTR_RESOURCEFORK_NAME, NULL, &fsz,
++		    XATTR_NOSECURITY, decmpfs_ctx);
++		rmx_f_rs_sz = (fsz > 0x7fffffff) ? 0x7fffffff : (int)fsz;
++		rmx_f_rs_err = ferr;
++	}
++	csz = rmx_read_xattr(vp, c, RMX_MAX_STREAM, &e_rs);
++	rmx_f_rs_got = (csz > 0x7fffffff) ? 0x7fffffff : (int)csz;
++	rmx_f_rs_nz = (int)rmx_nz(c, csz);
++	if (e_rs != 0) {
++		rmx_f_rs_err = e_rs;
++	}
++	rmx_f_rs_b[0] = c[0];
++	rmx_f_rs_b[1] = c[1];
++	rmx_f_rs_b[2] = c[2];
++	rmx_f_rs_b[3] = c[3];
++
++	/* Road 2, only if road 1 delivered nothing usable: the same fork as a
++	 * named stream, in 4 KiB requests. */
++	if (rmx_f_rs_nz == 0) {
++		csz = rmx_read_stream_chunked(vp, c, RMX_MAX_STREAM, &e_ch);
++		rmx_f_ch_got = (csz > 0x7fffffff) ? 0x7fffffff : (int)csz;
++		rmx_f_ch_nz = (int)rmx_nz(c, csz);
++		rmx_f_ch_err = e_ch;
++	}
++	nz = (rmx_f_rs_nz > 0) ? (size_t)rmx_f_rs_nz : (size_t)rmx_f_ch_nz;
++
++	/* Keep the older bulk readers referenced so the build stays clean; none
++	 * of them is on the path any more. */
++	if (0) {
++		rmx_probe_once(ctx);
++		(void)rmx_read_stream(vp, c, 4096, &e_rs);
++		(void)rmx_xattr_head(vp, c, 4096, &e_rs);
++		(void)rmx_stream_head(vp, c, 4096, &e_rs);
+ 	}
+-	if (csz == 0 || xnz == 0) {
++
++	if (csz == 0 || nz == 0) {
+ 		err = EIO;
++		rmx_f_err = EIO;
+ 		goto out;
+ 	}
+-	if (rmx_inflate(o, usz, c, csz, &zoff, &wb, &zerr) != 0) {
+-		rmx_begin();
+-		rmx_s("rmxZ miss csz=");
+-		rmx_d((long long)csz);
+-		rmx_s(" b=");
+-		rmx_hex4(c);
+-		rmx_s(" z=");
+-		rmx_d(zerr);
+-		rmx_end();
++
++	rmx_f_inf = rmx_inflate(o, usz, c, csz, &rmx_f_zoff, &rmx_f_wb, &rmx_f_z);
++	if (rmx_f_inf != 0) {
+ 		err = EIO;
++		rmx_f_err = EIO;
+ 		goto out;
+ 	}
+-	rmx_begin();
+-	rmx_s("rmxZ ok off=");
+-	rmx_d(zoff);
+-	rmx_s(" wb=");
+-	rmx_d(wb);
+-	rmx_s(" out=");
+-	rmx_d((long long)usz);
+-	rmx_end();
+ 
+-copyout:
+ 	for (i = 0; (i < nvec) && (left > 0); i++) {
+ 		user_ssize_t n = vec[i].size;
++
+ 		if (n > left) {
+ 			n = left;
+ 		}
+@@ -846,13 +814,14 @@ copyout:
+ 		*bytes_read = (uint64_t)(size - left);
+ 	}
+ 	err = 0;
++	rmx_f_err = 0;
+ 
+ out:
+-	if (c != NULL) {
+-		kfree_data(c, RMX_MAX_STREAM);
++	if (caddr != 0) {
++		kmem_free(kernel_map, caddr, (vm_size_t)RMX_MAX_STREAM);
+ 	}
+-	if (o != NULL) {
+-		kfree_data(o, (vm_size_t)usz);
++	if (oaddr != 0) {
++		kmem_free(kernel_map, oaddr, (vm_size_t)usz);
+ 	}
+ 	return err;
+ }
+@@ -884,7 +853,45 @@ void rmx1901_probe_rows(void);
+ void
+ rmx1901_probe_rows(void)
+ {
+-	/* 12x: the identity rows matter more than the W/M/Z readback, and the
+-	 * stage keeps only the last six rows, so this one stands down. */
+-	return;
++	if (rmx_f_usz == 0) {
++		return;
++	}
++	rmx_begin();
++	rmx_s("rmxL out usz");
++	rmx_d(rmx_f_usz);
++	rmx_s(" alloc");
++	rmx_d(rmx_f_alloc);
++	rmx_s(" err");
++	rmx_d(rmx_f_err);
++	rmx_end();
++
++	rmx_begin();
++	rmx_s("rmxL rs sz");
++	rmx_d(rmx_f_rs_sz);
++	rmx_s(" g");
++	rmx_d(rmx_f_rs_got);
++	rmx_s(" n");
++	rmx_d(rmx_f_rs_nz);
++	rmx_s(" e");
++	rmx_d(rmx_f_rs_err);
++	rmx_s(" ");
++	rmx_hex4(rmx_f_rs_b);
++	rmx_end();
++
++	rmx_begin();
++	rmx_s("rmxL ch g");
++	rmx_d(rmx_f_ch_got);
++	rmx_s(" n");
++	rmx_d(rmx_f_ch_nz);
++	rmx_s(" e");
++	rmx_d(rmx_f_ch_err);
++	rmx_s(" | inf");
++	rmx_d(rmx_f_inf);
++	rmx_s(" z");
++	rmx_d(rmx_f_z);
++	rmx_s(" off");
++	rmx_d(rmx_f_zoff);
++	rmx_s(" wb");
++	rmx_d(rmx_f_wb);
++	rmx_end();
+ }

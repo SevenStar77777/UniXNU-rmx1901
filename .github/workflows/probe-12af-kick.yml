@@ -1,0 +1,85 @@
+name: 12af kickoff - land patch + derive the build workflow
+
+# 2026-12-01.  The 12ae panel is the first one that answered the question: the
+# resource fork is real (sz 223318, got 223318, nonzero 222394) and the first
+# four bytes are 00 00 01 00, i.e. a resource fork header, so the zlib stream
+# begins somewhere near the header's data offset and not at 0..16 where the
+# previous round looked -- every candidate returned Z_DATA_ERROR (-3).
+#
+# 12af parses that header and scans three 64 byte windows for a real zlib
+# header before falling back to bare deflate.  This job lands the patch, adds
+# its series line right after 12ae's (order matters, the patch edits the file
+# 12ae creates), and writes probe-12af.yml by transforming the 12ae workflow,
+# which then runs the kernel + payload + publish chain by itself.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-12af-kick.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PATCH_URL: https://aka.doubaocdn.com/s/gzNNObsSXY
+  PATCH_PATH: patches/xnu/zzzzzz-rmx1901-12af-rsrc-offset.patch
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  kick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Land the patch and the series line
+        run: |
+          set -u
+          curl -fsSL "$PATCH_URL" -o "$PATCH_PATH"
+          sha256sum "$PATCH_PATH"
+          head -3 "$PATCH_PATH"
+          python3 - <<'PY'
+          p = 'patches/xnu/series'
+          s = open(p).read()
+          line = 'zzzzzz-rmx1901-12af-rsrc-offset.patch'
+          if line not in s:
+              anchor = 'zzzzz-rmx1901-12ae-fetch.patch\n'
+              note = ('# 12af: the 12ae panel shows the fork is real (sz 223318, nonzero\n'
+                      '# 222394, first bytes 00 00 01 00), so the stream simply does not\n'
+                      '# start at 0..16.  This parses the fork header and scans for it.\n'
+                      + line + '\n')
+              s = s.replace(anchor, anchor + note, 1)
+              open(p, 'w').write(s)
+              print('series updated')
+          else:
+              print('series already has the line')
+          i = s.find('zzzzz-rmx1901-12ae-fetch.patch')
+          print(s[i - 200:i + 400])
+          PY
+
+      - name: Derive probe-12af.yml from the working 12ae workflow
+        run: |
+          set -u
+          curl -fsSL "https://raw.githubusercontent.com/SevenStar77777/UniXNU-rmx1901/main/.github/workflows/probe-12ae.yml" -o /tmp/base.yml
+          sed -e 's|s/XnppMBUEzf|s/gzNNObsSXY|g' \
+              -e 's|zzzzz-rmx1901-12ae-fetch.patch|zzzzzz-rmx1901-12af-rsrc-offset.patch|g' \
+              -e 's|zzzzz-rmx1901-12ae-fetch|zzzzzz-rmx1901-12af-rsrc-offset|g' \
+              -e 's|probe-12ae.yml|probe-12af.yml|g' \
+              -e 's|12ae|12af|g' \
+              /tmp/base.yml > .github/workflows/probe-12af.yml
+          grep -n "PATCH_URL\|rmx1901-12af\|probe-12af\|name: 12af" .github/workflows/probe-12af.yml
+          python3 -c "import yaml;d=yaml.safe_load(open('.github/workflows/probe-12af.yml'));print('yaml ok',list(d['jobs']))"
+
+      - name: Commit and push
+        run: |
+          set -u
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git commit -m "12af: parse the resource fork header, scan for the zlib stream" || echo "nothing to commit"
+          git push || echo "push failed"

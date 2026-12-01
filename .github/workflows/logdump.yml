@@ -22,7 +22,7 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
-  dump_version: "3"
+  dump_version: "4"
 
 defaults:
   run:
@@ -51,6 +51,6 @@ jobs:
           ls -l /tmp/all.log.gz
           tag="log-$rid"
           gh release delete "$tag" --repo "$REPO" --yes > /dev/null 2>&1 || true
-          gh release create "$tag" --repo "$REPO" --title "job log $rid" --notes "full job log for run $rid (dump v3)" || true
+          gh release create "$tag" --repo "$REPO" --title "job log $rid" --notes "full job log for run $rid (dump v4)" || true
           gh release upload "$tag" /tmp/all.log.gz --repo "$REPO" --clobber || true
           echo done

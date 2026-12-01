@@ -28,6 +28,9 @@ zzzzzzzzz-rmx1901-12ai-chunk-table.patch
 zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
 # 12aj boot reached dyld (usz937056), so launchd decoded; but the panel keeps 6 stage rows and one fetch burned 6, so the result rows were evicted. This makes one fetch cost 2 rows and probe_rows 1 row.
 zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+# 12ak boot decoded dyld 15/15 chunks to exactly 937056 bytes (e0), so launchd and dyld both come out of the type-4 path now, yet the panel still stops after a dyld fetch, reports lost=4 and never shows an exec verdict.
+# 12al prints a fetch row only when it fails and has kern_exec call rmx1901_note_exec(error), so the panel should end with one rmxZ e<err> last <file> usz<n> row.
+zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
 # Root device on the internal UFS. Applied to every build of this board:
 # without it XNU reaches bsd_init and then idles forever waiting for a root device.
 sweet-ufs-root.patch

@@ -40,7 +40,7 @@ index a0894b2..c5f03a8 100644
  }
  
 @@ -1223,6 +1226,27 @@ rmx1901_decmpfs_type4_registration(void)
- 	 */
+  */
  void rmx1901_probe_rows(void);
  
 +/*

@@ -1,0 +1,217 @@
+diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
+index 35743b5..a0894b2 100644
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -880,6 +880,7 @@ static int rmx_f_tb_ok;
+ static int rmx_f_tb_tot;
+ static int rmx_f_tb_bad;
+ static unsigned char rmx_f_hd_b[8];
++static char rmx_f_nm[8];
+ 
+ static int
+ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+@@ -904,44 +905,24 @@ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+ 	rmx_saved_ctx = ctx;
+ 	rmx_f_usz = (usz > 0x7fffffffULL) ? 0x7fffffff : (int)usz;
+ 	rmx_f_err = -1;
++	rmx_f_inf = -1;   /* -1: never attempted (no fork data) */
+ 
+-	/* The identity of the object this hook was handed.  v_name is enough to
+-	 * say whether this is the launchd the caller thinks it is. */
+-	rmx_begin();
+-	rmx_s("rmx9 tag");
+-	rmx_d(vp->v_tag);
+-	rmx_s(" ty");
+-	rmx_d(vp->v_type);
+-	rmx_s(" fl");
+-	rmx_d(vp->v_flag);
+-	rmx_s(" n ");
++	/* Round 12ak: the panel keeps only ~6 stage rows, so one fetch must cost
++	 * as few rows as possible.  Nothing is printed on the way in; the name
++	 * is remembered and the two exit rows carry everything. */
+ 	{
+ 		int k = 0;
++
+ 		if (vp->v_name != NULL) {
+-			while (k < 24 && vp->v_name[k] != '\0') {
+-				*rmx_p++ = vp->v_name[k];
++			while (k < 5 && vp->v_name[k] != '\0') {
++				rmx_f_nm[k] = vp->v_name[k];
+ 				k++;
+ 			}
+ 		}
+ 		if (k == 0) {
+-			rmx_s("?");
++			rmx_f_nm[k++] = '?';
+ 		}
+-	}
+-	rmx_end();
+-
+-	/* The header xattr: 16 bytes of decmpfs_header and nothing else. */
+-	{
+-		size_t dsz = 0;
+-		int derr;
+-
+-		derr = vn_getxattr(vp, "com.apple.decmpfs", NULL, &dsz,
+-		    XATTR_NOSECURITY, decmpfs_ctx);
+-		rmx_begin();
+-		rmx_s("rmxA decmpfs sz");
+-		rmx_d((long long)dsz);
+-		rmx_s(" e");
+-		rmx_d(derr);
+-		rmx_end();
++		rmx_f_nm[k] = '\0';
+ 	}
+ 
+ 	rmx_f_alloc = 0;
+@@ -955,14 +936,6 @@ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+ 		oaddr = 0;
+ 		rmx_f_alloc = (rmx_f_alloc == 1) ? 3 : 2;
+ 	}
+-	rmx_begin();
+-	rmx_s("rmxK alloc in=");
+-	rmx_d(caddr != 0);
+-	rmx_s(" out=");
+-	rmx_d(oaddr != 0);
+-	rmx_s(" usz");
+-	rmx_d((long long)usz);
+-	rmx_end();
+ 	if (caddr == 0 || oaddr == 0) {
+ 		err = ENOMEM;
+ 		rmx_f_err = ENOMEM;
+@@ -1183,6 +1156,46 @@ out:
+ 	if (oaddr != 0) {
+ 		kmem_free(kernel_map, oaddr, (vm_size_t)usz);
+ 	}
++
++	/* Round 12ak: exactly two rows per fetch, on every path.  A is the
++	 * verdict, B is either the chunk-table tally or, when the fork came back
++	 * empty, what the two readers actually saw. */
++	rmx_begin();
++	rmx_s("rmxP ");
++	rmx_s(rmx_f_nm);
++	rmx_s(" usz");
++	rmx_d((long long)usz);
++	rmx_s(" in");
++	rmx_d(rmx_f_inf);
++	rmx_s(" e");
++	rmx_d(err);
++	rmx_end();
++
++	rmx_begin();
++	if (rmx_f_rs_nz == 0 && rmx_f_ch_nz == 0) {
++		rmx_s("rmxX sz");
++		rmx_d(rmx_f_rs_sz);
++		rmx_s("/");
++		rmx_d(rmx_f_rs_err);
++		rmx_s(" g");
++		rmx_d(rmx_f_rs_got);
++		rmx_s(" c");
++		rmx_d(rmx_f_ch_got);
++	} else {
++		rmx_s("rmxT ");
++		rmx_d(rmx_f_tb_cnt);
++		rmx_s("/");
++		rmx_d(rmx_f_tb_ok);
++		rmx_s("/");
++		rmx_d(rmx_f_tb_tot);
++		rmx_s("/");
++		rmx_d(rmx_f_tb_bad);
++		rmx_s(" o");
++		rmx_d(rmx_f_zoff);
++		rmx_s(" w");
++		rmx_d(rmx_f_wb);
++	}
++	rmx_end();
+ 	return err;
+ }
+ 
+@@ -1216,79 +1229,20 @@ rmx1901_probe_rows(void)
+ 	if (rmx_f_usz == 0) {
+ 		return;
+ 	}
++	/* Round 12ak: one row.  Six rows would push every per-fetch row out of
++	 * the panel, which is exactly how the 12aj boot lost its data. */
+ 	rmx_begin();
+-	rmx_s("rmxL out usz");
+-	rmx_d(rmx_f_usz);
+-	rmx_s(" alloc");
+-	rmx_d(rmx_f_alloc);
+-	rmx_s(" err");
+-	rmx_d(rmx_f_err);
+-	rmx_end();
+-
+-	rmx_begin();
+-	rmx_s("rmxL rs sz");
+-	rmx_d(rmx_f_rs_sz);
+-	rmx_s(" g");
+-	rmx_d(rmx_f_rs_got);
+-	rmx_s(" n");
+-	rmx_d(rmx_f_rs_nz);
+-	rmx_s(" e");
+-	rmx_d(rmx_f_rs_err);
+-	rmx_s(" ");
+-	rmx_hex4(rmx_f_rs_b);
+-	rmx_end();
+-
+-	rmx_begin();
+-	rmx_s("rmxM hd d");
+-	rmx_d(rmx_f_hd_d);
+-	rmx_s(" m");
+-	rmx_d(rmx_f_hd_m);
+-	rmx_s(" dl");
+-	rmx_d(rmx_f_hd_dl);
+-	rmx_s(" ro");
+-	rmx_d(rmx_f_hd_ro);
+-	rmx_s(" at");
+-	rmx_d(rmx_f_hd_at);
+-	rmx_s(" t");
+-	rmx_d(rmx_f_hd_nt);
+-	rmx_s(" ");
+-	rmx_hex4(rmx_f_hd_b);
+-	rmx_end();
+-
+-	rmx_begin();
+-	rmx_s("rmxP tb");
++	rmx_s("rmxQ tb");
+ 	rmx_d(rmx_f_tb_cnt);
+-	rmx_s(" ok");
++	rmx_s("/");
+ 	rmx_d(rmx_f_tb_ok);
+-	rmx_s(" tot");
++	rmx_s(" ");
+ 	rmx_d(rmx_f_tb_tot);
+-	rmx_s(" bad");
++	rmx_s("/");
+ 	rmx_d(rmx_f_tb_bad);
+-	rmx_end();
+-
+-	rmx_begin();
+-	rmx_s("rmxN ck");
+-	rmx_d(rmx_f_ck_n);
+-	rmx_s(" tot");
+-	rmx_d(rmx_f_ck_tot);
+-	rmx_s(" oz");
+-	rmx_d(rmx_f_z);
+-	rmx_end();
+-
+-	rmx_begin();
+-	rmx_s("rmxL ch g");
+-	rmx_d(rmx_f_ch_got);
+-	rmx_s(" n");
+-	rmx_d(rmx_f_ch_nz);
+-	rmx_s(" e");
+-	rmx_d(rmx_f_ch_err);
+-	rmx_s(" | inf");
+-	rmx_d(rmx_f_inf);
+-	rmx_s(" z");
+-	rmx_d(rmx_f_z);
+-	rmx_s(" off");
++	rmx_s(" o");
+ 	rmx_d(rmx_f_zoff);
+-	rmx_s(" wb");
+-	rmx_d(rmx_f_wb);
++	rmx_s(" e");
++	rmx_d(rmx_f_err);
+ 	rmx_end();
+ }

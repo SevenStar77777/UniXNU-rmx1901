@@ -1,5 +1,5 @@
 name: chain19 - msgbuf with repeat collapse and pre-flood pages
-# v2: pre_build goes through tools/pre19.sh (single command)
+# v3: pre_build -> tools/pre19.sh (openssl base64, macOS-safe)
 
 on:
   push:
@@ -28,12 +28,12 @@ jobs:
       - name: dry-run the chain19 patch
         run: |
           set +e
-          base64 -d tools/chain19_panel.b64 > tools/chain19_panel.py
+          openssl base64 -d -in tools/chain19_panel.b64 -out tools/chain19_panel.py
           DEVICE_DIR="$PWD" python3 tools/chain19_panel.py > prebuild.log 2>&1
           RC=$?
           cat prebuild.log
           git diff > msgbuf.raw 2>&1
-          printf 'chain19 v2\nprebuild_rc=%s\n' "$RC" > 19-report.txt
+          printf 'chain19 v3\nprebuild_rc=%s\n' "$RC" > 19-report.txt
           head -20 prebuild.log >> 19-report.txt
           head -40 msgbuf.raw >> 19-report.txt
           git checkout -- package/BootProgress.c 2>/dev/null
@@ -52,7 +52,7 @@ jobs:
           gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch failed" >> 19-report.txt
           echo "dispatched"
           sleep 25
-          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=5" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=8" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
           echo "run_id=$ID" >> 19-report.txt
           CONC=""
           for i in $(seq 1 100); do
@@ -67,7 +67,7 @@ jobs:
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw.log 2>&1
             echo "--- diagnostics ---" >> 19-report.txt
             grep -n -i "error" raw.log | head -60 >> 19-report.txt
-            grep -n "pre-build\|pre_build\|BootProgress" raw.log | head -40 >> 19-report.txt
+            grep -n "pre-build\|pre_build\|BootProgress\|base64" raw.log | head -40 >> 19-report.txt
           fi
           cat 19-report.txt
 

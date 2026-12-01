@@ -16,6 +16,10 @@ zzzzzz-rmx1901-12af-rsrc-offset.patch
 # so the data area at 256 starts with its own length + offset pair and
 # the payload sits behind it.  Read that pair, scan there, then sweep.
 zzzzzzz-rmx1901-12ag-fork-walk.patch
+# 12ah: decmpfs type 4 keeps its payload in the resource fork as a chunked stream -- a chunk table, then independent zlib streams of at most 64 KiB of output each -- so no single inflate over the whole fork can ever end with usz bytes, at any offset, with any windowBits, which is why every round since 12v came back Z_DATA_ERROR.
+# rmx_chunks() walks the streams instead: inflate one to its end, continue at the byte right after it (tolerating up to 16 bytes of padding or a length prefix), stop once usz bytes are out.  A single continuous stream is just a walk of one chunk, so this also covers the old case.
+# New probe row: rmxN ck<chunks> tot<bytes> oz<zlib errno>.
+zzzzzzzz-rmx1901-12ah-chunk-walk.patch
 # Root device on the internal UFS. Applied to every build of this board:
 # without it XNU reaches bsd_init and then idles forever waiting for a root device.
 sweet-ufs-root.patch

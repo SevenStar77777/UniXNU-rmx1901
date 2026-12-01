@@ -1,0 +1,170 @@
+diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
+index 5bd7995..28c9f42 100644
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -676,6 +676,78 @@ rmx_scan_inflate(unsigned char *o, uint64_t usz, const unsigned char *c,
+ 	return EIO;
+ }
+ 
++/*
++ * Round 12ah.  decmpfs type 4 stores its payload in the resource fork as a
++ * *chunked* stream: a chunk table, then independent zlib streams of at most
++ * 64 KiB of output each -- not one continuous zlib stream for the whole file.
++ * rmx_try() demands that inflate end with exactly usz bytes of output, so a
++ * chunked payload can never satisfy it, at any offset, with any windowBits,
++ * which is why every round since 12v came back Z_DATA_ERROR.
++ *
++ * So walk the streams: inflate one to its end, continue at the byte right
++ * after it (tolerating up to 8 bytes of padding or a length prefix), and stop
++ * once usz bytes are out.  A single continuous stream is just a walk of one
++ * chunk, so this also covers the old case.
++ */
++static int
++rmx_chunks(unsigned char *o, uint64_t usz, const unsigned char *c, size_t csz,
++    size_t start, int *out_n, uint64_t *out_tot, int *out_z)
++{
++	size_t in = start;
++	uint64_t tot = 0;
++	int n = 0;
++
++	if (start + 2 > csz) {
++		return EIO;
++	}
++	while (tot < usz && n < 256) {
++		z_stream zs;
++		int z, skip;
++
++		for (skip = 0; skip < 16 && in + 2 < csz; skip++) {
++			if (c[in] == 0x78 &&
++			    ((((size_t)c[in] << 8) + (size_t)c[in + 1]) % 31
++			    == 0)) {
++				break;
++			}
++			in++;
++		}
++		if (in + 2 >= csz) {
++			break;
++		}
++		if (c[in] != 0x78 ||
++		    ((((size_t)c[in] << 8) + (size_t)c[in + 1]) % 31) != 0) {
++			*out_z = Z_DATA_ERROR;
++			break;
++		}
++		memset(&zs, 0, sizeof(zs));
++		zs.zalloc = rmx_zalloc;
++		zs.zfree = rmx_zfree;
++		zs.next_in = (Bytef *)(c + in);
++		zs.avail_in = (uInt)(csz - in);
++		zs.next_out = (Bytef *)(o + tot);
++		zs.avail_out = (uInt)(usz - tot);
++		z = inflateInit2(&zs, 15);
++		if (z != Z_OK) {
++			*out_z = z;
++			break;
++		}
++		z = inflate(&zs, Z_FINISH);
++		if (z != Z_STREAM_END || zs.total_out == 0) {
++			*out_z = (z != Z_OK) ? z : Z_BUF_ERROR;
++			inflateEnd(&zs);
++			break;
++		}
++		tot += zs.total_out;
++		in = (size_t)(zs.next_in - c);
++		inflateEnd(&zs);
++		n++;
++	}
++	*out_n = n;
++	*out_tot = tot;
++	return (tot == usz) ? 0 : EIO;
++}
++
+ /*
+  * Round 12ae.  Facts from the 12ad panel:
+  *   - decmpfs type 4 is entered again (rmx9 / rmxI / rmxA rows) once 12y and
+@@ -715,6 +787,8 @@ static int rmx_f_hd_dl;
+ static int rmx_f_hd_ro;
+ static int rmx_f_hd_at;
+ static int rmx_f_hd_nt;
++static int rmx_f_ck_n;
++static int rmx_f_ck_tot;
+ static unsigned char rmx_f_hd_b[8];
+ 
+ static int
+@@ -902,8 +976,22 @@ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+ 			(void)r_len;
+ 
+ 			if (rmx_f_inf != 0 && r_at + 8 < csz) {
+-				rmx_f_inf = rmx_scan_inflate(o, usz, c, csz,
+-				    r_at, 256, &rmx_f_zoff, &rmx_f_wb, &rmx_f_z);
++				int n2 = 0, z2 = 0;
++				uint64_t tot2 = 0;
++
++				if (rmx_chunks(o, usz, c, csz, r_at, &n2, &tot2,
++				    &z2) == 0) {
++					rmx_f_inf = 0;
++					rmx_f_zoff = (int)r_at;
++					rmx_f_wb = 15;
++					rmx_f_z = 0;
++					rmx_f_ck_n = n2;
++					rmx_f_ck_tot = (int)tot2;
++				} else if (tot2 > (uint64_t)rmx_f_ck_tot) {
++					rmx_f_ck_n = n2;
++					rmx_f_ck_tot = (int)tot2;
++					rmx_f_z = z2;
++				}
+ 			}
+ 			if (rmx_f_inf != 0 && r_at + 8 < csz) {
+ 				int last = 0;
+@@ -926,8 +1014,9 @@ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+ 			size_t s2;
+ 			int tried = 0;
+ 
+-			for (s2 = base; (s2 + 2) < limit && tried < 64; s2++) {
+-				int last = 0;
++			for (s2 = base; (s2 + 2) < limit && tried < 512; s2++) {
++				int n2 = 0, z2 = 0;
++				uint64_t tot2 = 0;
+ 
+ 				if (c[s2] != 0x78) {
+ 					continue;
+@@ -937,14 +1026,22 @@ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+ 					continue;
+ 				}
+ 				tried++;
+-				if (rmx_try(o, usz, c, csz, (int)s2, 15, &last) == 0) {
++				if (rmx_chunks(o, usz, c, csz, s2, &n2, &tot2,
++				    &z2) == 0) {
+ 					rmx_f_inf = 0;
+ 					rmx_f_zoff = (int)s2;
+ 					rmx_f_wb = 15;
+ 					rmx_f_z = 0;
++					rmx_f_ck_n = n2;
++					rmx_f_ck_tot = (int)tot2;
+ 					break;
+ 				}
+-				rmx_f_z = last;
++				if (tot2 > (uint64_t)rmx_f_ck_tot) {
++					rmx_f_ck_n = n2;
++					rmx_f_ck_tot = (int)tot2;
++					rmx_f_zoff = (int)s2;
++					rmx_f_z = z2;
++				}
+ 			}
+ 			rmx_f_hd_nt = tried;
+ 		}
+@@ -1050,6 +1147,15 @@ rmx1901_probe_rows(void)
+ 	rmx_hex4(rmx_f_hd_b);
+ 	rmx_end();
+ 
++	rmx_begin();
++	rmx_s("rmxN ck");
++	rmx_d(rmx_f_ck_n);
++	rmx_s(" tot");
++	rmx_d(rmx_f_ck_tot);
++	rmx_s(" oz");
++	rmx_d(rmx_f_z);
++	rmx_end();
++
+ 	rmx_begin();
+ 	rmx_s("rmxL ch g");
+ 	rmx_d(rmx_f_ch_got);

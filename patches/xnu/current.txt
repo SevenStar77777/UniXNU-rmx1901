@@ -1,5 +1,5 @@
-round=12ai
-name=zzzzzzzzz-rmx1901-12ai-chunk-table.patch
-after=zzzzzzzz-rmx1901-12ah-chunk-walk.patch
-url=https://aka.doubaocdn.com/s/ALDn9lT9U5
-note=12ai: the chunk table was read off the real volume, not guessed.  In userdata-root.img the exact fork the panel reports (223318 bytes, data 256 / 223012) reads: +256 u32 BE 223012, +260 u32 LE 9, +264 9x(u32 LE off, u32 LE len) with offsets relative to +260, first stream at +336, blocks exactly back to back.|The nine lengths sum to 223012 and the nine blocks inflate to 561856 bytes starting cf fa ed fe -- a 64 bit Mach-O.  So the payload is plain per-block zlib and nothing has to be discovered at runtime: walk the table, hand inflate exactly len bytes per block, append.|12ah got ck1 tot65536 oz-3: the first block at 336 decoded to a full 64 KiB and the stream chaining after it failed, which is why the table is used instead.  New probe row: rmxP tb<count> ok<blocks> tot<bytes> bad<first failing block>.
+round=12aj
+name=zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+after=zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+url=https://aka.doubaocdn.com/s/fCqXrzoFfE
+note=12ai used t0_off, a variable that 12af/12ag deleted, so the 12ai build died undeclared. This fixes the probe value to base+4+entries[0].off (336 on the real fork).

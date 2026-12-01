@@ -1,5 +1,5 @@
-round=12al2
-name=zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
-after=zzzz-rmx1901-12ac-validate.patch
-url=https://raw.githubusercontent.com/SevenStar77777/UniXNU-rmx1901/e912395b5ac2c6fdca86a30eedafeb9a0f39bded/patches/xnu/zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
-note=12al landed too early: its kern_exec hunk expects the file after rmx1901-exec-panel has already put the enter/OK lines in, so the 12al kernel run died at "error: patch failed: bsd/kern/kern_exec.c:7141".|The zlib half is harmless there and stays where it is; this one carries only the kern_exec half and lands after exec-panel, which is the only position where that context exists.
+round=12am
+name=zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
+after=zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
+url=https://raw.githubusercontent.com/SevenStar77777/UniXNU-rmx1901/4c7afa4f87f77add5d68075b9f70d76bc2603e38/patches/xnu/zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
+note=12am asks one question the 12al2 panel could not: has pid 1 ever been interrupted in EL0 (user mode)? The panel now counts pid 1 IRQ samples by privilege on row 24 (u=EL0, k=EL1, lastu=the last EL0 pc) and this patch tags the rmxZ row with v12am so a photograph names its own image.

@@ -1,17 +1,3 @@
-diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
---- a/bsd/kern/kern_exec.c
-+++ b/bsd/kern/kern_exec.c
-@@ -7141,5 +7141,9 @@
- 	boot_progress_stage("rmxE: init execve enter");
- 	error = execve(p, &init_exec_args, retval);
--	boot_progress_stage("rmxE: init execve OK");
-+	{
-+		extern void rmx1901_note_exec(int);
-+
-+		rmx1901_note_exec(error);
-+	}
- 	return error;
- }
 diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
 index a0894b2..c5f03a8 100644
 --- a/bsd/kern/rmx1901_decmpfs_zlib.c

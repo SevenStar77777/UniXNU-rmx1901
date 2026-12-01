@@ -1,0 +1,128 @@
+name: chain16a - kernel with the pid-1 exit trace
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain16a.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: write the pre-build patch
+        run: |
+          set -euo pipefail
+          cat > prebuild.sh <<'SH'
+          python3 - <<'PY'
+          import os
+          p = os.path.join(os.environ.get('DEVICE_DIR','.'), 'package', 'BootProgress.c')
+          s = open(p).read()
+          def rep(old, new):
+              global s
+              n = s.count(old)
+              assert n == 1, ('anchor count %d' % n)
+              s = s.replace(old, new)
+          A = '''void boot_progress_exit(int pid,const char *name,int status,unsigned ns,uint64_t code) {
+            if(!enabled)return;
+          '''
+          fn = '''extern int copyin(uint64_t,void *,size_t);
+          // 16a: pid 1 exits with status 0 at ~31s; record the user pc/lr and the frame chain that called exit.
+          static void p1_exit_trace(int pid,const char *name) {
+            arm_saved_state_t *st=find_user_regs(current_thread());
+            char b[120];int at=0;
+            if(!st || !is_saved_state64(st)) {boot_progress_process_stage(pid,name,"exit nosave");return;}
+            uint64_t pc=(uint64_t)get_saved_state_pc(st),lr=(uint64_t)get_saved_state_lr(st),
+              sp=(uint64_t)get_saved_state_sp(st),fp=(uint64_t)get_saved_state_fp(st);
+            snprintf(b,sizeof b,"exit pc=%llx lr=%llx sp=%llx",(unsigned long long)pc,(unsigned long long)lr,(unsigned long long)sp);
+            boot_progress_process_stage(pid,name,b);
+            b[0]=0;
+            uint64_t frame=fp;
+            for(unsigned d=0;d<12 && frame && !(frame&15);++d) {
+              uint64_t pair[2];
+              if(copyin((uint64_t)frame,pair,sizeof pair))break;
+              at+=snprintf(b+at,sizeof b-at," %llx",(unsigned long long)pair[1]);
+              if(at>=51) {boot_progress_process_stage(pid,name,b);at=0;b[0]=0;}
+              if(pair[0]<=frame || pair[0]-frame>1048576)break;
+              frame=pair[0];
+            }
+            if(at)boot_progress_process_stage(pid,name,b);
+          }
+          '''
+          rep(A, fn + A + '''  if(pid==1)p1_exit_trace(pid,name);
+          ''')
+          open(p,'w').write(s)
+          print('16a patched', len(s))
+          PY
+          SH
+          wc -l prebuild.sh
+
+      - name: dry-run the patch against this checkout
+        run: |
+          set -euo pipefail
+          cp package/BootProgress.c /tmp/orig.c
+          DEVICE_DIR="$PWD" bash -euo pipefail prebuild.sh
+          diff -u /tmp/orig.c package/BootProgress.c | tee dryrun.diff | head -40
+          git checkout -- package/BootProgress.c
+          echo "dry run ok, reverted"
+
+      - name: dispatch and watch
+        run: |
+          set -uo pipefail
+          python3 - <<'PY' > body.json
+          import json
+          pb = open('prebuild.sh').read()
+          print(json.dumps({"ref": "main", "inputs": {
+              "device_repository": "SevenStar77777/UniXNU-rmx1901",
+              "device_ref": "main",
+              "unixnu_ref": "main",
+              "defconfig": "rmx1901_defconfig",
+              "steps": "kernel payload",
+              "xcode": "26.6",
+              "pre_build": pb}}))
+          PY
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json
+          echo "dispatched"
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=5" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "RUN_ID=$ID"
+          printf 'chain16a\nrun_id=%s\n' "$ID" > 16a-report.txt
+          CONC=""
+          for i in $(seq 1 100); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 30
+          done
+          printf 'conclusion=%s\n' "$CONC" >> 16a-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" \
+            --jq '.jobs[] | "job " + .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 16a-report.txt || true
+          if [ "$CONC" = "success" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=5" \
+              --jq '.[] | "release " + .tag_name + " " + ((.assets[0].size//0)|tostring) + " " + (.assets[0].browser_download_url//"none")' >> 16a-report.txt
+          fi
+          cat 16a-report.txt
+
+      - name: commit the report
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add 16a-report.txt dryrun.diff 2>/dev/null || true
+          git commit -m "chain16a report" || true
+          git push || true

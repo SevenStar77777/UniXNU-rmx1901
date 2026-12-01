@@ -1,0 +1,35 @@
+name: jobstat
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/jobstat.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: dump the step status of one run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RID: "46697752149"
+        run: |
+          set -euxo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID" > run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs?per_page=100" > jobs.json
+          {
+            echo "run $RID"
+            date -u
+            jq -r '"run status " + .status + " conclusion " + (.conclusion // "-") + " created " + .created_at + " started " + (.run_started_at // "-") + " updated " + .updated_at' run.json
+            jq -r '.jobs[] | "job " + .name + " | " + .status + " | " + (.conclusion // "-") + " | started " + (.started_at // "-") + " | completed " + (.completed_at // "-") + " | runner " + (.runner_name // "-"), (.steps[] | "  " + (.number|tostring) + " " + .name + " | " + .status + " | " + (.conclusion // "-") + " | " + (.started_at // "-") + " -> " + (.completed_at // "-"))' jobs.json
+          } > "jobstat-$RID.txt"
+          cat "jobstat-$RID.txt"
+          git config user.name ci
+          git config user.email ci@local
+          git add "jobstat-$RID.txt"
+          git commit -m "jobstat for run $RID"
+          git push

@@ -1,0 +1,68 @@
+name: pub16b - publish the 16b payload as a release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/pub16b.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: download the artifact of run 46716791057
+        run: |
+          set -euo pipefail
+          mkdir -p art
+          gh run download 46716791057 --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D art \
+            || gh run download 46716791057 --repo "$GITHUB_REPOSITORY" -D art
+          find art -type f -printf '%s %p\n' | sort -k1 -n -r > art-list.txt
+          head -40 art-list.txt
+          find art -name '*.img' -type f | head -1 > imgpath.txt
+          cat imgpath.txt
+
+      - name: publish the release
+        run: |
+          set -euo pipefail
+          IMG=$(cat imgpath.txt)
+          test -n "$IMG" || { echo "no .img in the artifact"; exit 1; }
+          ls -l "$IMG"
+          xz -6 -T0 -k -f "$IMG"
+          sha256sum "$IMG" "$IMG.xz" > 16b-sha.txt
+          cat 16b-sha.txt
+          gh release create payload-46716791057 "$IMG.xz" "$IMG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "16b payload: pid-1 exit trace" \
+            --notes "kernel+payload run 46716791057. p1_exit_trace prints the user pc/lr/sp of pid 1 and walks 12 frames of the fp chain on the boot_progress_exit path."
+
+      - name: commit the facts
+        if: always()
+        run: |
+          set +e
+          {
+            echo "pub16b"
+            echo "--- artifact contents ---"
+            cat art-list.txt 2>/dev/null | head -40
+            echo "--- sha256 ---"
+            cat 16b-sha.txt 2>/dev/null
+          } > 16b-pub.txt
+          cat 16b-pub.txt
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 16b-pub.txt 2>/dev/null || true
+          git commit -m "pub16b: payload release facts" || true
+          git push || true

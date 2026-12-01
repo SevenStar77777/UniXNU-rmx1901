@@ -1,6 +1,6 @@
 import json
 
-pb = "bash tools/pre19.sh\n"
+pb = 'bash "$DEVICE_DIR/tools/pre19.sh"\n'
 print(json.dumps({"ref": "main", "inputs": {
     "device_repository": "SevenStar77777/UniXNU-rmx1901",
     "device_ref": "main",

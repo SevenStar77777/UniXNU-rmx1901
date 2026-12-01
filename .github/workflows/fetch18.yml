@@ -1,0 +1,41 @@
+name: fetch18 - publish the chain18 kernel as a release asset
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/fetch18.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: "46736659110"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: download the build artifact and publish the kernel
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out
+          ls -l out
+          K=$(find out -name '*.macho' | head -1)
+          echo "kernel=$K"
+          sha256sum "$K" | tee kern.sha
+          gh release view "kernel-$RUN_ID" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "kernel-$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --title "18 kernel: msgbuf reader" \
+              --notes "Kernel from run $RUN_ID (chain18). Panel reads struct msgbuf via msgbufp every 3s, 240-line ring, alternating full-screen page." \
+              "$K" kern.sha
+          echo done

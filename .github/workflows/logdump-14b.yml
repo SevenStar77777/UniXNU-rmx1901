@@ -1,0 +1,28 @@
+name: dump14
+on:
+  push:
+    paths:
+      - ".github/workflows/logdump-14b.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          : > log-14an.txt
+          gh run view 46679527537 -R "$GITHUB_REPOSITORY" --log-failed >> log-14an.txt 2>&1 || true
+          gh run view 46679477222 -R "$GITHUB_REPOSITORY" --log-failed >> log-14an.txt 2>&1 || true
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/46679527537/jobs" >> log-14an.txt 2>&1 || true
+          wc -c log-14an.txt
+      - run: |
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add log-14an.txt
+          git commit -m "log: 14an failures" || true
+          git push || true

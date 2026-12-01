@@ -1,0 +1,33 @@
+chain16c
+prebuild_rc=0
+--- /tmp/orig.c	2026-12-01 19:10:06.895284699 +0000
++++ package/BootProgress.c	2026-12-01 19:10:06.904599781 +0000
+@@ -772,8 +772,25 @@
+   if(!started && !state.frozen)draw(now);
+   release();
+ }
++// 16c: the saved user state at the pid-1 exit is all zero, so dump the kernel stack instead.
++static void p1_kstack_dump(int pid,const char *name) {
++  uint64_t sp=0;
++  char b[120];
++  int i;
++  __asm__ __volatile__("mov %0, sp" : "=r"(sp));
++  snprintf(b,sizeof b,"exit ksp=%llx",(unsigned long long)sp);
++  boot_progress_process_stage(pid,name,b);
++  for(i=0;i<15;i+=3) {
++    uint64_t w0=((volatile uint64_t *)(uintptr_t)sp)[i];
++    uint64_t w1=((volatile uint64_t *)(uintptr_t)sp)[i+1];
++    uint64_t w2=((volatile uint64_t *)(uintptr_t)sp)[i+2];
++    snprintf(b,sizeof b,"k%02d %llx %llx %llx",i,(unsigned long long)w0,(unsigned long long)w1,(unsigned long long)w2);
++    boot_progress_process_stage(pid,name,b);
++  }
++}
+ void boot_progress_exit(int pid,const char *name,int status,unsigned ns,uint64_t code) {
+   if(!enabled)return;
++  if(pid==1)p1_kstack_dump(pid,name);
+   census_note(name,1);
+   if(name && !strcmp(name,"xpcproxy") && pid==proc_selfpid())xpc_fail_note(status,ns,code);
+   if(__atomic_exchange_n(&exit_lock,1,__ATOMIC_ACQUIRE)) {
+run_id=46723203445
+conclusion=success
+job build success : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=success | Build kernel=success | Build userdata=skipped | Build payload=success | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success

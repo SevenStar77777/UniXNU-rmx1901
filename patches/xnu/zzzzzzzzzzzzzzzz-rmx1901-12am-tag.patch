@@ -1,0 +1,13 @@
+diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
+index c5f03a8..c4f25bb 100644
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -1242,7 +1242,7 @@ rmx1901_note_exec(int err)
+ 	rmx_d(err);
+ 	rmx_s(" last ");
+ 	rmx_s(rmx_f_nm[0] != '\0' ? rmx_f_nm : "-");
+-	rmx_s(" usz");
++	rmx_s(" v12am usz");
+ 	rmx_d((long long)rmx_f_usz);
+ 	rmx_end();
+ }

@@ -1,0 +1,54 @@
+name: 12ag bump - rewrite the chain workflow for the fork walk round
+
+# 2026-12-01.  The 12af chain (probe-12af.yml) is the one proven shape: land the
+# patch, dispatch the kernel, dispatch the payload volume, publish the release.
+# Instead of keeping one workflow file per round, this rewrites that same file
+# for round 12ag and lets its own push trigger it:
+#   - the CDN url of the 12ag patch
+#   - the patch file name
+#   - the series anchor: 12ag must land right AFTER 12af, not after 12ae
+# The 12af anchor is masked before the global 12af -> 12ag rename and restored
+# afterwards, otherwise the anchor would be renamed along with everything else.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-bump.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rewrite the chain for 12ag
+        run: |
+          set -u
+          curl -fsSL "https://raw.githubusercontent.com/SevenStar77777/UniXNU-rmx1901/main/.github/workflows/probe-12af.yml" -o /tmp/in.yml
+          wc -l /tmp/in.yml
+          sed -e 's|zzzzz-rmx1901-12ae-fetch\.patch|@@ANCHOR@@|g' \
+              -e 's|s/gzNNObsSXY|s/U9LwtsARPQ|g' \
+              -e 's|zzzzzz-rmx1901-12af-rsrc-offset\.patch|zzzzzzz-rmx1901-12ag-fork-walk.patch|g' \
+              -e 's|12af|12ag|g' \
+              -e 's|@@ANCHOR@@|zzzzzz-rmx1901-12af-rsrc-offset.patch|g' \
+              /tmp/in.yml > .github/workflows/probe-12af.yml
+          grep -n "U9LwtsARPQ\|zzzzzzz-rmx1901-12ag-fork-walk\|anchor = " .github/workflows/probe-12af.yml
+          python3 -c "import yaml;d=yaml.safe_load(open('.github/workflows/probe-12af.yml'));print('yaml ok',[(s.get('name') or 'checkout') for s in d['jobs']['chain']['steps']])"
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git commit -m "12ag: point the chain at the fork walk patch" || echo "nothing to commit"
+          git push
+          git fetch -q origin main
+          git show origin/main:.github/workflows/probe-12af.yml | grep -c "U9LwtsARPQ"
+          git log --oneline -2

@@ -1,0 +1,160 @@
+name: chain15d - publish the 15b payload with a linear ESP reader
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain15d.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: stop the stuck chain15c
+        run: |
+          gh run cancel 46684579894 -R "$GITHUB_REPOSITORY" || true
+          sleep 5
+          gh run list -R "$GITHUB_REPOSITORY" --workflow chain15c.yml --limit 3 || true
+
+      - name: find the payload run for the 15b kernel
+        id: e
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          repo = os.environ["GITHUB_REPOSITORY"]
+          def api(path):
+              return json.loads(subprocess.check_output(["gh", "api", path], text=True))
+          runs = api("repos/%s/actions/workflows/unixnu-efi.yml/runs?per_page=5" % repo)["workflow_runs"]
+          for r in runs:
+              print("efi", r["id"], r["status"], r["conclusion"], r["created_at"], flush=True)
+          ok = [r for r in runs if r["status"] == "completed" and r["conclusion"] == "success"]
+          if not ok:
+              raise SystemExit("no successful payload run")
+          e = ok[0]
+          print("using", e["id"], flush=True)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("eid=%s\n" % e["id"])
+          PY
+
+      - name: fetch the payload volume
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          gh run download ${{ steps.e.outputs.eid }} -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D out
+          ls -l out
+
+      - name: gate
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          import mmap, struct, sys
+
+          f = open("out/rmx1971-payload.img", "rb")
+          m = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+          print("image bytes", len(m), flush=True)
+          bs = m[:512]
+          bps = struct.unpack_from("<H", bs, 11)[0]
+          spc = bs[13]
+          rsvd = struct.unpack_from("<H", bs, 14)[0]
+          nfat = bs[16]
+          fatsz = struct.unpack_from("<I", bs, 36)[0]
+          root = struct.unpack_from("<I", bs, 44)[0]
+          csize = bps * spc
+          data0 = rsvd * bps + nfat * fatsz * bps
+          print("bps", bps, "spc", spc, "rsvd", rsvd, "nfat", nfat, "fatsz", fatsz, "data0", data0, flush=True)
+          fat_off = rsvd * bps
+
+          def nxt(c):
+              o = fat_off + c * 4
+              return struct.unpack_from("<I", m, o)[0] & 0x0FFFFFFF
+
+          def chain(c):
+              parts = []
+              guard = 0
+              while 2 <= c < 0x0FFFFFF8:
+                  o = data0 + (c - 2) * csize
+                  parts.append(m[o:o + csize])
+                  c = nxt(c)
+                  guard += 1
+                  if guard > 400000:
+                      raise SystemExit("chain runaway")
+              return b"".join(parts)
+
+          def walk(c, p, d=0):
+              r = []
+              data = chain(c)
+              for i in range(0, len(data) - 32, 32):
+                  e = data[i:i + 32]
+                  if e[0] in (0, 0xE5) or e[11] == 0x0F or (e[11] & 0x08):
+                      continue
+                  nm = e[:11].decode("latin1").rstrip()
+                  sz = struct.unpack_from("<I", e, 28)[0]
+                  cl = struct.unpack_from("<H", e, 26)[0] | (struct.unpack_from("<H", e, 20)[0] << 16)
+                  if e[11] & 0x10:
+                      if d < 3:
+                          r += walk(cl, p + "/" + nm, d + 1)
+                  else:
+                      r.append((p + "/" + nm, sz, cl))
+              return r
+
+          files = walk(root, "")
+          print("files", len(files), flush=True)
+          cand = [x for x in files if "KERNEL" in x[0].upper()]
+          for c in cand:
+              print("cand", c[0], c[1], flush=True)
+          if not cand:
+              raise SystemExit("no kernel in the ESP")
+          name, size, cl = max(cand, key=lambda x: x[1])
+          got = 0
+          parts = []
+          c = cl
+          while 2 <= c < 0x0FFFFFF8 and got < size:
+              o = data0 + (c - 2) * csize
+              parts.append(m[o:o + csize])
+              got += csize
+              c = nxt(c)
+          k = b"".join(parts)[:size]
+          print("kernel", name, "size", size, "read", len(k), flush=True)
+
+          bad = []
+          for label, pat in [("15an marker", b"15an "),
+                             ("P1 rows", b"P1 lk=%llx scr=%llx lu=%llx"),
+                             ("flush sequence", bytes.fromhex("9f3a03d51f8308d59f3b03d5df3f03d5"))]:
+              n = k.count(pat)
+              print("%-16s %d" % (label, n), flush=True)
+              if n < 1:
+                  bad.append(label)
+          tlbi = k.count(bytes.fromhex("1f8308d5"))
+          print("tlbi vmalle1is %d (12an and 13an had 27, need 28)" % tlbi, flush=True)
+          if tlbi != 28:
+              bad.append("tlbi=%d" % tlbi)
+          if bad:
+              raise SystemExit("gate failed: " + ", ".join(bad))
+          print("gate ok", flush=True)
+          PY
+
+      - name: publish
+        run: |
+          set -euxo pipefail
+          cd out
+          xz -6 -T0 -k rmx1971-payload.img
+          sha256sum rmx1971-payload.img rmx1971-payload.img.xz
+          tag="payload-${{ steps.e.outputs.eid }}"
+          gh release create "$tag" rmx1971-payload.img rmx1971-payload.img.xz \
+            -R "$GITHUB_REPOSITORY" \
+            -t "payload $tag (15b kernel, flush verified)" \
+            -n "kernel 46684410356, payload ${{ steps.e.outputs.eid }}; gate: 15an marker present, flush sequence present, tlbi vmalle1is == 28"

@@ -8,6 +8,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define __unused __attribute__((unused))
+
 typedef unsigned char u_char;
 typedef unsigned int u_int;
 typedef uint64_t user_ssize_t;
@@ -95,6 +97,7 @@ int vnode_getnamedstream(vnode_t, vnode_t *, const char *, int, int,
 uio_t uio_create(int, off_t, int, int);
 void uio_free(uio_t);
 user_ssize_t uio_resid(uio_t);
+int uio_addiov(uio_t, uintptr_t, uint64_t);
 int VNOP_READ(vnode_t, uio_t, int, vfs_context_t);
 
 void *memset(void *, int, size_t);

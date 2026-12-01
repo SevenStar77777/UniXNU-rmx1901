@@ -1,0 +1,42 @@
+name: fetch17 - publish the chain17 kernel as a release asset
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/fetch17.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: "46731668006"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: download the build artifact and publish the kernel
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out
+          ls -l out
+          find out -maxdepth 3 -type f | head -20
+          K=$(find out -name '*.macho' | head -1)
+          echo "kernel=$K"
+          sha256sum "$K" | tee kern.sha
+          gh release view "kernel-$RUN_ID" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "kernel-$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --title "17 kernel: full screen console pager" \
+              --notes "Kernel from run $RUN_ID (chain17). Pager: BP_LOGS 184, alternating full-screen console page over rows 1..46." \
+              "$K" kern.sha
+          echo done

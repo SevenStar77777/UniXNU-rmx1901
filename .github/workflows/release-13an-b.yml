@@ -1,0 +1,48 @@
+name: release 13an payload, keeping the uncompressed image
+
+# The previous attempt downloaded and compressed fine (img sha cfa93583..., xz sha 726ceb9f...) and
+# then failed with "no matches found for rmx1971-payload.img": xz removes its input by default, so
+# by the time gh release create ran there was only the .xz. -k keeps both.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/release-13an-b.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EID: "46673291948"
+    steps:
+      - name: download, compress keeping the source, checksum, publish
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh run download "$EID" -R "$GITHUB_REPOSITORY" -n rmx1971-payload -n rmx1971-payload -D vol || true
+          mkdir -p vol
+          if [ ! -f vol/rmx1971-payload.img ]; then gh run download "$EID" -R "$GITHUB_REPOSITORY" -D vol; fi
+          cd vol
+          ls -l
+          sha256sum rmx1971-payload.img
+          xz -9 -T0 -k rmx1971-payload.img
+          sha256sum rmx1971-payload.img rmx1971-payload.img.xz
+          ls -l rmx1971-payload.img rmx1971-payload.img.xz
+          gh release create "payload-$EID" rmx1971-payload.img rmx1971-payload.img.xz \
+            -R "$GITHUB_REPOSITORY" \
+            --target main \
+            -t "payload $EID (13an)" \
+            -n "kernel run 46669904004, payload run $EID. 13an drops every EL1 and 0 TLB entry before pid 1 returns to EL0, prints sp_el0 as s= and the argv scratch address as scr= on rows 25/26, and tags the rmxZ row v13an."
+          gh release view "payload-$EID" -R "$GITHUB_REPOSITORY" --json tagName,assets --jq '.tagName, (.assets[] | "\(.name) \(.size)")'

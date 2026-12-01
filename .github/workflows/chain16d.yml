@@ -1,0 +1,105 @@
+name: chain16d - show the UFS numbers we already collect
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain16d.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: write the pre-build patch
+        run: |
+          set -euo pipefail
+          cat > prebuild.sh <<'SH'
+          python3 - <<'PY'
+          import os
+          p = os.path.join(os.environ.get('DEVICE_DIR','.'), 'package', 'BootProgress.c')
+          s = open(p).read()
+          old = '''    snprintf(b,sizeof(b),"UFS step=%u apfs=%d/%u vfs=%.44s",
+              native_ufs_root_step,native_apfs_load_status,native_apfs_registered,'''
+          new = '''    snprintf(b,sizeof(b),"UFS step=%u p=%u m=%u r=%u hce=%x hcs=%x apfs=%d/%u vfs=%.20s",
+              native_ufs_root_step,native_ufs_probe_calls,native_ufs_matched,native_ufs_rootdev_value,
+              (unsigned)native_ufs_host_hce,(unsigned)native_ufs_host_hcs,native_apfs_load_status,native_apfs_registered,'''
+          assert s.count(old) == 1, ('anchor count %d' % s.count(old))
+          s = s.replace(old, new)
+          open(p,'w').write(s)
+          print('16d patched', len(s))
+          PY
+          SH
+          wc -l prebuild.sh
+
+      - name: dry-run then dispatch and watch
+        run: |
+          set +e
+          cp package/BootProgress.c /tmp/orig.c
+          DEVICE_DIR="$PWD" bash prebuild.sh > prebuild.log 2>&1
+          RC=$?
+          cat prebuild.log
+          diff -u /tmp/orig.c package/BootProgress.c > dryrun.raw 2>&1
+          git checkout -- package/BootProgress.c
+          printf 'chain16d\nprebuild_rc=%s\n' "$RC" > 16d-report.txt
+          head -40 dryrun.raw >> 16d-report.txt
+          if [ "$RC" != "0" ]; then
+            echo "anchor failed, nothing dispatched" >> 16d-report.txt
+            cat 16d-report.txt
+            exit 0
+          fi
+          python3 - <<'PY' > body.json
+          import json
+          pb = open('prebuild.sh').read()
+          print(json.dumps({"ref": "main", "inputs": {
+              "device_repository": "SevenStar77777/UniXNU-rmx1901",
+              "device_ref": "main",
+              "unixnu_ref": "main",
+              "defconfig": "rmx1901_defconfig",
+              "steps": "kernel payload",
+              "xcode": "26.6",
+              "pre_build": pb}}))
+          PY
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json
+          echo "dispatched"
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=5" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 16d-report.txt
+          CONC=""
+          for i in $(seq 1 100); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 30
+          done
+          echo "conclusion=$CONC" >> 16d-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | "job " + .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 16d-report.txt 2>&1
+          if [ "$CONC" != "success" ]; then
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw.log 2>&1
+            echo "--- diagnostics ---" >> 16d-report.txt
+            grep -n -i "error" raw.log | head -50 >> 16d-report.txt
+            grep -n "BootProgress.c:" raw.log | head -40 >> 16d-report.txt
+          fi
+          cat 16d-report.txt
+
+      - name: commit the report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 16d-report.txt 2>/dev/null || true
+          git commit -m "chain16d report" || true
+          git push || true

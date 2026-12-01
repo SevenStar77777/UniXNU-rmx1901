@@ -11,7 +11,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
 +	}
  	error = copyout(path, argv0, path_length);
  	boot_progress_stage("rmxE: copyout done");
-@@ -7138,6 +7143,10 @@ load_init_program_at_path(proc_t p, user_addr_t scratch_addr, const char* path)
+@@ -7138,6 +7143,12 @@ load_init_program_at_path(proc_t p, user_addr_t scratch_addr, const char* path)
  		extern void rmx1901_note_exec(int);
  
  		rmx1901_note_exec(error);

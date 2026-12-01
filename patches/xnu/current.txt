@@ -1,5 +1,5 @@
-round=14an
+round=15an
 name=zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
 after=zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
 url=https://raw.githubusercontent.com/SevenStar77777/UniXNU-rmx1901/main/patches/xnu/zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
-note=14an: 13an 的 TLB flush 被汇编器在第一个分号处截断，实际只编进了一条 dsb ishst（内核里 tlbi vmalle1is 仍是 27 条，与 12an 相同）；本轮改成换行分隔，并把 XNU panic 行里被面板裁掉的 instr= 与 @file:line 重新渲染到第 23 行。
+note=15an: 14an 的补丁 hunk 头写成 +7143,10 而实际加了 12 行，git apply 直接 corrupt patch，等于没编译；本轮用程序重算 hunk 行数并断言，另把 panic 行渲染块用 gcc 预编译，kernel 里 tlbi vmalle1is 必须从 27 变成 28 才发 release。

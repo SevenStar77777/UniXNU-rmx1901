@@ -618,6 +618,7 @@ static void draw(unsigned now) {
     }
     if(src){
       const char *q,*at=0;unsigned k=0;
+      { static const char t15[]="15an "; for(unsigned t=0;t15[t]&&k<BP_COLS-1;++t)b[k++]=t15[t]; }
       for(q=src;*q;++q)if(*q=='@')at=q;
       for(q=src;*q && !(q[0]=='i'&&q[1]=='n'&&q[2]=='s'&&q[3]=='t'&&q[4]=='r'&&q[5]=='=');++q){}
       for(unsigned n=0;n<15&&q[n]&&q[n]!=' '&&k<BP_COLS-1;++n)b[k++]=q[n];

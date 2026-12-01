@@ -1,0 +1,61 @@
+name: dump the failed 14an logs into the repository
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/logdump-14an.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: collect
+        run: |
+          set -uo pipefail
+          L=log-14an.txt
+          : > "$L"
+          for R in 46679477222 46679527537; do
+            {
+              echo "================ run $R ==================="
+              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$R" \
+                --jq '"name=\(.name) status=\(.status) concl=\(.conclusion) head=\(.head_sha)"' 2>&1
+              echo "-- jobs / steps --"
+              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$R/jobs?per_page=100" 2>&1 \
+                | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+for j in d.get("jobs",[]):
+    print("JOB", j["name"], j["status"], j["conclusion"])
+    for s in j.get("steps",[]):
+        print("   ", s["number"], s["name"], "->", s["conclusion"])
+' 2>&1
+              echo "-- failed log --"
+              gh run view "$R" -R "$GITHUB_REPOSITORY" --log-failed 2>&1 | tail -200
+              echo
+            } >> "$L"
+          done
+          tail -80 "$L"
+
+      - name: commit the log
+        if: always()
+        run: |
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add log-14an.txt
+          git commit -m 'log: 14an panel run and kernel run failures' || echo 'nothing to commit'
+          git push || echo 'push failed'

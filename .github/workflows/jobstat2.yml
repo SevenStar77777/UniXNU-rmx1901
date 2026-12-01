@@ -1,0 +1,38 @@
+name: jobstat2
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/jobstat2.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: dump the step table and the failed log tail
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RID: "46697752149"
+        run: |
+          set -euxo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID" > run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs?per_page=100" > jobs.json
+          {
+            echo "run $RID"
+            date -u
+            jq -r '"run " + .status + " " + (.conclusion // "-") + " updated " + .updated_at' run.json
+            jq -r '.jobs[] | "job " + .name + " | " + .status + " | " + (.conclusion // "-") + " | " + (.started_at // "-") + " -> " + (.completed_at // "-"), (.steps[] | "  " + (.number|tostring) + " " + .name + " | " + .status + " | " + (.conclusion // "-") + " | " + (.started_at // "-") + " -> " + (.completed_at // "-"))' jobs.json
+          } > "jobstat2-$RID.txt"
+          gh run view "$RID" --log-failed > failed.log || true
+          wc -l failed.log || true
+          tail -n 260 failed.log >> "jobstat2-$RID.txt" || true
+          cat "jobstat2-$RID.txt"
+          git config user.name ci
+          git config user.email ci@local
+          git add "jobstat2-$RID.txt"
+          git commit -m "jobstat2 for run $RID: step table plus the failed log tail"
+          git push

@@ -1,0 +1,333 @@
+name: 14an - really drop every EL1 and 0 TLB entry, and print the panic fields the panel clips
+
+# 13an's flush never reached the kernel. Inside an __asm__ string this assembler run treats ';'
+# as end of input, so "dsb ishst; tlbi vmalle1is; dsb ish; isb" compiled to a single dsb ishst.
+# Counted in the shipped 13an kernel: tlbi vmalle1is = 27, exactly as in 12an; dsb ishst = 27,
+# one more than 12an. So 13an re-ran 12an's behaviour and the pid 1 permission fault was never
+# tested against a real flush. The string now uses "\n\t" separators and the edit job refuses to
+# continue unless the patch produces four separate instructions.
+#
+# 13an also panicked before anything else could be read:
+#   panic(cpu 4 caller 0x...79c73dc): Undefined kernel instruction: pc=0x...797dad0
+# The caller is _handle_uncategorized.cold.2 and the pc resolves to _boot_progress_irq+0x2d0,
+# which is a plain "str x8,[x10,#0x400]" - an instruction that cannot be undefined. So the
+# reported pc and the real trap disagree, and only XNU's own instr=%x and @file:line can decide.
+# Both sit past the panel's clip. Row 23 now re-prints exactly those two fields of the newest
+# line that contains "instr=", drawn last so the exit block cannot paint over it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/panel-14an.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: rewrite the flush patch with real instruction separators
+        run: |
+          set -eu
+          python3 - <<'PY'
+          T = '\t'
+          Q = '"'
+          flush = [
+           'diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c',
+           '--- a/bsd/kern/kern_exec.c',
+           '+++ b/bsd/kern/kern_exec.c',
+           '@@ -7070,4 +7070,9 @@ load_init_program_at_path(proc_t p, user_addr_t scratch_addr, const char* path)',
+           ' ' + T + 'argv0 = scratch_addr;',
+           ' ' + T + 'boot_progress_stage("rmxE: copyout enter");',
+           '+' + T + '{',
+           '+' + T + T + 'extern void rmx1901_note_scratch(unsigned long long);',
+           '+',
+           '+' + T + T + 'rmx1901_note_scratch((unsigned long long)scratch_addr);',
+           '+' + T + '}',
+           ' ' + T + 'error = copyout(path, argv0, path_length);',
+           ' ' + T + 'boot_progress_stage("rmxE: copyout done");',
+           '@@ -7138,6 +7143,10 @@ load_init_program_at_path(proc_t p, user_addr_t scratch_addr, const char* path)',
+           ' ' + T + T + 'extern void rmx1901_note_exec(int);',
+           ' ',
+           ' ' + T + T + 'rmx1901_note_exec(error);',
+           '+' + T + T + '/* 14an: the argv and stack pages the kernel just built through the nested pmap keep',
+           '+' + T + T + ' * an EL1 side TLB entry on this board, so the first EL0 read of argv aborts with a',
+           '+' + T + T + ' * permission fault (far=16ec08b10, esr=9600000f: EC 0x25, DFSC 0x0f). Drop them all.',
+           '+' + T + T + ' * One statement per line: this assembler stops reading the string at the first semicolon,',
+           '+' + T + T + ' * which is why the 13an build shipped a lone dsb ishst. */',
+           '+' + T + T + '__asm__ __volatile__("dsb ishst\\n\\t" "tlbi vmalle1is\\n\\t" "dsb ish\\n\\t" "isb" ::: "memory");',
+           ' ' + T + '}',
+           ' ' + T + 'return error;',
+           ' }',
+          ]
+          tag = [
+           'diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c',
+           '--- a/bsd/kern/rmx1901_decmpfs_zlib.c',
+           '+++ b/bsd/kern/rmx1901_decmpfs_zlib.c',
+           '@@ -1243,6 +1243,6 @@ rmx1901_note_exec(int err)',
+           ' ' + T + 'rmx_s(" last ");',
+           " " + T + 'rmx_s(rmx_f_nm[0] != \'\\0\' ? rmx_f_nm : \"-\");',
+           '-' + T + 'rmx_s(" v13an usz");',
+           '+' + T + 'rmx_s(" v14an usz");',
+           ' ' + T + 'rmx_d((long long)rmx_f_usz);',
+           ' ' + T + 'rmx_end();',
+           ' }',
+          ]
+          for name, lines in (('zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch', flush),
+                              ('zzzzzzzzzzzzzzzzzz-rmx1901-13an-tag.patch', tag)):
+              open('patches/xnu/' + name, 'w').write('\n'.join(lines) + '\n')
+              print('wrote', name, len(lines), 'lines')
+
+          s = open('patches/xnu/series').read()
+          for p in ('zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch',
+                    'zzzzzzzzzzzzzzzzzz-rmx1901-13an-tag.patch'):
+              if p in s:
+                  print('already in series:', p)
+              else:
+                  s = s.rstrip('\n') + '\n' + p + '\n'
+                  print('appended:', p)
+          open('patches/xnu/series', 'w').write(s)
+
+          body = open('patches/xnu/zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch').read()
+          assert body.count('tlbi vmalle1is') == 1, 'flush patch does not carry tlbi'
+          assert body.count('\\n\\t') >= 3, 'separators are missing from the patch text'
+          assert '; tlbi' not in body, 'a semicolon separator survived'
+          print('flush patch text OK')
+          PY
+          sed -n '20,26p' patches/xnu/zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+
+      - name: add the panic tail row to BootProgress.c
+        run: |
+          set -eu
+          python3 - <<'PY'
+          p = 'package/BootProgress.c'
+          s = open(p).read()
+
+          anchor = '  __asm__ volatile("dsb sy" ::: "memory");\n  last_draw=now;\n}'
+          assert s.count(anchor) == 1, 'draw tail not unique'
+
+          block = (
+            '  // 14an: XNU formats this as "Undefined kernel instruction: pc=%p instr=%x @%s:%d",\n'
+            '  // and the panel clips a console row right after pc, so the two fields that identify the\n'
+            '  // trap are exactly the two that never get photographed. Re-print them on row 23, drawn\n'
+            '  // last so the exit block below cannot paint over them.\n'
+            '  {\n'
+            '    const char *src=0;\n'
+            '    unsigned start=(visible->log_row+1)%BP_LOGS,i;\n'
+            '    for(i=0;i<BP_LOGS;++i){\n'
+            '      const char *l=visible->logs[(start+i)%BP_LOGS],*q;\n'
+            '      for(q=l;*q;++q){if(q[0]==\'i\'&&q[1]==\'n\'&&q[2]==\'s\'&&q[3]==\'t\'&&q[4]==\'r\'&&q[5]==\'=\'){src=l;break;}}\n'
+            '    }\n'
+            '    if(src){\n'
+            '      const char *q,*at=0;unsigned k=0;\n'
+            '      for(q=src;*q;++q)if(*q==\'@\')at=q;\n'
+            '      for(q=src;*q && !(q[0]==\'i\'&&q[1]==\'n\'&&q[2]==\'s\'&&q[3]==\'t\'&&q[4]==\'r\'&&q[5]==\'=\');++q){}\n'
+            '      for(unsigned n=0;n<15&&q[n]&&q[n]!=\' \'&&k<BP_COLS-1;++n)b[k++]=q[n];\n'
+            '      if(at&&k<BP_COLS-2){b[k++]=\' \';for(q=at;*q&&k<BP_COLS-1;++q)b[k++]=*q;}\n'
+            '      b[k]=0;line(23,b,0xffff8080);\n'
+            '    }\n'
+            '  }\n'
+          )
+          if '14an: XNU formats this as' not in s:
+              s = s.replace(anchor, block + anchor, 1)
+              print('panic row added')
+          else:
+              print('panic row already present')
+          open(p, 'w').write(s)
+          PY
+          grep -n "14an:" package/BootProgress.c
+
+      - name: record the round
+        run: |
+          set -eu
+          python3 - <<'PY'
+          p = 'patches/xnu/current.txt'
+          s = open(p).read()
+          s = s.replace('round=13an', 'round=14an')
+          s = s.replace('round=12am', 'round=14an')
+          import re
+          s = re.sub(r'url=.*', 'url=https://raw.githubusercontent.com/SevenStar77777/UniXNU-rmx1901/main/patches/xnu/zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch', s)
+          s = re.sub(r'note=.*', 'note=14an: 13an 的 TLB flush 被汇编器在第一个分号处截断，实际只编进了一条 dsb ishst（内核里 tlbi vmalle1is 仍是 27 条，与 12an 相同）；本轮改成换行分隔，并把 XNU panic 行里被面板裁掉的 instr= 与 @file:line 重新渲染到第 23 行。', s)
+          open(p, 'w').write(s)
+          print(s)
+          PY
+
+      - name: commit and push
+        run: |
+          set -eu
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo 'nothing to commit'; exit 0; fi
+          git commit -m '14an: really emit the EL1+0 TLB flush (semicolons truncated the asm), print the panic instr= and @site fields'
+          git push
+          git show --stat --oneline HEAD -1
+
+  chain:
+    needs: edit
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: note the newest existing runs
+        id: prev
+        run: |
+          set -u
+          k=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0' || echo 0)
+          e=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0' || echo 0)
+          echo "prev kernel=$k efi=$e"
+          echo "k=$k" >> "$GITHUB_OUTPUT"
+          echo "e=$e" >> "$GITHUB_OUTPUT"
+
+      - name: dispatch the kernel build
+        run: gh workflow run unixnu-kernel.yml -R "$GITHUB_REPOSITORY" --ref main -f steps=kernel
+
+      - name: wait for the kernel run
+        id: k
+        run: |
+          set -u
+          prev='${{ steps.prev.outputs.k }}'
+          ok=0
+          for i in $(seq 1 300); do
+            sleep 20
+            row=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-kernel.yml --limit 1 \
+                    --json databaseId,status,conclusion --jq '.[0]|"\(.databaseId) \(.status) \(.conclusion // "-")"' 2>/dev/null) || { echo "poll jitter, retry"; continue; }
+            [ -z "$row" ] && continue
+            set -- $row
+            echo "kernel: id=$1 status=$2 conclusion=$3"
+            if [ "$1" != "$prev" ] && [ "$2" = completed ]; then
+              echo "kid=$1" >> "$GITHUB_OUTPUT"
+              echo "concl=$3" >> "$GITHUB_OUTPUT"
+              ok=1; break
+            fi
+          done
+          [ "$ok" = 1 ] || { echo 'kernel run never completed' >&2; exit 1; }
+
+      - name: stop when the kernel did not build
+        if: steps.k.outputs.concl != 'success'
+        run: |
+          echo 'kernel run did not succeed: ${{ steps.k.outputs.concl }} (id ${{ steps.k.outputs.kid }})' >&2
+          exit 1
+
+      - name: dispatch the payload volume
+        run: gh workflow run unixnu-efi.yml -R "$GITHUB_REPOSITORY" --ref main -f kernel_run_id=${{ steps.k.outputs.kid }}
+
+      - name: wait for the payload run
+        id: e
+        run: |
+          set -u
+          prev='${{ steps.prev.outputs.e }}'
+          ok=0
+          for i in $(seq 1 300); do
+            sleep 20
+            row=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-efi.yml --limit 1 \
+                    --json databaseId,status,conclusion --jq '.[0]|"\(.databaseId) \(.status) \(.conclusion // "-")"' 2>/dev/null) || { echo "poll jitter, retry"; continue; }
+            [ -z "$row" ] && continue
+            set -- $row
+            echo "efi: id=$1 status=$2 conclusion=$3"
+            if [ "$1" != "$prev" ] && [ "$2" = completed ]; then
+              echo "eid=$1" >> "$GITHUB_OUTPUT"
+              echo "concl=$3" >> "$GITHUB_OUTPUT"
+              ok=1; break
+            fi
+          done
+          [ "$ok" = 1 ] || { echo 'payload run never completed' >&2; exit 1; }
+
+      - name: stop when the payload did not build
+        if: steps.e.outputs.concl != 'success'
+        run: |
+          echo 'payload run did not succeed: ${{ steps.e.outputs.concl }} (id ${{ steps.e.outputs.eid }})' >&2
+          exit 1
+
+      - name: fetch the payload volume
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          gh run download ${{ steps.e.outputs.eid }} -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D out
+          ls -l out
+
+      - name: gate - the payload must really carry the 14an kernel
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          import struct, sys
+          path = 'out/rmx1971-payload.img'
+          m = open(path, 'rb').read()
+          bs = m[:512]
+          bps = struct.unpack_from('<H', bs, 11)[0]; spc = bs[13]
+          rsvd = struct.unpack_from('<H', bs, 14)[0]; nfat = bs[16]
+          fatsz = struct.unpack_from('<I', bs, 36)[0]
+          root = struct.unpack_from('<I', bs, 44)[0]
+          csize = bps * spc
+          fat = m[rsvd*bps: rsvd*bps + fatsz*bps]
+          def nxt(c):
+              o = c*4
+              return struct.unpack_from('<I', fat, o)[0] & 0x0FFFFFFF
+          def chain(c, limit=None):
+              out = bytearray()
+              while 2 <= c < 0x0FFFFFF8:
+                  out += m[rsvd*bps + nfat*fatsz*bps + (c-2)*csize:][:csize]
+                  c = nxt(c)
+                  if limit and len(out) >= limit: break
+              return bytes(out)
+          def walk(c, p, d=0):
+              r = []; data = chain(c)
+              for i in range(0, len(data)-32, 32):
+                  e = data[i:i+32]
+                  if e[0] in (0, 0xE5) or e[11] == 0x0F or (e[11] & 0x08): continue
+                  nm = e[:11].decode('latin1').rstrip()
+                  sz = struct.unpack_from('<I', e, 28)[0]
+                  cl = struct.unpack_from('<H', e, 26)[0] | (struct.unpack_from('<H', e, 20)[0] << 16)
+                  if e[11] & 0x10:
+                      if d < 3: r += walk(cl, p+'/'+nm, d+1)
+                  else:
+                      r.append((p+'/'+nm, sz, cl))
+              return r
+          files = walk(root, '')
+          cand = [f for f in files if 'KERNEL~' in f[0].upper() or 'KERNEL' in f[0].upper()]
+          assert cand, 'no kernel file in the ESP'
+          name, size, cl = max(cand, key=lambda x: x[1])
+          k = chain(cl, size + csize)[:size]
+          print('kernel', name, len(k))
+          checks = [
+              ('PANIC tail row', b'14an: XNU formats this as'),
+              ('new P1 rows', b'P1 lk=%llx scr=%llx lu=%llx'),
+              ('v14an tag', b'v14an usz'),
+              ('flush sequence', bytes.fromhex('9f3a03d51f8308d59f3b03d5df3f03d5')),
+          ]
+          bad = 0
+          for label, pat in checks:
+              n = k.count(pat)
+              print('%-16s %d' % (label, n))
+              if n < 1: bad = 1
+          tlbi = k.count(bytes.fromhex('1f8308d5'))
+          print('tlbi vmalle1is  %d (12an/13an had 27; 14an must be 28)' % tlbi)
+          if tlbi != 28: bad = 1
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: publish the payload as a release
+        run: |
+          set -euxo pipefail
+          cd out
+          xz -9 -T0 -k rmx1971-payload.img
+          sha256sum rmx1971-payload.img rmx1971-payload.img.xz
+          tag="payload-${{ steps.e.outputs.eid }}"
+          gh release create "$tag" rmx1971-payload.img rmx1971-payload.img.xz \
+            -R "$GITHUB_REPOSITORY" \
+            -t "payload $tag (14an)" \
+            -n "kernel run ${{ steps.k.outputs.kid }}, payload run ${{ steps.e.outputs.eid }}; 14an emits the real EL1+0 flush and prints the panic instr= and @site fields"
+          echo "flash: fastboot flash vm-system rmx1971-payload.img"

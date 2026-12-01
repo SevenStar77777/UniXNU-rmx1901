@@ -1,0 +1,38 @@
+== artifacts of payload run 46673291948
+rmx1971-payload 20065600 expired=false
+
+== failed log of release run 46674787313
+release	download, compress, checksum, publish	﻿2026-12-01T15:04:52.1763713Z ##[group]Run set -euo pipefail
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1764823Z ^[[36;1mset -euo pipefail^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1765784Z ^[[36;1mcd "$RUNNER_TEMP"^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1767132Z ^[[36;1mgh run download "$EID" -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D vol^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1768618Z ^[[36;1mls -l vol^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1769472Z ^[[36;1mcd vol^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1770391Z ^[[36;1mfile rmx1971-payload.img || true^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1771554Z ^[[36;1msha256sum rmx1971-payload.img^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1772730Z ^[[36;1mxz -9 -T0 rmx1971-payload.img^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1774010Z ^[[36;1msha256sum rmx1971-payload.img.xz^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1775071Z ^[[36;1mls -l^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1776391Z ^[[36;1mgh release create "payload-$EID" rmx1971-payload.img rmx1971-payload.img.xz \^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1778004Z ^[[36;1m  -R "$GITHUB_REPOSITORY" \^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1779023Z ^[[36;1m  --target main \^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1779952Z ^[[36;1m  -t "payload $EID (13an)" \^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1782795Z ^[[36;1m  -n "kernel run 46669904004, payload run $EID. 13an drops every EL1 and 0 TLB entry before pid 1 returns to EL0, prints sp_el0 as s= and the argv scratch address as scr= on rows 25/26, and tags the rmxZ row v13an."^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1786687Z ^[[36;1mgh release view "payload-$EID" -R "$GITHUB_REPOSITORY" --json tagName,assets --jq '.tagName, (.assets[] | "\(.name) \(.size)")'^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1788946Z ^[[36;1mecho "flash: fastboot flash vm-system rmx1971-payload.img"^[[0m
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1820642Z shell: /usr/bin/bash --noprofile --norc {0}
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1821663Z env:
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1830731Z   GH_TOKEN: ***
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1831483Z   EID: 46673291948
+release	download, compress, checksum, publish	2026-12-01T15:04:52.1832400Z ##[endgroup]
+release	download, compress, checksum, publish	2026-12-01T15:04:54.7647461Z total 131076
+release	download, compress, checksum, publish	2026-12-01T15:04:54.7648563Z -rw-r--r-- 1 runner runner 134217728 Dec  1 15:04 rmx1971-payload.img
+release	download, compress, checksum, publish	2026-12-01T15:04:54.7648998Z drwxr-xr-x 3 runner runner      4096 Dec  1 15:04 unixnu-src
+release	download, compress, checksum, publish	2026-12-01T15:04:54.8019128Z rmx1971-payload.img: DOS/MBR boot sector, code offset 0x58+2, OEM-ID "MTOO4043", sectors/cluster 2, Media descriptor 0xf8, sectors/track 63, heads 16, sectors 262144 (volumes > 32 MB), FAT (32 bit), sectors/FAT 1016, serial number 0x53484e47, label: "RMX1901ESP "
+release	download, compress, checksum, publish	2026-12-01T15:04:54.8902295Z cfa935830f9e5f6b26a7507407cb7e263628d8e15222cc98127f73550dcd755d  rmx1971-payload.img
+release	download, compress, checksum, publish	2026-12-01T15:05:12.0407259Z 726ceb9f57c6d4c1893e86115f241b67ce81ad1843a4bba74665d0bab620c213  rmx1971-payload.img.xz
+release	download, compress, checksum, publish	2026-12-01T15:05:12.0444058Z total 6508
+release	download, compress, checksum, publish	2026-12-01T15:05:12.0444660Z -rw-r--r-- 1 runner runner 6656124 Dec  1 15:04 rmx1971-payload.img.xz
+release	download, compress, checksum, publish	2026-12-01T15:05:12.0445337Z drwxr-xr-x 3 runner runner    4096 Dec  1 15:04 unixnu-src
+release	download, compress, checksum, publish	2026-12-01T15:05:12.0745368Z no matches found for `rmx1971-payload.img`
+release	download, compress, checksum, publish	2026-12-01T15:05:12.0776580Z ##[error]Process completed with exit code 1.

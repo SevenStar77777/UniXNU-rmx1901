@@ -1,0 +1,99 @@
+name: publish the 12an payload
+
+# The panel-12an chain died in its own wait loop (step 4, "wait for the kernel run"), after it had already
+# dispatched kernel run 46656824943 - the build itself was never in trouble. This workflow does the rest and
+# does the waiting with the one command that cannot mis-parse: gh run view <id> --json status,conclusion.
+# It waits for the kernel run, dispatches the payload volume, waits for that, downloads the artifact, and
+# publishes it as release payload-<payload run id> so the next step is a flash.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-12an.yml"
+  workflow_dispatch:
+    inputs:
+      kernel_run_id:
+        description: Kernel run to take kernel.macho from (empty = newest kernel run)
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: wait for the kernel run
+        id: k
+        run: |
+          set -uo pipefail
+          kid='${{ inputs.kernel_run_id }}'
+          if [ -z "$kid" ]; then
+            kid=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "kernel run: $kid"
+          for i in $(seq 1 140); do
+            st=$(gh run view "$kid" -R "$GITHUB_REPOSITORY" --json status,conclusion --jq '.status + " " + (.conclusion // "-")' 2>/dev/null || echo "unknown -")
+            echo "[$i] kernel: $st"
+            case "$st" in
+              "completed success") break ;;
+              "completed "*) echo "kernel run $kid concluded $st"; exit 1 ;;
+            esac
+            sleep 20
+          done
+          case "$st" in
+            "completed success") echo "kid=$kid" >> "$GITHUB_OUTPUT" ;;
+            *) echo "kernel run did not succeed: $st"; exit 1 ;;
+          esac
+
+      - name: dispatch the payload volume
+        run: |
+          set -u
+          gh workflow run unixnu-efi.yml -R "$GITHUB_REPOSITORY" --ref main -f kernel_run_id=${{ steps.k.outputs.kid }}
+          echo dispatched
+
+      - name: wait for the payload run
+        id: e
+        run: |
+          set -uo pipefail
+          sleep 20
+          eid=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "payload run: $eid"
+          for i in $(seq 1 140); do
+            st=$(gh run view "$eid" -R "$GITHUB_REPOSITORY" --json status,conclusion --jq '.status + " " + (.conclusion // "-")' 2>/dev/null || echo "unknown -")
+            echo "[$i] payload: $st"
+            case "$st" in
+              "completed success") break ;;
+              "completed "*) echo "payload run $eid concluded $st"; exit 1 ;;
+            esac
+            sleep 20
+          done
+          case "$st" in
+            "completed success") echo "eid=$eid" >> "$GITHUB_OUTPUT" ;;
+            *) echo "payload run did not succeed: $st"; exit 1 ;;
+          esac
+
+      - name: publish the payload as a release
+        run: |
+          set -eu
+          eid='${{ steps.e.outputs.eid }}'
+          mkdir -p out && cd out
+          gh run download "$eid" -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D .
+          ls -l
+          xz -9 -T0 rmx1971-payload.img
+          sha256sum rmx1971-payload.img rmx1971-payload.img.xz
+          gh release create "payload-$eid" rmx1971-payload.img rmx1971-payload.img.xz \
+            -R "$GITHUB_REPOSITORY" \
+            -t "payload volume $eid (12an, kernel ${{ steps.k.outputs.kid }})" \
+            -n "panel rows 25/26 carry pid 1 sample counts plus FAR_EL1/ESR_EL1 of the fault it keeps taking"
+          echo "flash: fastboot flash vm-system rmx1971-payload.img"

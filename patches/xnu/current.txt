@@ -1,5 +1,5 @@
-round=12aj
-name=zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
-after=zzzzzzzzz-rmx1901-12ai-chunk-table.patch
-url=https://aka.doubaocdn.com/s/fCqXrzoFfE
-note=12ai used t0_off, a variable that 12af/12ag deleted, so the 12ai build died undeclared. This fixes the probe value to base+4+entries[0].off (336 on the real fork).
+round=12ak
+name=zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+after=zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+url=https://aka.doubaocdn.com/s/QhaqV62zrh
+note=12aj boot reached dyld (usz937056), so launchd decoded; but the panel keeps 6 stage rows and one fetch burned 6, so the result rows were evicted. This makes one fetch cost 2 rows and probe_rows 1 row.

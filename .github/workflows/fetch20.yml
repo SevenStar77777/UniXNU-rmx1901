@@ -1,5 +1,5 @@
 name: fetch20 - publish the chain20 kernel as a release asset
-# v2: wait with gh api probes (no fragile read loop), tolerate 404 while queued.
+# v3: poll up to 100 minutes, tolerate 404 while queued.
 
 on:
   push:
@@ -29,12 +29,12 @@ jobs:
       - name: wait for the build, then publish the kernel
         run: |
           set +e
-          for i in $(seq 1 60); do
+          for i in $(seq 1 200); do
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.status' > st.txt 2>st.err
             ST=$(tr -d '\n' < st.txt)
             echo "probe $i status=[$ST]"
             if [ "$ST" = "completed" ]; then break; fi
-            sleep 20
+            sleep 30
           done
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.status+" "+((.conclusion)//"none")' | tee status.txt
           CN=$(awk '{print $2}' status.txt)

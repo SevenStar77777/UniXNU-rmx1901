@@ -62,7 +62,15 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p out
-          gh run download ${{ steps.e.outputs.eid }} -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D out
+          ok=0
+          for i in 1 2 3 4 5; do
+            if gh run download ${{ steps.e.outputs.eid }} -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D out; then ok=1; break; fi
+            echo "download attempt $i failed, retrying"
+            rm -rf out
+            sleep 15
+          done
+          test "$ok" = 1
+          ls -l out
           python3 - <<'PY'
           import hashlib, mmap, struct
 
@@ -72,7 +80,8 @@ jobs:
               print(s, flush=True)
               rep.append(s)
 
-          m = mmap.mmap(open("out/rmx1971-payload.img", "rb").fileno(), 0, access=mmap.ACCESS_READ)
+          fh = open("out/rmx1971-payload.img", "rb")
+          m = mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ)
           bs = m[:512]
           bps = struct.unpack_from("<H", bs, 11)[0]
           spc = bs[13]

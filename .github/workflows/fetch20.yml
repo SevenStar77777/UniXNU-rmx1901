@@ -1,4 +1,5 @@
 name: fetch20 - publish the chain20 kernel as a release asset
+# v2: wait with gh api probes (no fragile read loop), tolerate 404 while queued.
 
 on:
   push:
@@ -18,7 +19,7 @@ defaults:
 jobs:
   go:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
       GH_TOKEN: ${{ github.token }}
       RUN_ID: "46750578265"
@@ -27,25 +28,37 @@ jobs:
 
       - name: wait for the build, then publish the kernel
         run: |
-          set -euo pipefail
-          for i in $(seq 1 120); do
-            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.status+" "+((.conclusion)//"none")')
-            echo "$i $ST $CN"
+          set +e
+          for i in $(seq 1 60); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.status' > st.txt 2>st.err
+            ST=$(tr -d '\n' < st.txt)
+            echo "probe $i status=[$ST]"
             if [ "$ST" = "completed" ]; then break; fi
-            sleep 30
+            sleep 20
           done
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.status+" "+((.conclusion)//"none")' | tee status.txt
+          CN=$(awk '{print $2}' status.txt)
+          ST=$(awk '{print $1}' status.txt)
           if [ "$ST" != "completed" ] || [ "$CN" != "success" ]; then
-            echo "run $RUN_ID status=$ST conclusion=$CN"
+            echo "run $RUN_ID status=$ST conclusion=$CN, nothing to publish"
             exit 1
           fi
+          rm -rf out
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out
-          ls -l out
+          rc=$?
+          echo "download rc=$rc"
+          if [ "$rc" != "0" ]; then exit 1; fi
+          ls -lR out | head -40
           K=$(find out -name '*.macho' | head -1)
           echo "kernel=$K"
+          if [ -z "$K" ]; then exit 1; fi
           sha256sum "$K" | tee kern.sha
-          gh release view "kernel-$RUN_ID" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+          if gh release view "kernel-$RUN_ID" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release already exists"
+          else
             gh release create "kernel-$RUN_ID" --repo "$GITHUB_REPOSITORY" \
               --title "20 kernel: type-4 flood silenced" \
-              --notes "Kernel from run $RUN_ID (chain20). decmpfs registration of an already-installed type returns 0 and the type-4 resource publish is dropped, so the prelinked AppleFSCompression kext stops printing EEXIST ~2000/s. chain19 msgbuf panel retained." \
+              --notes "Kernel from run $RUN_ID (chain20). Registering an already-installed decmpfs type returns 0 and the type-4 resource publish is dropped, so the prelinked AppleFSCompression kext stops printing CMP_Type4 EEXIST about 2000 times per second. chain19 msgbuf panel retained." \
               "$K" kern.sha
+          fi
           echo done

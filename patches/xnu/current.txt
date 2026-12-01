@@ -1,5 +1,5 @@
-round=12al
-name=zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
-after=zzzzzzzzzzz-rmx1901-12ak-one-row.patch
-url=https://raw.githubusercontent.com/SevenStar77777/UniXNU-rmx1901/0796ba40623425272154aa8c903edfe3affb12e4/patches/xnu/zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
-note=12ak boot decoded dyld 15/15 chunks to exactly 937056 bytes (e0), so launchd and dyld both come out of the type-4 path now, yet the panel still stops after a dyld fetch, reports lost=4 and never shows an exec verdict.|12al prints a fetch row only when it fails and has kern_exec call rmx1901_note_exec(error), so the panel should end with one rmxZ e<err> last <file> usz<n> row.
+round=12al2
+name=zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
+after=zzzz-rmx1901-12ac-validate.patch
+url=https://raw.githubusercontent.com/SevenStar77777/UniXNU-rmx1901/e912395b5ac2c6fdca86a30eedafeb9a0f39bded/patches/xnu/zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
+note=12al landed too early: its kern_exec hunk expects the file after rmx1901-exec-panel has already put the enter/OK lines in, so the 12al kernel run died at "error: patch failed: bsd/kern/kern_exec.c:7141".|The zlib half is harmless there and stays where it is; this one carries only the kern_exec half and lands after exec-panel, which is the only position where that context exists.

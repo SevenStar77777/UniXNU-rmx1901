@@ -1,0 +1,55 @@
+name: release 13an payload from payload run 46673291948
+
+# chain-13an's publish step reported success but created nothing: it ran with `set -o pipefail` and
+# no `set -e`, so a failing gh command only left its message in the log and the trailing echo still
+# made the step green. Here the run id is named, not polled, `set -euo pipefail` is on, and the
+# artifact list is printed before anything is downloaded so a wrong name fails loudly.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/release-13an.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EID: "46673291948"
+    steps:
+      - name: what artifacts does that run have
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$EID/artifacts" \
+            --jq '.artifacts[] | "\(.name) \(.size_in_bytes)"'
+
+      - name: download, compress, checksum, publish
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh run download "$EID" -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D vol
+          ls -l vol
+          cd vol
+          file rmx1971-payload.img || true
+          sha256sum rmx1971-payload.img
+          xz -9 -T0 rmx1971-payload.img
+          sha256sum rmx1971-payload.img.xz
+          ls -l
+          gh release create "payload-$EID" rmx1971-payload.img rmx1971-payload.img.xz \
+            -R "$GITHUB_REPOSITORY" \
+            --target main \
+            -t "payload $EID (13an)" \
+            -n "kernel run 46669904004, payload run $EID. 13an drops every EL1 and 0 TLB entry before pid 1 returns to EL0, prints sp_el0 as s= and the argv scratch address as scr= on rows 25/26, and tags the rmxZ row v13an."
+          gh release view "payload-$EID" -R "$GITHUB_REPOSITORY" --json tagName,assets --jq '.tagName, (.assets[] | "\(.name) \(.size)")'
+          echo "flash: fastboot flash vm-system rmx1971-payload.img"

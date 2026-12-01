@@ -1,31 +1,5 @@
-chain19 v3
+chain19 v4
 prebuild_rc=0
-run_id=46744950904
-conclusion=failure
-job build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=failure | Build kernel=skipped | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
---- diagnostics ---
-24:build	Run pre-build steps	2026-12-01T21:08:04.6186040Z ##[error]Process completed with exit code 127.
-1:build	Run pre-build steps	﻿2026-12-01T21:08:04.5402580Z ##[group]Run bash -euo pipefail -c "$PRE_BUILD"
-2:build	Run pre-build steps	2026-12-01T21:08:04.5404590Z ^[[36;1mbash -euo pipefail -c "$PRE_BUILD"^[[0m
-3:build	Run pre-build steps	2026-12-01T21:08:04.5521460Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
-4:build	Run pre-build steps	2026-12-01T21:08:04.5522740Z env:
-5:build	Run pre-build steps	2026-12-01T21:08:04.5523380Z   HOMEBREW_NO_AUTO_UPDATE: 1
-6:build	Run pre-build steps	2026-12-01T21:08:04.5524190Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
-7:build	Run pre-build steps	2026-12-01T21:08:04.5524960Z   HOMEBREW_NO_ENV_HINTS: 1
-8:build	Run pre-build steps	2026-12-01T21:08:04.5525920Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-9:build	Run pre-build steps	2026-12-01T21:08:04.5527380Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
-10:build	Run pre-build steps	2026-12-01T21:08:04.5528540Z   UNIXNU_IPSW: 
-11:build	Run pre-build steps	2026-12-01T21:08:04.5529190Z   DEFCONFIG: rmx1901_defconfig
-12:build	Run pre-build steps	2026-12-01T21:08:04.5529920Z   STEPS: kernel payload
-13:build	Run pre-build steps	2026-12-01T21:08:04.5531020Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-14:build	Run pre-build steps	2026-12-01T21:08:04.5532600Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.15/x64/lib/pkgconfig
-15:build	Run pre-build steps	2026-12-01T21:08:04.5534320Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-16:build	Run pre-build steps	2026-12-01T21:08:04.5535810Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-17:build	Run pre-build steps	2026-12-01T21:08:04.5538300Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-18:build	Run pre-build steps	2026-12-01T21:08:04.5539450Z   PRE_BUILD: bash tools/pre19.sh
-19:build	Run pre-build steps	
-20:build	Run pre-build steps	2026-12-01T21:08:04.5540770Z   DEVICE_DIR: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
-21:build	Run pre-build steps	2026-12-01T21:08:04.5557240Z   GITHUB_TOKEN: ***
-22:build	Run pre-build steps	2026-12-01T21:08:04.5558110Z ##[endgroup]
-23:build	Run pre-build steps	2026-12-01T21:08:04.6115770Z bash: tools/pre19.sh: No such file or directory
-24:build	Run pre-build steps	2026-12-01T21:08:04.6186040Z ##[error]Process completed with exit code 127.
+run_id=46745655222
+conclusion=success
+job build success : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=success | Build kernel=success | Build userdata=skipped | Build payload=success | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success

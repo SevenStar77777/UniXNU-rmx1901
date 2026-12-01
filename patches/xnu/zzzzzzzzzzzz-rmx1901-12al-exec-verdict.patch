@@ -1,0 +1,69 @@
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -7141,5 +7141,9 @@
+ 	boot_progress_stage("rmxE: init execve enter");
+ 	error = execve(p, &init_exec_args, retval);
+-	boot_progress_stage("rmxE: init execve OK");
++	{
++		extern void rmx1901_note_exec(int);
++
++		rmx1901_note_exec(error);
++	}
+ 	return error;
+ }
+diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
+index a0894b2..c5f03a8 100644
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -1157,9 +1157,11 @@ out:
+ 		kmem_free(kernel_map, oaddr, (vm_size_t)usz);
+ 	}
+ 
+-	/* Round 12ak: exactly two rows per fetch, on every path.  A is the
+-	 * verdict, B is either the chunk-table tally or, when the fork came back
+-	 * empty, what the two readers actually saw. */
++	/* Round 12al: a fetch only speaks when it fails.  A successful fetch is
++	 * the expected case now (launchd and dyld both decode), and the two rows
++	 * it used to cost are what pushed the exec verdict out of the ring: the
++	 * 12ak boot reports "lost=4" and no verdict line. */
++	if (err != 0) {
+ 	rmx_begin();
+ 	rmx_s("rmxP ");
+ 	rmx_s(rmx_f_nm);
+@@ -1196,6 +1198,7 @@ out:
+ 		rmx_d(rmx_f_wb);
+ 	}
+ 	rmx_end();
++	}
+ 	return err;
+ }
+ 
+@@ -1223,6 +1226,27 @@ rmx1901_decmpfs_type4_registration(void)
+ 	 */
+ void rmx1901_probe_rows(void);
+ 
++/*
++ * Round 12al: the exec verdict.  kern_exec calls this the moment execve()
++ * returns, which is the one row the panel has never kept: 12ak still spent two
++ * rows per fetch and the ring reported lost=4, so "did execve return 0" was
++ * never visible.  With failures only printing, this row lands last and stays.
++ */
++void rmx1901_note_exec(int err);
++
++void
++rmx1901_note_exec(int err)
++{
++	rmx_begin();
++	rmx_s("rmxZ e");
++	rmx_d(err);
++	rmx_s(" last ");
++	rmx_s(rmx_f_nm[0] != '\0' ? rmx_f_nm : "-");
++	rmx_s(" usz");
++	rmx_d((long long)rmx_f_usz);
++	rmx_end();
++}
++
+ void
+ rmx1901_probe_rows(void)
+ {

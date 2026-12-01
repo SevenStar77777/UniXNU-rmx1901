@@ -1,0 +1,270 @@
+name: 13an - drop every EL1 and 0 TLB entry before pid 1 returns to EL0
+
+# 12an answered the question the fault storm could not. The syndrome is 0x9600000f: EC 0x25
+# (data abort from a lower EL) with DFSC 0x0f (permission fault, level 3) on far 0x16ec08b10.
+# A permission fault means the descriptor exists and the walk succeeded, so this is not a missing
+# page: the hardware used an entry whose permissions deny EL0, which is what a stale EL1 side
+# entry for the same VA looks like. The kernel builds pid 1 argv and stack through the nested
+# pmap while it copies argv in, and the sirius port for this board needed an explicit TLB flush
+# on the retried copyout on that same path, so the nesting exit here does not invalidate.
+#
+# This round drops every EL1&0 entry right before load_init_program_at_path returns, i.e. before
+# pid 1 executes a user instruction, and prints two numbers beside the two 12an rows:
+#   s=   SP_EL0 at the sample, the user stack pointer the thread returns to
+#   scr= the address load_init_program_at_path copied argv to
+# so a photograph says whether far is argv, the stack, or neither. The rmxZ row is tagged v13an.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/panel-13an.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: write the two 13an patches and add them to the series
+        run: |
+          set -eu
+          python3 - <<'PY'
+          T = '\t'
+          flush = [
+           'diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c',
+           '--- a/bsd/kern/kern_exec.c',
+           '+++ b/bsd/kern/kern_exec.c',
+           '@@ -7070,4 +7070,9 @@ load_init_program_at_path(proc_t p, user_addr_t scratch_addr, const char* path)',
+           ' ' + T + 'argv0 = scratch_addr;',
+           ' ' + T + 'boot_progress_stage("rmxE: copyout enter");',
+           '+' + T + '{',
+           '+' + T + T + 'extern void rmx1901_note_scratch(unsigned long long);',
+           '+',
+           '+' + T + T + 'rmx1901_note_scratch((unsigned long long)scratch_addr);',
+           '+' + T + '}',
+           ' ' + T + 'error = copyout(path, argv0, path_length);',
+           ' ' + T + 'boot_progress_stage("rmxE: copyout done");',
+           '@@ -7138,6 +7143,10 @@ load_init_program_at_path(proc_t p, user_addr_t scratch_addr, const char* path)',
+           ' ' + T + T + 'extern void rmx1901_note_exec(int);',
+           ' ',
+           ' ' + T + T + 'rmx1901_note_exec(error);',
+           '+' + T + T + '/* 13an: the argv and stack pages the kernel just built through the nested pmap keep',
+           '+' + T + T + ' * an EL1 side TLB entry on this board, so the first EL0 read of argv aborts with a',
+           '+' + T + T + ' * permission fault (far=16ec08b10, esr=9600000f: EC 0x25, DFSC 0x0f). Drop them all. */',
+           '+' + T + T + '__asm__ __volatile__("dsb ishst; tlbi vmalle1is; dsb ish; isb" ::: "memory");',
+           ' ' + T + '}',
+           ' ' + T + 'return error;',
+           ' }',
+          ]
+          tag = [
+           'diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c',
+           '--- a/bsd/kern/rmx1901_decmpfs_zlib.c',
+           '+++ b/bsd/kern/rmx1901_decmpfs_zlib.c',
+           '@@ -1243,6 +1243,6 @@ rmx1901_note_exec(int err)',
+           ' ' + T + 'rmx_s(" last ");',
+           " " + T + 'rmx_s(rmx_f_nm[0] != \'\\0\' ? rmx_f_nm : \"-\");',
+           '-' + T + 'rmx_s(" v12am usz");',
+           '+' + T + 'rmx_s(" v13an usz");',
+           ' ' + T + 'rmx_d((long long)rmx_f_usz);',
+           ' ' + T + 'rmx_end();',
+           ' }',
+          ]
+          for name, lines in (('zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch', flush),
+                              ('zzzzzzzzzzzzzzzzzz-rmx1901-13an-tag.patch', tag)):
+              open('patches/xnu/' + name, 'w').write('\n'.join(lines) + '\n')
+              print('wrote', name, len(lines), 'lines')
+
+          s = open('patches/xnu/series').read()
+          for p in ('zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch',
+                    'zzzzzzzzzzzzzzzzzz-rmx1901-13an-tag.patch'):
+              if p in s:
+                  print('already in series:', p)
+              else:
+                  s = s.rstrip('\n') + '\n' + p + '\n'
+                  print('appended:', p)
+          open('patches/xnu/series', 'w').write(s)
+          PY
+          tail -4 patches/xnu/series
+          cat -A patches/xnu/zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch | sed -n 4,8p
+
+      - name: apply the 13an panel edit to BootProgress.c
+        run: |
+          set -eu
+          python3 - <<'PY'
+          p = 'package/BootProgress.c'
+          s = open(p).read()
+
+          old = 'static unsigned bp_p1_farn;\n'
+          new = ('static unsigned bp_p1_farn;\n'
+                 '// 13an: SP_EL0 at the sample (the user stack pointer this thread returns to) and the\n'
+                 '// address load_init_program_at_path copied pid 1 argv to, so a photograph says whether\n'
+                 '// the faulting address is argv, the stack, or neither.\n'
+                 'static uint64_t bp_p1_sp0,bp_scratch;\n'
+                 'void rmx1901_note_scratch(unsigned long long a){__atomic_store_n(&bp_scratch,(uint64_t)a,__ATOMIC_RELAXED);}\n')
+          assert s.count(old) == 1, 'declaration anchor not unique'
+          if 'bp_p1_sp0' not in s:
+              s = s.replace(old, new, 1); print('declarations added')
+          else:
+              print('declarations already present')
+
+          old = '            uint64_t fa=0,es=0;\n'
+          new = '            uint64_t fa=0,es=0,s0=0;\n'
+          assert s.count(old) == 1, 'sample locals not unique'
+          if 'fa=0,es=0,s0=0' not in s:
+              s = s.replace(old, new, 1); print('sp0 local added')
+          else:
+              print('sp0 local already there')
+
+          old = '            __atomic_store_n(&bp_p1_esr,es,__ATOMIC_RELAXED);\n'
+          new = ('            __atomic_store_n(&bp_p1_esr,es,__ATOMIC_RELAXED);\n'
+                 '            __asm__ __volatile__("mrs %0,sp_el0":"=r"(s0));\n'
+                 '            __atomic_store_n(&bp_p1_sp0,s0,__ATOMIC_RELAXED);\n')
+          assert s.count(old) == 1, 'esr store not unique'
+          if 'mrs %0,sp_el0' not in s:
+              s = s.replace(old, new, 1); print('sp0 sampled')
+          else:
+              print('sp0 already sampled')
+
+          old_row = ('  snprintf(b,sizeof(b),"P1 samples u=%u k=%u n=%u far=%llx esr=%lx",\n'
+                     '    __atomic_load_n(&bp_p1_user,__ATOMIC_RELAXED),__atomic_load_n(&bp_p1_kernel,__ATOMIC_RELAXED),\n'
+                     '    __atomic_load_n(&bp_p1_farn,__ATOMIC_RELAXED),\n'
+                     '    (unsigned long long)__atomic_load_n(&bp_p1_far,__ATOMIC_RELAXED),\n'
+                     '    (unsigned long)__atomic_load_n(&bp_p1_esr,__ATOMIC_RELAXED)); line(25,b,0xff88ffff);\n'
+                     '  snprintf(b,sizeof(b),"P1 lastk=%llx psr=%llx lastu=%llx",\n'
+                     '    (unsigned long long)__atomic_load_n(&bp_p1_lastk,__ATOMIC_RELAXED),\n'
+                     '    (unsigned long long)__atomic_load_n(&bp_p1_lastkpsr,__ATOMIC_RELAXED),\n'
+                     '    (unsigned long long)__atomic_load_n(&bp_p1_lastu,__ATOMIC_RELAXED)); line(26,b,0xff88ffff);\n')
+          new_row = ('  snprintf(b,sizeof(b),"P1 u=%u k=%u far=%llx esr=%lx s=%llx",\n'
+                     '    __atomic_load_n(&bp_p1_user,__ATOMIC_RELAXED),__atomic_load_n(&bp_p1_kernel,__ATOMIC_RELAXED),\n'
+                     '    (unsigned long long)__atomic_load_n(&bp_p1_far,__ATOMIC_RELAXED),\n'
+                     '    (unsigned long)__atomic_load_n(&bp_p1_esr,__ATOMIC_RELAXED),\n'
+                     '    (unsigned long long)__atomic_load_n(&bp_p1_sp0,__ATOMIC_RELAXED)); line(25,b,0xff88ffff);\n'
+                     '  snprintf(b,sizeof(b),"P1 lk=%llx scr=%llx lu=%llx",\n'
+                     '    (unsigned long long)__atomic_load_n(&bp_p1_lastk,__ATOMIC_RELAXED),\n'
+                     '    (unsigned long long)__atomic_load_n(&bp_scratch,__ATOMIC_RELAXED),\n'
+                     '    (unsigned long long)__atomic_load_n(&bp_p1_lastu,__ATOMIC_RELAXED)); line(26,b,0xff88ffff);\n')
+          assert s.count(old_row) == 1, 'row block not unique'
+          s = s.replace(old_row, new_row, 1)
+          print('rows rewritten')
+
+          open(p, 'w').write(s)
+          PY
+          grep -n 'bp_p1_sp0\|bp_scratch\|line(25,b\|line(26,b\|P1 u=%u' package/BootProgress.c
+
+      - name: record the round
+        run: |
+          set -eu
+          python3 - <<'PY'
+          p = 'patches/xnu/current.txt'
+          s = open(p).read()
+          s = s.replace('round=12am', 'round=13an')
+          s = s.replace('name=zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch',
+                        'name=zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch')
+          open(p, 'w').write(s)
+          print(s)
+          PY
+
+      - name: commit and push
+        run: |
+          set -eu
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo 'nothing to commit'; exit 0; fi
+          git commit -m '13an: drop every EL1 and 0 TLB entry before pid 1 returns to EL0, print sp_el0 and the argv scratch address'
+          git push
+          git show --stat --oneline HEAD -1
+
+  chain:
+    needs: edit
+    runs-on: ubuntu-latest
+    timeout-minutes: 175
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: note the newest existing runs
+        id: prev
+        run: |
+          set -eu
+          k=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+          e=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+          echo "prev kernel=$k efi=$e"
+          echo "k=$k" >> "$GITHUB_OUTPUT"
+          echo "e=$e" >> "$GITHUB_OUTPUT"
+
+      - name: dispatch the kernel build
+        run: gh workflow run unixnu-kernel.yml -R "$GITHUB_REPOSITORY" --ref main -f steps=kernel
+
+      - name: wait for the kernel run
+        id: k
+        run: |
+          set -eu
+          prev='${{ steps.prev.outputs.k }}'
+          for i in $(seq 1 160); do
+            sleep 20
+            row=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-kernel.yml --limit 1 \
+                    --json databaseId,status,conclusion --jq '.[0]|"\(.databaseId) \(.status) \(.conclusion)"')
+            set -- $row
+            echo "kernel: id=$1 status=$2 conclusion=$3"
+            if [ "$1" != "$prev" ] && [ "$2" = completed ]; then
+              echo "kid=$1" >> "$GITHUB_OUTPUT"; echo "concl=$3" >> "$GITHUB_OUTPUT"; echo "ok=1" >> "$GITHUB_OUTPUT"; break
+            fi
+          done
+
+      - name: stop when the kernel did not build
+        if: steps.k.outputs.ok != '1' || steps.k.outputs.concl != 'success'
+        run: |
+          echo 'kernel run did not succeed: ${{ steps.k.outputs.concl }} (id ${{ steps.k.outputs.kid }})' >&2
+          exit 1
+
+      - name: dispatch the payload volume
+        run: gh workflow run unixnu-efi.yml -R "$GITHUB_REPOSITORY" --ref main -f kernel_run_id=${{ steps.k.outputs.kid }}
+
+      - name: wait for the payload run
+        id: e
+        run: |
+          set -eu
+          prev='${{ steps.prev.outputs.e }}'
+          for i in $(seq 1 160); do
+            sleep 20
+            row=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-efi.yml --limit 1 \
+                    --json databaseId,status,conclusion --jq '.[0]|"\(.databaseId) \(.status) \(.conclusion)"')
+            set -- $row
+            echo "efi: id=$1 status=$2 conclusion=$3"
+            if [ "$1" != "$prev" ] && [ "$2" = completed ]; then
+              echo "eid=$1" >> "$GITHUB_OUTPUT"; echo "concl=$3" >> "$GITHUB_OUTPUT"; echo "ok=1" >> "$GITHUB_OUTPUT"; break
+            fi
+          done
+
+      - name: stop when the payload did not build
+        if: steps.e.outputs.ok != '1' || steps.e.outputs.concl != 'success'
+        run: |
+          echo 'payload run did not succeed: ${{ steps.e.outputs.concl }} (id ${{ steps.e.outputs.eid }})' >&2
+          exit 1
+
+      - name: publish the payload as a release
+        run: |
+          set -o pipefail
+          mkdir -p out && cd out
+          eid='${{ steps.e.outputs.eid }}'
+          gh run download "$eid" -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D .
+          ls -l
+          xz -9 -T0 rmx1971-payload.img
+          sha256sum rmx1971-payload.img rmx1971-payload.img.xz | tee sha13an.txt
+          gh release create "payload-$eid" rmx1971-payload.img rmx1971-payload.img.xz \
+            -R "$GITHUB_REPOSITORY" \
+            -t "payload $eid (13an)" \
+            -n "kernel run ${{ steps.k.outputs.kid }}, payload run $eid; 13an drops every EL1 and 0 TLB entry before pid 1 returns to EL0, and prints sp_el0 and the argv scratch address"
+          echo "flash: fastboot flash vm-system rmx1971-payload.img"

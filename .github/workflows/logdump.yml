@@ -1,9 +1,8 @@
 name: dump failed log into a release
 
-# Run logs are only readable while signed in, and the repository owner's browser
-# is the only signed-in place we have.  A release is readable anonymously, so
-# this job copies the failed step log into the release notes and we read it from
-# there.  Push this file (or re-run it with a run_id) to dump again.
+# Run logs are only readable while signed in.  A release is readable anonymously,
+# so this job copies the failed step log into the release notes and we read it
+# from there.  Bump `dump_version` below to re-run it for the newest kernel run.
 
 on:
   push:
@@ -23,6 +22,7 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
+  dump_version: "2"
 
 defaults:
   run:
@@ -42,14 +42,18 @@ jobs:
           fi
           echo "run $rid"
           gh run view "$rid" --repo "$REPO" --json status,conclusion --jq '"\(.status) \(.conclusion)"'
-          gh run view "$rid" --repo "$REPO" --json jobs --jq '.jobs[] | "\(.name) \(.conclusion) :: \(.steps[] | select(.conclusion == "failure") | .name)"' || true
+          gh run view "$rid" --repo "$REPO" --json jobs \
+            --jq '.jobs[] | "JOB \(.name) \(.conclusion) :: " + ([.steps[] | select(.conclusion == "failure") | .name] | join(", "))' || true
           gh run view "$rid" --repo "$REPO" --log-failed > /tmp/fail.log 2> /tmp/err.log || true
-          wc -l /tmp/fail.log || true
-          grep -n -i -E "error|fatal|FAILED|git apply|corrupt|does not exist|No such file|undefined|expected" /tmp/fail.log | head -200 > /tmp/keep.log || true
-          head -40 /tmp/err.log >> /tmp/keep.log || true
-          if [ ! -s /tmp/keep.log ]; then head -300 /tmp/fail.log > /tmp/keep.log; fi
+          echo "---- log lines: $(wc -l < /tmp/fail.log)" >> /tmp/keep.log
+          echo "---- gh stderr ----" >> /tmp/keep.log
+          head -20 /tmp/err.log >> /tmp/keep.log
+          echo "---- grep error ----" >> /tmp/keep.log
+          grep -n -E "(^|[^a-zA-Z])(error|fatal error|Fatal|FAILED|\*\*\*)" /tmp/fail.log | grep -v -E "Error 2$|Error 1$" | head -80 >> /tmp/keep.log || true
+          echo "---- tail 260 ----" >> /tmp/keep.log
+          tail -260 /tmp/fail.log >> /tmp/keep.log
           ( echo '```'; cat /tmp/keep.log; echo '```' ) > /tmp/body.md
-          head -c 60000 /tmp/body.md > /tmp/body2.md
+          head -c 120000 /tmp/body.md | head -c 60000 > /tmp/body2.md
           tag="log-$rid"
           gh release delete "$tag" --repo "$REPO" --yes > /dev/null 2>&1 || true
           gh release create "$tag" --repo "$REPO" --title "failed log $rid" --notes-file /tmp/body2.md || true

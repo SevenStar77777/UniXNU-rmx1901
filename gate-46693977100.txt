@@ -1,0 +1,81 @@
+== git grep P1 lk
+.github/workflows/chain15c.yml:139:                             ("P1 rows", b"P1 lk=%llx scr=%llx lu=%llx"),
+.github/workflows/chain15d.yml:135:                             ("P1 rows", b"P1 lk=%llx scr=%llx lu=%llx"),
+.github/workflows/chain15f.yml:34:            git -C dev grep -n "P1 lk=%llx" || true
+.github/workflows/chain15f.yml:139:                             ("P1 lk row", b"P1 lk=%llx scr=%llx lu=%llx"),
+.github/workflows/chain15f.yml:148:          p1 = k.count(b"P1 lk=%llx scr=%llx lu=%llx")
+.github/workflows/panel-13an.yml:153:                     '  snprintf(b,sizeof(b),"P1 lk=%llx scr=%llx lu=%llx",\n'
+.github/workflows/panel-14an.yml:307:              ('new P1 rows', b'P1 lk=%llx scr=%llx lu=%llx'),
+.github/workflows/panel-15an.yml:308:              ('new P1 rows', b'P1 lk=%llx scr=%llx lu=%llx'),
+.github/workflows/panel-15b.yml:240:                             ('P1 rows', b'P1 lk=%llx scr=%llx lu=%llx'),
+package/BootProgress.c:396:  snprintf(b,sizeof(b),"P1 lk=%llx scr=%llx lu=%llx",
+== git grep P1 u=
+.github/workflows/chain15f.yml:36:            git -C dev grep -n "P1 u=%u k=%u" || true
+.github/workflows/chain15f.yml:140:                             ("P1 u row", b"P1 u=%u k=%u far=%llx esr=%lx s=%llx"),
+.github/workflows/panel-13an.yml:148:          new_row = ('  snprintf(b,sizeof(b),"P1 u=%u k=%u far=%llx esr=%lx s=%llx",\n'
+package/BootProgress.c:391:  snprintf(b,sizeof(b),"P1 u=%u k=%u far=%llx esr=%lx s=%llx",
+== git grep 15an
+.github/workflows/chain15c.yml:138:          for label, pat in [("15an marker", b"15an "),
+.github/workflows/chain15c.yml:160:            -R "$GITHUB_REPOSITORY" -t "payload $tag (15an)" \
+.github/workflows/chain15c.yml:161:            -n "kernel ${{ steps.k.outputs.kid }}, payload ${{ steps.e.outputs.eid }}; flush patch applies, vmalle1is count 28, 15an marker in the panic row"
+.github/workflows/chain15d.yml:134:          for label, pat in [("15an marker", b"15an "),
+.github/workflows/chain15d.yml:160:            -n "kernel 46684410356, payload ${{ steps.e.outputs.eid }}; gate: 15an marker present, flush sequence present, tlbi vmalle1is == 28"
+.github/workflows/chain15e.yml:138:          say("count_15an___", cnt(b"15an "))
+.github/workflows/chain15e.yml:139:          say("count_15an", cnt(b"15an"))
+.github/workflows/chain15e.yml:150:              if (b"15an" in s or b"%llx" in s or b"instr=" in s or b"P1 " in s) and s not in seen:
+.github/workflows/chain15f.yml:37:            echo "== git grep 15an"
+.github/workflows/chain15f.yml:38:            git -C dev grep -n "15an" || true
+.github/workflows/chain15f.yml:138:          for label, pat in [("15an marker", b"15an "),
+.github/workflows/logdump-15.yml:33:          git commit -m 'log: 15an kernel failure' || true
+.github/workflows/panel-15an.yml:1:name: 15an - a flush patch that actually applies, plus the panic instr= row
+.github/workflows/panel-15an.yml:16:      - ".github/workflows/panel-15an.yml"
+.github/workflows/panel-15an.yml:81:          if 'v15an usz' not in s:
+.github/workflows/panel-15an.yml:83:              s = s.replace('v14an usz', 'v15an usz')
+.github/workflows/panel-15an.yml:85:              print('tag v15an usz')
+.github/workflows/panel-15an.yml:87:              print('tag already v15an usz')
+.github/workflows/panel-15an.yml:96:          if '15an ' in s:
+.github/workflows/panel-15an.yml:101:              tag = '      { static const char t15[]="15an "; for(unsigned t=0;t15[t]&&k<BP_COLS-1;++t)b[k++]=t15[t]; }\n'
+.github/workflows/panel-15an.yml:104:              print('panic row marked 15an')
+.github/workflows/panel-15an.yml:106:          grep -n '15an ' package/BootProgress.c
+.github/workflows/panel-15an.yml:136:          s = re.sub(r'round=\S+', 'round=15an', s, count=1)
+.github/workflows/panel-15an.yml:138:          s = re.sub(r'note=.*', 'note=15an: 14an 的补丁 hunk 头写成 +7143,10 而实际加了 12 行，git apply 直接 corrupt patch，等于没编译；本轮用程序重算 hunk 行数并断言，另把 panic 行渲染块用 gcc 预编译，kernel 里 tlbi vmalle1is 必须从 27 变成 28 才发 release。', s)
+.github/workflows/panel-15an.yml:151:          git commit -m '15an: recompute the flush patch hunk headers, tag the panel v15an, compile-check the panic row'
+.github/workflows/panel-15an.yml:217:                  print('%s %d bytes tlbi=%d v15an=%d tag=%d' % (p[-40:], len(d), d.count(tlbi), d.count(b'v15an usz'), d.count(b'15an ')))
+.github/workflows/panel-15an.yml:261:      - name: gate - the payload must really carry the 15an kernel
+.github/workflows/panel-15an.yml:307:              ('panic row tag', b'15an '),
+.github/workflows/panel-15an.yml:309:              ('v15an tag', b'v15an usz'),
+.github/workflows/panel-15an.yml:334:            -t "payload $tag (15an)" \
+.github/workflows/panel-15an.yml:335:            -n "kernel run ${{ steps.k.outputs.kid }}, payload run ${{ steps.e.outputs.eid }}; 15an carries the recomputed patch, a real vmalle1is before the first EL0 entry, and the panic instr= row"
+.github/workflows/panel-15b.yml:6:# "15an " marker compiled into BootProgress.c and by the tlbi count (27 -> 28).
+.github/workflows/panel-15b.yml:90:          if '15an ' in s:
+.github/workflows/panel-15b.yml:95:              s = s.replace(anchor, anchor + '      { static const char t15[]="15an "; for(unsigned t=0;t15[t]&&k<BP_COLS-1;++t)b[k++]=t15[t]; }\n', 1)
+.github/workflows/panel-15b.yml:97:              print('panic row marked 15an')
+.github/workflows/panel-15b.yml:99:          grep -n '15an ' package/BootProgress.c
+.github/workflows/panel-15b.yml:123:            git commit -m '15b: delete the cosmetic 13an tag patch from series, keep the flush patch and the 15an marker'
+.github/workflows/panel-15b.yml:239:          for label, pat in [('15an marker', b'15an '),
+.github/workflows/panel-15b.yml:261:            -R "$GITHUB_REPOSITORY" -t "payload $tag (15an)" \
+.github/workflows/panel-15b.yml:262:            -n "kernel ${{ steps.k.outputs.kid }}, payload ${{ steps.e.outputs.eid }}; flush patch applies, vmalle1is count 28, 15an marker in the panic row"
+gate-15b.txt:19:count_15an___ 0
+gate-15b.txt:20:count_15an 0
+package/BootProgress.c:621:      { static const char t15[]="15an "; for(unsigned t=0;t15[t]&&k<BP_COLS-1;++t)b[k++]=t15[t]; }
+patches/xnu/current.txt:1:round=15an
+patches/xnu/current.txt:5:note=15an: 14an 的补丁 hunk 头写成 +7143,10 而实际加了 12 行，git apply 直接 corrupt patch，等于没编译；本轮用程序重算 hunk 行数并断言，另把 panic 行渲染块用 gcc 预编译，kernel 里 tlbi vmalle1is 必须从 27 变成 28 才发 release。
+smoke.c:19:      { static const char t15[]="15an "; for(unsigned t=0;t15[t]&&k<BP_COLS-1;++t)b[k++]=t15[t]; }
+== files named BootProgress
+dev/package/BootProgressLifecycle.h
+dev/package/BootProgressCore.h
+dev/package/BootProgressStubs.symbols
+dev/package/BootProgress.c
+dev/package/BootProgressStubs.c
+dev/package/BootProgressDisplay.h
+dev/package/BootProgressPulse.h
+
+kernel /EFI/./UNIXNU/PAYLOADS/KERNEL~1MAC 52539392
+sha256 dd16e7a6d4017161794665055a0a4016d3306945dbeac358320c16a6d1f20c02
+15an marker      0
+P1 lk row        1
+P1 u row         1
+instr field      1
+flush sequence   1
+tlbi vmalle1is   28
+gate PASS

@@ -1,0 +1,31 @@
+name: jobfail
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/jobfail.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: report the failed kernel run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RID: "46697752149"
+        run: |
+          set -euxo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs?per_page=100" > jobs.json
+          jq -r '.jobs[] | .name + " | " + .status + " | " + (.conclusion // "-") + " | started " + (.started_at // "-") + " | completed " + (.completed_at // "-"), (.steps[] | "  " + (.number|tostring) + " " + .name + " | " + .status + " | " + (.conclusion // "-") + " | " + (.started_at // "-") + " -> " + (.completed_at // "-"))' jobs.json > fail.txt
+          echo "----- log tail -----" >> fail.txt
+          gh run view "$RID" --repo "$GITHUB_REPOSITORY" --log-failed 2>&1 | tail -n 140 >> fail.txt || true
+          cat fail.txt
+          git config user.name ci
+          git config user.email ci@local
+          git add fail.txt
+          git commit -m "kernel 46697752149 failure report"
+          git push

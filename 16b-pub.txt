@@ -1,0 +1,9 @@
+pub16b
+--- artifact contents ---
+134217728 art/payload/payload.img
+52539392 art/kernel/kernel.macho
+16981313 art/kernel/kernel.json
+919 art/payload/payload.json
+--- sha256 ---
+f584722a4abe9c69a11461429a668c314e4c1ba172beda26d701f43f24bdb91b  art/payload/payload.img
+1778ff522c0c6529123cda81ed19d46c3642ccaf6222e7249612bfa16b9891cc  art/payload/payload.img.xz

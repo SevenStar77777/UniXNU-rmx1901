@@ -159,7 +159,7 @@ jobs:
           cat srcmap.txt > report.txt
           echo "" >> report.txt
           cat gate.txt >> report.txt
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/gate-15b.txt" \
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/gate-${{ github.run_id }}.txt" \
             -f message="15f report for payload ${{ steps.e.outputs.eid }}" \
             -f branch=main \
             -f content="$(base64 -w0 report.txt)" > /dev/null
@@ -179,4 +179,4 @@ jobs:
           gh release create "$tag" rmx1971-payload.img rmx1971-payload.img.xz \
             -R "$GITHUB_REPOSITORY" \
             -t "15b payload: TLB flush is in the kernel (vmalle1is == 28)" \
-            -n "kernel 46684410356, payload ${{ steps.e.outputs.eid }}; flush sequence present, tlbi vmalle1is == 28, P1 rows present; see gate-15b.txt for the exact counts"
+            -n "kernel 46684410356, payload ${{ steps.e.outputs.eid }}; flush sequence present, tlbi vmalle1is == 28, P1 rows present; see gate-${{ github.run_id }}.txt for the exact counts"

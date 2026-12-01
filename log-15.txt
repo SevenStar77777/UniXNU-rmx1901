@@ -1,0 +1,133 @@
+== kernel run 46683176191 failed log
+build	Build kernel	﻿2026-12-01T15:48:29.3310780Z ##[group]Run ./unixnu build kernel
+build	Build kernel	2026-12-01T15:48:29.3312250Z ^[[36;1m./unixnu build kernel^[[0m
+build	Build kernel	2026-12-01T15:48:29.3431890Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+build	Build kernel	2026-12-01T15:48:29.3433340Z env:
+build	Build kernel	2026-12-01T15:48:29.3433750Z   HOMEBREW_NO_AUTO_UPDATE: 1
+build	Build kernel	2026-12-01T15:48:29.3434330Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
+build	Build kernel	2026-12-01T15:48:29.3434810Z   HOMEBREW_NO_ENV_HINTS: 1
+build	Build kernel	2026-12-01T15:48:29.3435660Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+build	Build kernel	2026-12-01T15:48:29.3436570Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+build	Build kernel	2026-12-01T15:48:29.3438340Z   UNIXNU_IPSW: 
+build	Build kernel	2026-12-01T15:48:29.3438860Z   DEFCONFIG: rmx1901_defconfig
+build	Build kernel	2026-12-01T15:48:29.3439320Z   STEPS: kernel
+build	Build kernel	2026-12-01T15:48:29.3439950Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+build	Build kernel	2026-12-01T15:48:29.3441330Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.15/x64/lib/pkgconfig
+build	Build kernel	2026-12-01T15:48:29.3442380Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+build	Build kernel	2026-12-01T15:48:29.3443450Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+build	Build kernel	2026-12-01T15:48:29.3444650Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+build	Build kernel	2026-12-01T15:48:29.3453490Z   GITHUB_TOKEN: ***
+build	Build kernel	2026-12-01T15:48:29.3454400Z ##[endgroup]
+build	Build kernel	2026-12-01T15:48:29.6648530Z == submodules /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901
+build	Build kernel	2026-12-01T15:48:47.4338520Z == fetch https://github.com/apple-oss-distributions/xnu.git d8b80295118e
+build	Build kernel	2026-12-01T15:48:47.4937290Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/xnu-b7545ced fetch -q --depth 1 origin d8b80295118ef25ac3a784134bcf95cd8e88109f
+build	Build kernel	2026-12-01T15:48:54.2399040Z == fetch https://github.com/apple-oss-distributions/libplatform.git a00a4cc36da2
+build	Build kernel	2026-12-01T15:48:54.3821630Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/libplatform-0f31118b fetch -q --depth 1 origin a00a4cc36da2110578bcf3b8eeeeb93dcc7f4e11
+build	Build kernel	2026-12-01T15:48:55.0203310Z == fetch https://github.com/apple-oss-distributions/libdispatch.git 30fe6a7d9453
+build	Build kernel	2026-12-01T15:48:55.0919250Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/libdispatch-d8f167ce fetch -q --depth 1 origin 30fe6a7d945340ce69cef121132f049e810089a5
+build	Build kernel	2026-12-01T15:48:56.7779490Z == fetch https://github.com/apple-oss-distributions/AvailabilityVersions.git 933f9360f1b7
+build	Build kernel	2026-12-01T15:48:56.8389530Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a fetch -q --depth 1 origin 933f9360f1b70dfbda5548386a3d65e0358b4f7d
+build	Build kernel	2026-12-01T15:48:57.6178510Z == fetch https://github.com/apple-oss-distributions/libpthread.git c0e60fb5ecfc
+build	Build kernel	2026-12-01T15:48:57.7450630Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/libpthread-9e5201bd fetch -q --depth 1 origin c0e60fb5ecfc54cf379c261d3f9572cc22ded891
+build	Build kernel	2026-12-01T15:48:58.6309100Z == fetch https://github.com/ONLYA/corecrypto-2023.git 11fba65b12d8
+build	Build kernel	2026-12-01T15:48:58.7362280Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/corecrypto-2023-c0651bae fetch -q --depth 1 origin 11fba65b12d8830630e248dfa8344caf8b065f26
+build	Build kernel	2026-12-01T15:49:03.0308630Z == fetch https://github.com/apple-oss-distributions/IOStorageFamily.git e45fbe30a787
+build	Build kernel	2026-12-01T15:49:03.1327660Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/IOStorageFamily-67f9003c fetch -q --depth 1 origin e45fbe30a7879e0b16e26dddb78538f1b00e0bff
+build	Build kernel	2026-12-01T15:49:04.1026800Z == tree /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree
+build	Build kernel	2026-12-01T15:49:04.9842990Z == kernel preflight: 4 selected components - archive inputs present
+build	Build kernel	2026-12-01T15:49:04.9887320Z == kernel: XNU
+build	Build kernel	2026-12-01T15:49:05.0402850Z == kernel: prepare XNU d8b80295118e
+build	Build kernel	2026-12-01T15:49:05.0478650Z + git clone --quiet --shared --no-checkout /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/xnu-b7545ced /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work
+build	Build kernel	2026-12-01T15:49:08.3839470Z == kernel: patch apple-only-cpu-tunables.patch
+build	Build kernel	2026-12-01T15:49:08.4119700Z == kernel: patch architectural-timer-entry.patch
+build	Build kernel	2026-12-01T15:49:08.4405830Z == kernel: patch armvirt-platform-personality.patch
+build	Build kernel	2026-12-01T15:49:08.4719650Z == kernel: patch cxx-flag-dependencies.patch
+build	Build kernel	2026-12-01T15:49:08.5007330Z == kernel: patch disabled-deferred-reclaim.patch
+build	Build kernel	2026-12-01T15:49:08.5267440Z == kernel: patch external-archive-dependencies.patch
+build	Build kernel	2026-12-01T15:49:08.5549390Z == kernel: patch kernel-sdk-root.patch
+build	Build kernel	2026-12-01T15:49:08.5825230Z == kernel: patch local-availability.patch
+build	Build kernel	2026-12-01T15:49:08.6117920Z == kernel: patch mockfs-intermediate-lookup.patch
+build	Build kernel	2026-12-01T15:49:08.6392400Z == kernel: patch mockfs-memory-device-width.patch
+build	Build kernel	2026-12-01T15:49:08.6649790Z == kernel: patch mockfs-statfs.patch
+build	Build kernel	2026-12-01T15:49:08.6902300Z == kernel: patch mockfs-test-file.patch
+build	Build kernel	2026-12-01T15:49:08.7206060Z == kernel: patch mockfs-typed-allocation.patch
+build	Build kernel	2026-12-01T15:49:08.7487590Z == kernel: patch native-4k-bootstrap-capacity.patch
+build	Build kernel	2026-12-01T15:49:08.7777840Z == kernel: patch native-4k-signature-hash-cache.patch
+build	Build kernel	2026-12-01T15:49:08.8076920Z == kernel: patch native-4k-user-abi.patch
+build	Build kernel	2026-12-01T15:49:08.8412940Z == kernel: patch native-aes-personality.patch
+build	Build kernel	2026-12-01T15:49:08.8699130Z == kernel: patch native-arm-pan.patch
+build	Build kernel	2026-12-01T15:49:08.8953680Z == kernel: patch native-dt-panic-region.patch
+build	Build kernel	2026-12-01T15:49:08.9224940Z == kernel: patch native-lookup-trace.patch
+build	Build kernel	2026-12-01T15:49:08.9791800Z == kernel: patch native-priv-work-interval.patch
+build	Build kernel	2026-12-01T15:49:08.9805820Z == kernel: patch native-quiet-managed-page-report.patch
+build	Build kernel	2026-12-01T15:49:09.0696100Z == kernel: patch native-text-fixup.patch
+build	Build kernel	2026-12-01T15:49:09.0786420Z == kernel: patch native-trust-cache-runtime.patch
+build	Build kernel	2026-12-01T15:49:09.0825170Z == kernel: patch native-union-getattrlistbulk.patch
+build	Build kernel	2026-12-01T15:49:09.1096150Z == kernel: patch native-union-lower-directory.patch
+build	Build kernel	2026-12-01T15:49:09.1772210Z == kernel: patch native-work-interval-soft-fail.patch
+build	Build kernel	2026-12-01T15:49:09.2220030Z == kernel: patch native-work-interval-trace.patch
+build	Build kernel	2026-12-01T15:49:09.3272070Z == kernel: patch native-work-interval-instance.patch
+build	Build kernel	2026-12-01T15:49:09.3628570Z == kernel: patch non-apple-cache-monitor.patch
+build	Build kernel	2026-12-01T15:49:09.5259920Z == kernel: patch non-apple-iommu-bootstrap.patch
+build	Build kernel	2026-12-01T15:49:09.5389570Z == kernel: patch non-apple-pmap-field.patch
+build	Build kernel	2026-12-01T15:49:09.5550230Z == kernel: patch null-root-media.patch
+build	Build kernel	2026-12-01T15:49:09.5698720Z == kernel: patch offline-component-load-probes.patch
+build	Build kernel	2026-12-01T15:49:09.6683800Z == kernel: patch offline-legacy-start.patch
+build	Build kernel	2026-12-01T15:49:09.6774000Z == kernel: patch offline-native-gpu-broker.patch
+build	Build kernel	2026-12-01T15:49:09.6868260Z == kernel: patch offline-owner-boot-manifest.patch
+build	Build kernel	2026-12-01T15:49:09.6921670Z == kernel: patch offline-owner-cache-carrier.patch
+build	Build kernel	2026-12-01T15:49:09.7805220Z == kernel: patch offline-owner-root-binding-audit.patch
+build	Build kernel	2026-12-01T15:49:09.8111280Z == kernel: patch offline-owner-root-crypto-probe.patch
+build	Build kernel	2026-12-01T15:49:09.8434480Z == kernel: patch offline-owner-systemos-mount.patch
+build	Build kernel	2026-12-01T15:49:09.8768640Z == kernel: patch offline-owner-z-air-init.patch
+build	Build kernel	2026-12-01T15:49:09.9040580Z == kernel: patch offline-pgz-alignment-probe.patch
+build	Build kernel	2026-12-01T15:49:09.9316150Z == kernel: patch pgz-aligned-validation.patch
+build	Build kernel	2026-12-01T15:49:09.9530920Z == kernel: patch public-entitlements-header.patch
+build	Build kernel	2026-12-01T15:49:09.9735890Z == kernel: patch published-freezer-condition.patch
+build	Build kernel	2026-12-01T15:49:09.9889610Z == kernel: patch source-corecrypto14-bootstrap.patch
+build	Build kernel	2026-12-01T15:49:10.0140790Z == kernel: patch source-machine-layer.patch
+build	Build kernel	2026-12-01T15:49:10.0451560Z == kernel: patch source-pthread-bootstrap.patch
+build	Build kernel	2026-12-01T15:49:10.0780390Z == kernel: patch zzw-native-adreno-sandbox-grant.patch
+build	Build kernel	2026-12-01T15:49:10.1112270Z == kernel: patch zzwb-native-sandbox-grant-set-properties.patch
+build	Build kernel	2026-12-01T15:49:10.1376830Z == kernel: patch zzx-pmap-sync-64bit-pa.patch
+build	Build kernel	2026-12-01T15:49:10.1729000Z == kernel: patch zzy-native-gpu-addon-mount.patch
+build	Build kernel	2026-12-01T15:49:10.2039570Z == kernel: patch zzy-staged-system-apps.patch
+build	Build kernel	2026-12-01T15:49:10.2293080Z == kernel: patch zzyb-native-cryptex-os-view.patch
+build	Build kernel	2026-12-01T15:49:10.2527330Z == kernel: patch zzyc-owner-skip-launch-constraints.patch
+build	Build kernel	2026-12-01T15:49:10.3819220Z == kernel: patch native-smp-secondary.patch
+build	Build kernel	2026-12-01T15:49:10.4379600Z == kernel: patch sheng-platform-power.patch
+build	Build kernel	2026-12-01T15:49:10.4424210Z == kernel: patch zzz-boot-progress.patch
+build	Build kernel	2026-12-01T15:49:10.4428940Z == kernel: patch xnu-10063.141.1-security-init.patch
+build	Build kernel	2026-12-01T15:49:10.4535950Z == kernel: patch xnu-10063.141.1-sparse-index.patch
+build	Build kernel	2026-12-01T15:49:10.4672360Z == kernel: patch rmx1901-decmpfs-type4-zlib.patch
+build	Build kernel	2026-12-01T15:49:10.5687790Z == kernel: patch zzzzz-rmx1901-12ae-fetch.patch
+build	Build kernel	2026-12-01T15:49:10.6691850Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
+build	Build kernel	2026-12-01T15:49:10.7317520Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
+build	Build kernel	2026-12-01T15:49:10.7418820Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+build	Build kernel	2026-12-01T15:49:10.7448080Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+build	Build kernel	2026-12-01T15:49:10.7477190Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+build	Build kernel	2026-12-01T15:49:10.7495630Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+build	Build kernel	2026-12-01T15:49:10.7737270Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+build	Build kernel	2026-12-01T15:49:10.8881190Z == kernel: patch sweet-ufs-root.patch
+build	Build kernel	2026-12-01T15:49:10.9141340Z == kernel: patch zzz-rmx1901-window-personality.patch
+build	Build kernel	2026-12-01T15:49:10.9409260Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
+build	Build kernel	2026-12-01T15:49:11.0107460Z == kernel: patch rmx1901-trust-cache-guard.patch
+build	Build kernel	2026-12-01T15:49:11.1227620Z == kernel: patch rmx1901-trust-cache-init.patch
+build	Build kernel	2026-12-01T15:49:11.1536440Z == kernel: patch rmx1901-exec-panel.patch
+build	Build kernel	2026-12-01T15:49:11.1858270Z == kernel: patch rmx1901-skip-exec-policy.patch
+build	Build kernel	2026-12-01T15:49:11.3058140Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
+build	Build kernel	2026-12-01T15:49:11.3489040Z == kernel: patch rmx1901-launchd-magic-probe.patch
+build	Build kernel	2026-12-01T15:49:11.3569780Z == kernel: patch rmx1901-launchd-read-probe.patch
+build	Build kernel	2026-12-01T15:49:11.3601950Z == kernel: patch rmx1901-decmpfs-state-probe.patch
+build	Build kernel	2026-12-01T15:49:11.3609300Z == kernel: patch rmx1901-decmpfs-result-probe.patch
+build	Build kernel	2026-12-01T15:49:11.4491720Z == kernel: patch zzzz-rmx1901-12ac-validate.patch
+build	Build kernel	2026-12-01T15:49:11.5553530Z == kernel: patch zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
+build	Build kernel	2026-12-01T15:49:11.5766650Z == kernel: patch zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
+build	Build kernel	2026-12-01T15:49:11.5969730Z == kernel: patch zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+build	Build kernel	2026-12-01T15:49:11.6178750Z == kernel: patch zzzzzzzzzzzzzzzzzz-rmx1901-13an-tag.patch
+build	Build kernel	2026-12-01T15:49:12.6569250Z unixnu: git failed (1): error: patch failed: bsd/kern/rmx1901_decmpfs_zlib.c:1243
+build	Build kernel	2026-12-01T15:49:12.7358160Z error: bsd/kern/rmx1901_decmpfs_zlib.c: patch does not apply
+build	Build kernel	2026-12-01T15:49:12.7429110Z ##[error]Process completed with exit code 1.
+
+== head commit of that run
+5840939d48c8a2c736e92239ee25bd2c60b23d35

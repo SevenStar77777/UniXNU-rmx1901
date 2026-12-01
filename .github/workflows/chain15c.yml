@@ -1,0 +1,161 @@
+name: chain15c - payload and release for the 15b kernel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain15c.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: wait for the 15b kernel
+        id: k
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys, time
+          repo = os.environ["GITHUB_REPOSITORY"]
+          def api(path):
+              return json.loads(subprocess.check_output(["gh", "api", path], text=True))
+          k = api("repos/%s/actions/workflows/unixnu-kernel.yml/runs?per_page=1" % repo)["workflow_runs"][0]
+          print("newest kernel", k["id"], k["status"], k["conclusion"], k["head_sha"], flush=True)
+          for _ in range(120):
+              r = api("repos/%s/actions/runs/%s" % (repo, k["id"]))
+              print("kernel", r["id"], r["status"], r["conclusion"], flush=True)
+              if r["status"] == "completed":
+                  k = r
+                  break
+              time.sleep(20)
+          else:
+              sys.exit("kernel still running after 40 minutes")
+          msg = api("repos/%s/commits/%s" % (repo, k["head_sha"]))["commit"]["message"]
+          print("head:", msg.splitlines()[0], flush=True)
+          if k["conclusion"] != "success":
+              sys.exit("kernel build failed: %s" % k["conclusion"])
+          if "15b" not in msg:
+              sys.exit("newest kernel is not the 15b one")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("kid=%s\n" % k["id"])
+          PY
+
+      - name: dispatch the payload volume
+        id: e
+        run: |
+          set -eu
+          gh workflow run unixnu-efi.yml -R "$GITHUB_REPOSITORY" --ref main -f kernel_run_id=${{ steps.k.outputs.kid }}
+          sleep 15
+          python3 - <<'PY'
+          import json, os, subprocess, sys, time
+          repo = os.environ["GITHUB_REPOSITORY"]
+          def api(path):
+              return json.loads(subprocess.check_output(["gh", "api", path], text=True))
+          e = api("repos/%s/actions/workflows/unixnu-efi.yml/runs?per_page=1" % repo)["workflow_runs"][0]
+          print("newest payload", e["id"], e["status"], e["conclusion"], flush=True)
+          for _ in range(90):
+              r = api("repos/%s/actions/runs/%s" % (repo, e["id"]))
+              print("payload", r["id"], r["status"], r["conclusion"], flush=True)
+              if r["status"] == "completed":
+                  e = r
+                  break
+              time.sleep(20)
+          else:
+              sys.exit("payload still running after 30 minutes")
+          if e["conclusion"] != "success":
+              sys.exit("payload build failed: %s" % e["conclusion"])
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("eid=%s\n" % e["id"])
+          PY
+
+      - name: fetch the payload volume
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          gh run download ${{ steps.e.outputs.eid }} -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D out
+          ls -l out
+
+      - name: gate
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          import struct, sys
+          m = open("out/rmx1971-payload.img", "rb").read()
+          bs = m[:512]
+          bps = struct.unpack_from("<H", bs, 11)[0]; spc = bs[13]
+          rsvd = struct.unpack_from("<H", bs, 14)[0]; nfat = bs[16]
+          fatsz = struct.unpack_from("<I", bs, 36)[0]
+          root = struct.unpack_from("<I", bs, 44)[0]
+          csize = bps * spc
+          data0 = rsvd * bps + nfat * fatsz * bps
+          fat = m[rsvd*bps: rsvd*bps + fatsz*bps]
+          def nxt(c):
+              return struct.unpack_from("<I", fat, c*4)[0] & 0x0FFFFFFF
+          def chain(c, limit=None):
+              out = bytearray()
+              while 2 <= c < 0x0FFFFFF8:
+                  out += m[data0 + (c-2)*csize:][:csize]
+                  c = nxt(c)
+                  if limit and len(out) >= limit:
+                      break
+              return bytes(out)
+          def walk(c, p, d=0):
+              r = []; data = chain(c)
+              for i in range(0, len(data) - 32, 32):
+                  e = data[i:i+32]
+                  if e[0] in (0, 0xE5) or e[11] == 0x0F or (e[11] & 0x08):
+                      continue
+                  nm = e[:11].decode("latin1").rstrip()
+                  sz = struct.unpack_from("<I", e, 28)[0]
+                  cl = struct.unpack_from("<H", e, 26)[0] | (struct.unpack_from("<H", e, 20)[0] << 16)
+                  if e[11] & 0x10:
+                      if d < 3:
+                          r += walk(cl, p + "/" + nm, d + 1)
+                  else:
+                      r.append((p + "/" + nm, sz, cl))
+              return r
+          files = walk(root, "")
+          cand = [f for f in files if "KERNEL" in f[0].upper()]
+          if not cand:
+              sys.exit("no kernel in the ESP")
+          name, size, cl = max(cand, key=lambda x: x[1])
+          k = chain(cl, size + csize)[:size]
+          print("kernel", name, len(k))
+          bad = 0
+          for label, pat in [("15an marker", b"15an "),
+                             ("P1 rows", b"P1 lk=%llx scr=%llx lu=%llx"),
+                             ("flush sequence", bytes.fromhex("9f3a03d51f8308d59f3b03d5df3f03d5"))]:
+              n = k.count(pat)
+              print("%-14s %d" % (label, n))
+              if n < 1:
+                  bad = 1
+          tlbi = k.count(bytes.fromhex("1f8308d5"))
+          print("tlbi vmalle1is %d (12an and 13an had 27)" % tlbi)
+          if tlbi != 28:
+              bad = 1
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: publish
+        run: |
+          set -euxo pipefail
+          cd out
+          xz -9 -T0 -k rmx1971-payload.img
+          sha256sum rmx1971-payload.img rmx1971-payload.img.xz
+          tag="payload-${{ steps.e.outputs.eid }}"
+          gh release create "$tag" rmx1971-payload.img rmx1971-payload.img.xz \
+            -R "$GITHUB_REPOSITORY" -t "payload $tag (15an)" \
+            -n "kernel ${{ steps.k.outputs.kid }}, payload ${{ steps.e.outputs.eid }}; flush patch applies, vmalle1is count 28, 15an marker in the panic row"

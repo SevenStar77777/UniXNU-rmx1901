@@ -1,0 +1,55 @@
+chain17
+prebuild_rc=0
+BP_LOGS 184: /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/package/BootProgressCore.h
+pager inserted: /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/package/BootProgress.c 95267
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index 5e45d7d..144ff66 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -275,6 +275,30 @@ static void bar(unsigned row, const char *text, uint32_t color, uint32_t backgro
+ }
+ static void draw(unsigned now) {
+   const struct bp_core *visible=started ? &render_snapshot : &state;
++
++  /* chain17: alternate the panel with a full-screen kernel console page.
++     The console section at rows 16..23 is repainted by the process-exit
++     block, so a pid-1 exit hides text that was already captured. This page
++     owns rows 1..46 exclusively and steps one screen back every 12 s, so a
++     few photographs cover the whole ring. */
++  {
++    unsigned lpages = (BP_LOGS > 46) ? (BP_LOGS / 46) : 1;
++    unsigned slot = now / 6;
++    if (slot & 1u) {
++      unsigned pg = (slot / 2) % lpages;
++      unsigned last = visible->logs[visible->log_row][0] ? visible->log_row
++                    : (visible->log_row + BP_LOGS - 1) % BP_LOGS;
++      char hb[BP_COLS];
++      snprintf(hb, sizeof(hb), "KERNEL CONSOLE page %u/%u  lines %u..%u back from newest",
++               pg + 1, lpages, pg * 46, pg * 46 + 45);
++      bar(0, hb, 0xffffffff, BP_BAR_LIVE);
++      for (unsigned r = 0; r < 46; ++r) {
++        unsigned k = pg * 46 + r;
++        line(1 + r, (k < BP_LOGS) ? visible->logs[(last + BP_LOGS - k) % BP_LOGS] : "", 0xffffffff);
++      }
++      return;
++    }
++  }
+   char b[BP_COLS];
+   uint64_t tcr, ttbr0, ttbr1, sctlr;
+   __asm__ volatile("mrs %0,tcr_el1" : "=r"(tcr));
+diff --git a/package/BootProgressCore.h b/package/BootProgressCore.h
+index eeeb6c2..68b987b 100644
+--- a/package/BootProgressCore.h
++++ b/package/BootProgressCore.h
+@@ -3,7 +3,7 @@
+ #ifndef SHENG_BOOT_PROGRESS_CORE_H
+ #define SHENG_BOOT_PROGRESS_CORE_H
+ #define BP_COLS 120
+-#define BP_LOGS 14
++#define BP_LOGS 184
+ #define BP_HISTORY 6
+ struct bp_history { unsigned seconds; char text[BP_COLS]; };
+ struct bp_core {
+run_id=46731668006
+conclusion=success
+job build success : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=success | Build kernel=success | Build userdata=skipped | Build payload=success | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success

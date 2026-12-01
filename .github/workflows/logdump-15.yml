@@ -1,0 +1,34 @@
+name: dump15
+on:
+  push:
+    paths:
+      - ".github/workflows/logdump-15.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -u
+          k=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "kernel run $k"
+          {
+            echo "== kernel run $k failed log"
+            gh run view "$k" -R "$GITHUB_REPOSITORY" --log-failed 2>&1 | tail -150
+            echo
+            echo "== head commit of that run"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$k" --jq '.head_sha' 2>&1
+          } > log-15.txt
+          wc -c log-15.txt
+      - run: |
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add log-15.txt
+          git commit -m 'log: 15an kernel failure' || true
+          git push || true

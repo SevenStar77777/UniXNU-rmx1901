@@ -1,0 +1,157 @@
+name: 12ag land patch, build kernel, build payload volume, publish
+
+# 2026-12-01.  Round 12ag, in one run, so nothing has to be shuffled by hand:
+#   1. land patches/xnu/zzzzzzz-rmx1901-12ag-fork-walk.patch and its series line
+#   2. dispatch unixnu-kernel.yml steps=kernel and wait (~20 min)
+#   3. dispatch unixnu-efi.yml with that run id and wait (~8 min)
+#   4. download rmx1971-payload, xz it, publish release payload-<efi run id>
+#
+# The 12af panel read the fork header exactly: data offset 256, map 223268,
+# data length 223012 (256 + 223012 = 223268, and 223268 + 50 = 223318 = the
+# fork size), first dwords 00000100 00036824.  A textbook resource fork.  Yet
+# the 64 byte window at 256..330 held no zlib header -- because the data area
+# at 256 repeats the pattern: a 4 byte resource length, a 4 byte offset to the
+# resource itself (again usually 0x100), and only then the payload.  12ag
+# reads that inner pair, scans 256 bytes at the offset it points at, then
+# sweeps the whole data area for any 0x78 / mod 31 header as a backstop.
+#
+# Two rules already paid for are baked in: the run shell must not be
+# `bash -eo pipefail` (a producer piped into head dies of SIGPIPE and kills the
+# step in zero seconds), and dispatching a workflow needs `actions: write`.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-12ag.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  PATCH_URL: https://aka.doubaocdn.com/s/U9LwtsARPQ
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Land the 12ag patch
+        run: |
+          set -u
+          curl -fsSL "$PATCH_URL" -o patches/xnu/zzzzzzz-rmx1901-12ag-fork-walk.patch
+          wc -l patches/xnu/zzzzzzz-rmx1901-12ag-fork-walk.patch
+          head -4 patches/xnu/zzzzzzz-rmx1901-12ag-fork-walk.patch
+          python3 - <<'PY'
+          p = 'patches/xnu/series'
+          s = open(p).read()
+          line = 'zzzzzzz-rmx1901-12ag-fork-walk.patch'
+          if line not in s:
+              anchor = 'zzzzzz-rmx1901-12af-rsrc-offset.patch\n'
+              assert anchor in s, 'series lost the 12af line'
+              note = ('# 12ag: the 12af panel shows the fork header (d 256, m 223268, dl 223012),\n'
+                      '# so the data area at 256 starts with its own length + offset pair and\n'
+                      '# the payload sits behind it.  Read that pair, scan there, then sweep.\n'
+                      + line + '\n')
+              s = s.replace(anchor, anchor + note, 1)
+              open(p, 'w').write(s)
+              print('series updated')
+          else:
+              print('series already has the line')
+          i = s.find(line)
+          print(s[max(0, i - 600):i + 200])
+          PY
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git commit -m "12ag: read the data area header pair, then sweep for the zlib stream" || echo "nothing to commit"
+          P=patches/xnu/zzzzzzz-rmx1901-12ag-fork-walk.patch
+          git ls-files --error-unmatch "$P"
+          echo "series 12ag lines: $(grep -c '12ag' patches/xnu/series)"
+          git push
+          git fetch -q origin main
+          git cat-file -e "origin/main:$P"
+          echo "remote has the patch: $(git show origin/main:$P | wc -l) lines"
+          echo "remote series 12ag lines: $(git show origin/main:patches/xnu/series | grep -c '12ag')"
+          git log --oneline -2
+
+      - name: Kernel
+        run: |
+          set -u
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "newest kernel run before dispatch: $before"
+          gh workflow run unixnu-kernel.yml --repo "$REPO" \
+            -f device_repository="$REPO" -f device_ref=main \
+            -f defconfig=rmx1901_defconfig -f steps=kernel
+          kid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then kid="$now"; break; fi
+          done
+          if [ -z "$kid" ]; then echo "no new kernel run appeared"; exit 1; fi
+          echo "KID=$kid" >> "$GITHUB_ENV"
+          echo "kernel run: $kid"
+          for i in $(seq 1 300); do
+            s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 20
+          done
+          gh run view "$kid" --repo "$REPO" --json status,conclusion --jq '"kernel run \(.status) \(.conclusion)"'
+
+      - name: Payload volume
+        run: |
+          set -u
+          if [ -z "${KID:-}" ]; then echo "no kernel run id"; exit 1; fi
+          before=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh workflow run unixnu-efi.yml --repo "$REPO" -f kernel_run_id="$KID"
+          eid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then eid="$now"; break; fi
+          done
+          if [ -z "$eid" ]; then echo "no new payload run appeared"; exit 1; fi
+          echo "EID=$eid" >> "$GITHUB_ENV"
+          echo "payload run: $eid"
+          for i in $(seq 1 300); do
+            s=$(gh run view "$eid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 20
+          done
+          gh run view "$eid" --repo "$REPO" --json status,conclusion --jq '"payload run \(.status) \(.conclusion)"'
+
+      - name: Publish
+        if: always()
+        run: |
+          set -u
+          echo "KID=${KID:-none} EID=${EID:-none}"
+          if [ -z "${KID:-}" ]; then echo "kernel never started"; exit 0; fi
+          gh run view "$KID" --repo "$REPO" --log-failed || true
+          if [ -z "${EID:-}" ]; then echo "payload run never started; kernel failed"; exit 0; fi
+          gh run view "$EID" --repo "$REPO" --log-failed || true
+          rm -rf /tmp/p
+          mkdir -p /tmp/p
+          gh run download "$EID" --repo "$REPO" -n rmx1971-payload -D /tmp/p || echo "artifact download failed"
+          find /tmp/p -type f
+          img=$(find /tmp/p -type f -name '*.img' -print -quit)
+          echo "img=[${img:-none}]"
+          if [ -z "${img:-}" ]; then echo "no image in the artifact"; exit 0; fi
+          sha256sum "$img"
+          stat -c '%s %n' "$img"
+          xz -9 -T0 -k "$img"
+          gh release delete "payload-$EID" --repo "$REPO" --yes > /dev/null 2>&1 || true
+          gh release create "payload-$EID" --repo "$REPO" \
+            --title "payload volume $EID (12ag, kernel $KID)" \
+            --notes "12ag: the data area at 256 starts with its own length + offset pair, so the payload sits at 256 + that offset; scan 256 bytes there, then sweep the data area for a 0x78 / mod 31 header." \
+            "$img" "$img.xz"

@@ -1,0 +1,145 @@
+diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
+index 28c9f42..3f99506 100644
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -676,6 +676,92 @@ rmx_scan_inflate(unsigned char *o, uint64_t usz, const unsigned char *c,
+ 	return EIO;
+ }
+ 
++static uint32_t
++rmx_le32(const unsigned char *p)
++{
++	return ((uint32_t)p[3] << 24) | ((uint32_t)p[2] << 16) |
++	    ((uint32_t)p[1] << 8) | (uint32_t)p[0];
++}
++
++/*
++ * Round 12ai.  The chunk table has now been read off the real volume instead of
++ * guessed (userdata-root.img, the exact fork the panel reports: 223318 bytes,
++ * data 256 / 223012):
++ *
++ *   +256  u32 BE  223012            the data block length
++ *   +260  u32 LE  9                 block count
++ *   +264  9 x (u32 LE offset, u32 LE length)   offsets relative to +260
++ *   +336  first zlib stream, blocks are exactly back to back
++ *
++ * The nine lengths sum to 223012 and the nine blocks inflate to 561856 bytes
++ * whose first four are cf fa ed fe -- a 64 bit Mach-O.  So the payload is plain
++ * per-block zlib and nothing needs to be discovered at runtime: walk the table,
++ * give inflate exactly len bytes, append.
++ */
++static int
++rmx_table_inflate(unsigned char *o, uint64_t usz, const unsigned char *c,
++    size_t csz, size_t base, int *out_cnt, int *out_ok, int *out_tot,
++    int *out_bad)
++{
++	/* entries sit at base + 8, but the offsets in them count from base + 4 */
++	size_t tab = base + 8;
++	size_t org = base + 4;
++	uint32_t n, k;
++	uint64_t tot = 0;
++
++	*out_cnt = 0;
++	*out_ok = 0;
++	*out_tot = 0;
++	*out_bad = -1;
++	if (base + 8 > csz) {
++		return EIO;
++	}
++	n = rmx_le32(c + base + 4);
++	if (n == 0 || n > 4096) {
++		return EIO;
++	}
++	if (tab + (size_t)n * 8 > csz) {
++		return EIO;
++	}
++	*out_cnt = (int)n;
++	for (k = 0; k < n; k++) {
++		uint32_t ro = rmx_le32(c + tab + (size_t)k * 8);
++		uint32_t rl = rmx_le32(c + tab + (size_t)k * 8 + 4);
++		size_t p = org + (size_t)ro;
++		z_stream zs;
++		int z;
++
++		if (rl == 0) {
++			continue;
++		}
++		if (p + (size_t)rl > csz || tot >= usz) {
++			*out_bad = (int)k;
++			break;
++		}
++		memset(&zs, 0, sizeof(zs));
++		zs.zalloc = rmx_zalloc;
++		zs.zfree = rmx_zfree;
++		zs.next_in = (Bytef *)(c + p);
++		zs.avail_in = (uInt)rl;
++		zs.next_out = (Bytef *)(o + tot);
++		zs.avail_out = (uInt)(usz - tot);
++		if (inflateInit2(&zs, 15) != Z_OK) {
++			*out_bad = (int)k;
++			break;
++		}
++		z = inflate(&zs, Z_FINISH);
++		inflateEnd(&zs);
++		if (z != Z_STREAM_END) {
++			*out_bad = (int)k;
++			break;
++		}
++		tot += zs.total_out;
++		(*out_ok)++;
++	}
++	*out_tot = (int)tot;
++	return (tot == usz) ? 0 : EIO;
++}
++
+ /*
+  * Round 12ah.  decmpfs type 4 stores its payload in the resource fork as a
+  * *chunked* stream: a chunk table, then independent zlib streams of at most
+@@ -789,6 +875,10 @@ static int rmx_f_hd_at;
+ static int rmx_f_hd_nt;
+ static int rmx_f_ck_n;
+ static int rmx_f_ck_tot;
++static int rmx_f_tb_cnt;
++static int rmx_f_tb_ok;
++static int rmx_f_tb_tot;
++static int rmx_f_tb_bad;
+ static unsigned char rmx_f_hd_b[8];
+ 
+ static int
+@@ -952,6 +1042,18 @@ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+ 		rmx_f_inf = rmx_inflate(o, usz, c, csz, &rmx_f_zoff,
+ 		    &rmx_f_wb, &rmx_f_z);
+ 
++		/* 12ai: the real thing -- walk the chunk table. */
++		if (rmx_f_inf != 0) {
++			rmx_f_inf = rmx_table_inflate(o, usz, c, csz, base,
++			    &rmx_f_tb_cnt, &rmx_f_tb_ok, &rmx_f_tb_tot,
++			    &rmx_f_tb_bad);
++			if (rmx_f_inf == 0) {
++				rmx_f_zoff = (int)t0_off;
++				rmx_f_wb = 15;
++				rmx_f_z = 0;
++			}
++		}
++
+ 		/*
+ 		 * Round 12ag.  The 12af panel read the header exactly: data offset
+ 		 * 256, map 223268, data length 223012 (256 + 223012 = 223268, and
+@@ -1147,6 +1249,17 @@ rmx1901_probe_rows(void)
+ 	rmx_hex4(rmx_f_hd_b);
+ 	rmx_end();
+ 
++	rmx_begin();
++	rmx_s("rmxP tb");
++	rmx_d(rmx_f_tb_cnt);
++	rmx_s(" ok");
++	rmx_d(rmx_f_tb_ok);
++	rmx_s(" tot");
++	rmx_d(rmx_f_tb_tot);
++	rmx_s(" bad");
++	rmx_d(rmx_f_tb_bad);
++	rmx_end();
++
+ 	rmx_begin();
+ 	rmx_s("rmxN ck");
+ 	rmx_d(rmx_f_ck_n);

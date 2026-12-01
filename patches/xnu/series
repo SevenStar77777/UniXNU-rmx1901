@@ -20,6 +20,10 @@ zzzzzzz-rmx1901-12ag-fork-walk.patch
 # rmx_chunks() walks the streams instead: inflate one to its end, continue at the byte right after it (tolerating up to 16 bytes of padding or a length prefix), stop once usz bytes are out.  A single continuous stream is just a walk of one chunk, so this also covers the old case.
 # New probe row: rmxN ck<chunks> tot<bytes> oz<zlib errno>.
 zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+# 12ai: the chunk table was read off the real volume, not guessed.  In userdata-root.img the exact fork the panel reports (223318 bytes, data 256 / 223012) reads: +256 u32 BE 223012, +260 u32 LE 9, +264 9x(u32 LE off, u32 LE len) with offsets relative to +260, first stream at +336, blocks exactly back to back.
+# The nine lengths sum to 223012 and the nine blocks inflate to 561856 bytes starting cf fa ed fe -- a 64 bit Mach-O.  So the payload is plain per-block zlib and nothing has to be discovered at runtime: walk the table, hand inflate exactly len bytes per block, append.
+# 12ah got ck1 tot65536 oz-3: the first block at 336 decoded to a full 64 KiB and the stream chaining after it failed, which is why the table is used instead.  New probe row: rmxP tb<count> ok<blocks> tot<bytes> bad<first failing block>.
+zzzzzzzzz-rmx1901-12ai-chunk-table.patch
 # Root device on the internal UFS. Applied to every build of this board:
 # without it XNU reaches bsd_init and then idles forever waiting for a root device.
 sweet-ufs-root.patch

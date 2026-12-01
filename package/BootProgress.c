@@ -605,6 +605,26 @@ static void draw(unsigned now) {
     }
     if(col && row<48) { b[col]=0;line(row,b,0xffaaaaaa); }
   }
+  // 14an: XNU formats this as "Undefined kernel instruction: pc=%p instr=%x @%s:%d",
+  // and the panel clips a console row right after pc, so the two fields that identify the
+  // trap are exactly the two that never get photographed. Re-print them on row 23, drawn
+  // last so the exit block below cannot paint over them.
+  {
+    const char *src=0;
+    unsigned start=(visible->log_row+1)%BP_LOGS,i;
+    for(i=0;i<BP_LOGS;++i){
+      const char *l=visible->logs[(start+i)%BP_LOGS],*q;
+      for(q=l;*q;++q){if(q[0]=='i'&&q[1]=='n'&&q[2]=='s'&&q[3]=='t'&&q[4]=='r'&&q[5]=='='){src=l;break;}}
+    }
+    if(src){
+      const char *q,*at=0;unsigned k=0;
+      for(q=src;*q;++q)if(*q=='@')at=q;
+      for(q=src;*q && !(q[0]=='i'&&q[1]=='n'&&q[2]=='s'&&q[3]=='t'&&q[4]=='r'&&q[5]=='=');++q){}
+      for(unsigned n=0;n<15&&q[n]&&q[n]!=' '&&k<BP_COLS-1;++n)b[k++]=q[n];
+      if(at&&k<BP_COLS-2){b[k++]=' ';for(q=at;*q&&k<BP_COLS-1;++q)b[k++]=*q;}
+      b[k]=0;line(23,b,0xffff8080);
+    }
+  }
   __asm__ volatile("dsb sy" ::: "memory");
   last_draw=now;
 }

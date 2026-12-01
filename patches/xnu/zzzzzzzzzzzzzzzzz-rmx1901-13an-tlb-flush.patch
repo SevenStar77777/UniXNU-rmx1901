@@ -15,10 +15,12 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
  		extern void rmx1901_note_exec(int);
  
  		rmx1901_note_exec(error);
-+		/* 13an: the argv and stack pages the kernel just built through the nested pmap keep
++		/* 14an: the argv and stack pages the kernel just built through the nested pmap keep
 +		 * an EL1 side TLB entry on this board, so the first EL0 read of argv aborts with a
-+		 * permission fault (far=16ec08b10, esr=9600000f: EC 0x25, DFSC 0x0f). Drop them all. */
-+		__asm__ __volatile__("dsb ishst; tlbi vmalle1is; dsb ish; isb" ::: "memory");
++		 * permission fault (far=16ec08b10, esr=9600000f: EC 0x25, DFSC 0x0f). Drop them all.
++		 * One statement per line: this assembler stops reading the string at the first semicolon,
++		 * which is why the 13an build shipped a lone dsb ishst. */
++		__asm__ __volatile__("dsb ishst\n\t" "tlbi vmalle1is\n\t" "dsb ish\n\t" "isb" ::: "memory");
  	}
  	return error;
  }

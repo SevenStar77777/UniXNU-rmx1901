@@ -1,5 +1,5 @@
-round=13an
+round=14an
 name=zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
 after=zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
-url=https://raw.githubusercontent.com/SevenStar77777/UniXNU-rmx1901/4c7afa4f87f77add5d68075b9f70d76bc2603e38/patches/xnu/zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
-note=12am asks one question the 12al2 panel could not: has pid 1 ever been interrupted in EL0 (user mode)? The panel now counts pid 1 IRQ samples by privilege on row 24 (u=EL0, k=EL1, lastu=the last EL0 pc) and this patch tags the rmxZ row with v12am so a photograph names its own image.
+url=https://raw.githubusercontent.com/SevenStar77777/UniXNU-rmx1901/main/patches/xnu/zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+note=14an: 13an 的 TLB flush 被汇编器在第一个分号处截断，实际只编进了一条 dsb ishst（内核里 tlbi vmalle1is 仍是 27 条，与 12an 相同）；本轮改成换行分隔，并把 XNU panic 行里被面板裁掉的 instr= 与 @file:line 重新渲染到第 23 行。

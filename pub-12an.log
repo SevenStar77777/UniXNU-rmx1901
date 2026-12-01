@@ -1,0 +1,53 @@
+start 14:15:56Z
+efi run: 46660663884
+kernel run: 46656824943
+--- download artifact
+download exit=0
+out:
+total 131076
+-rw-r--r-- 1 runner runner 134217728 Dec  1 14:16 rmx1971-payload.img
+drwxr-xr-x 3 runner runner      4096 Dec  1 14:16 unixnu-src
+
+out/unixnu-src:
+total 4
+drwxr-xr-x 3 runner runner 4096 Dec  1 14:16 out
+
+out/unixnu-src/out:
+total 4
+drwxr-xr-x 3 runner runner 4096 Dec  1 14:16 rmx1901
+
+out/unixnu-src/out/rmx1901:
+total 4
+drwxr-xr-x 3 runner runner 4096 Dec  1 14:16 ipados-17.7.11-21H461
+
+out/unixnu-src/out/rmx1901/ipados-17.7.11-21H461:
+total 4
+drwxr-xr-x 3 runner runner 4096 Dec  1 14:16 rmx1901
+
+out/unixnu-src/out/rmx1901/ipados-17.7.11-21H461/rmx1901:
+total 4
+drwxr-xr-x 2 runner runner 4096 Dec  1 14:16 payload
+
+out/unixnu-src/out/rmx1901/ipados-17.7.11-21H461/rmx1901/payload:
+total 4
+-rw-r--r-- 1 runner runner 981 Dec  1 14:16 payload.json
+--- compress
+527cfe191a6eaa13a3843f4ea82cb081af8519497485988d993c53658a0d7810  rmx1971-payload.img
+f95341162d7eb413e836281e7b9ad284684d8377118683d7a681d835e79ebf5e  rmx1971-payload.img.xz
+--- publish
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/payload-46660663884
+release exit=0
+title:	payload volume 46660663884 (12an, kernel 46656824943)
+tag:	payload-46660663884
+draft:	false
+prerelease:	false
+immutable:	false
+author:	github-actions[bot]
+created:	2026-12-01T14:15:40Z
+published:	2026-12-01T14:16:34Z
+url:	https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/payload-46660663884
+asset:	rmx1971-payload.img
+asset:	rmx1971-payload.img.xz
+--
+panel rows 25/26: pid 1 sample counts plus FAR_EL1/ESR_EL1 of the fault it keeps taking
+done 14:16:35Z

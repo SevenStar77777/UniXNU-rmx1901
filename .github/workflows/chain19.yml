@@ -1,0 +1,81 @@
+name: chain19 - msgbuf with repeat collapse and pre-flood pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain19.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: dry-run the chain19 patch
+        run: |
+          set +e
+          base64 -d tools/chain19_panel.b64 > tools/chain19_panel.py
+          DEVICE_DIR="$PWD" python3 tools/chain19_panel.py > prebuild.log 2>&1
+          RC=$?
+          cat prebuild.log
+          git diff > msgbuf.raw 2>&1
+          printf 'chain19\nprebuild_rc=%s\n' "$RC" > 19-report.txt
+          head -20 prebuild.log >> 19-report.txt
+          head -40 msgbuf.raw >> 19-report.txt
+          git checkout -- package/BootProgress.c 2>/dev/null
+          if [ "$RC" != "0" ]; then
+            echo "prebuild failed, nothing dispatched" >> 19-report.txt
+            cat 19-report.txt
+            exit 0
+          fi
+          echo "prebuild ok"
+
+      - name: dispatch the kernel build and watch it
+        run: |
+          set +e
+          python3 tools/dispatch19.py > body.json
+          head -c 600 body.json
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch failed" >> 19-report.txt
+          echo "dispatched"
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=5" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 19-report.txt
+          CONC=""
+          for i in $(seq 1 100); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 30
+          done
+          echo "conclusion=$CONC" >> 19-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | "job " + .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 19-report.txt 2>&1
+          if [ "$CONC" != "success" ]; then
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw.log 2>&1
+            echo "--- diagnostics ---" >> 19-report.txt
+            grep -n -i "error" raw.log | head -60 >> 19-report.txt
+            grep -n "BootProgress" raw.log | head -40 >> 19-report.txt
+          fi
+          cat 19-report.txt
+
+      - name: commit the report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -- package 2>/dev/null || true
+          git add -A 19-report.txt 2>/dev/null || true
+          git commit -m "chain19 report" || true
+          git push || true

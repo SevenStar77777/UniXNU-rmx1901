@@ -1,5 +1,5 @@
-round=12ak
-name=zzzzzzzzzzz-rmx1901-12ak-one-row.patch
-after=zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
-url=https://aka.doubaocdn.com/s/QhaqV62zrh
-note=12aj boot reached dyld (usz937056), so launchd decoded; but the panel keeps 6 stage rows and one fetch burned 6, so the result rows were evicted. This makes one fetch cost 2 rows and probe_rows 1 row.
+round=12al
+name=zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+after=zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+url=https://raw.githubusercontent.com/SevenStar77777/UniXNU-rmx1901/0796ba40623425272154aa8c903edfe3affb12e4/patches/xnu/zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+note=12ak boot decoded dyld 15/15 chunks to exactly 937056 bytes (e0), so launchd and dyld both come out of the type-4 path now, yet the panel still stops after a dyld fetch, reports lost=4 and never shows an exec verdict.|12al prints a fetch row only when it fails and has kern_exec call rmx1901_note_exec(error), so the panel should end with one rmxZ e<err> last <file> usz<n> row.

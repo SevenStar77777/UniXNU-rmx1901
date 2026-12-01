@@ -1,0 +1,262 @@
+name: 15b - drop the cosmetic tag patch and build
+
+# The tag patch (13an-tag) only renamed the panel string and its context had been
+# mangled by the 14an rewrite, so it failed with "patch does not apply" after the
+# flush patch finally applied. It is deleted from series; the round is proved by the
+# "15an " marker compiled into BootProgress.c and by the tlbi count (27 -> 28).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/panel-15b.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: drop the tag patch and re-check the flush patch
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import re, os
+          series = 'patches/xnu/series'
+          lines = open(series).read().split('\n')
+          keep = [l for l in lines if '13an-tag.patch' not in l]
+          assert len(keep) == len(lines) - 1, 'tag patch line not found once'
+          assert any('13an-tlb-flush.patch' in l for l in keep), 'flush patch vanished'
+          open(series, 'w').write('\n'.join(keep))
+          p = 'patches/xnu/zzzzzzzzzzzzzzzzzz-rmx1901-13an-tag.patch'
+          if os.path.exists(p):
+              os.remove(p)
+              print('removed', p)
+          print('series tail:', [l for l in keep if l.strip()][-3:])
+
+          path = 'patches/xnu/zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch'
+          src = open(path, encoding='utf-8').read().split('\n')
+          if src and src[-1] == '':
+              src.pop()
+          hunk = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$')
+          out, i, fixed = [], 0, 0
+          while i < len(src):
+              m = hunk.match(src[i])
+              if not m:
+                  out.append(src[i]); i += 1; continue
+              old_start, new_start, tail = m.group(1), m.group(3), m.group(5)
+              i += 1
+              body = []
+              while i < len(src) and not hunk.match(src[i]) and not src[i].startswith('diff --git '):
+                  body.append(src[i]); i += 1
+              while body and body[-1].strip() == '':
+                  body.pop()
+              body = [' ' if b == '' else b for b in body]
+              for b in body:
+                  assert b[0] in ' +-', 'stray hunk line'
+              o = sum(1 for b in body if b[0] in ' -')
+              n = sum(1 for b in body if b[0] in ' +')
+              header = '@@ -%s,%d +%s,%d @@%s' % (old_start, o, new_start, n, tail)
+              if header != m.group(0):
+                  fixed += 1
+              out.append(header)
+              out.extend(body)
+          text = '\n'.join(out) + '\n'
+          open(path, 'w', encoding='utf-8', newline='\n').write(text)
+          for want in ('dsb ishst', 'tlbi vmalle1is', 'dsb ish', 'isb'):
+              assert want in text, 'missing ' + want
+          assert '; tlbi' not in text and '; dsb' not in text
+          print('flush patch: hunk headers recomputed =', fixed)
+          PY
+
+      - name: mark and compile-check the panic row
+        run: |
+          set -eu
+          python3 - <<'PY'
+          p = 'package/BootProgress.c'
+          s = open(p).read()
+          if '15an ' in s:
+              print('panic row already marked')
+          else:
+              anchor = '      const char *q,*at=0;unsigned k=0;\n'
+              assert s.count(anchor) == 1, 'anchor not unique'
+              s = s.replace(anchor, anchor + '      { static const char t15[]="15an "; for(unsigned t=0;t15[t]&&k<BP_COLS-1;++t)b[k++]=t15[t]; }\n', 1)
+              open(p, 'w').write(s)
+              print('panic row marked 15an')
+          PY
+          grep -n '15an ' package/BootProgress.c
+          python3 - <<'PY'
+          src = open('package/BootProgress.c').read()
+          start = src.index('  {\n    const char *src=0;')
+          end = src.index('  __asm__ volatile("dsb sy" ::: "memory");', start)
+          stub = ('#define BP_COLS 120\n#define BP_LOGS 14\n'
+                  'struct bp { char logs[BP_LOGS][32]; unsigned log_row; int frozen; };\n'
+                  'static struct bp core;\nstatic struct bp *visible = &core;\n'
+                  'static char b[BP_COLS];\n'
+                  'static void line(unsigned r, const char *s, unsigned c) { (void)r; (void)s; (void)c; }\n'
+                  'static void probe(void)\n{\n')
+          open('smoke.c', 'w').write(stub + src[start:end] + '}\n')
+          print('smoke.c written')
+          PY
+          cc -fsyntax-only -std=gnu11 -Wall smoke.c && echo 'panic row compiles'
+
+      - name: commit
+        run: |
+          set -eu
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo 'nothing to commit'; else
+            git commit -m '15b: delete the cosmetic 13an tag patch from series, keep the flush patch and the 15an marker'
+            git push
+          fi
+
+      - name: note the newest existing runs
+        id: prev
+        run: |
+          set -u
+          k=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0' || echo 0)
+          e=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0' || echo 0)
+          echo "k=$k" >> "$GITHUB_OUTPUT"
+          echo "e=$e" >> "$GITHUB_OUTPUT"
+          echo "prev kernel=$k efi=$e"
+
+      - name: dispatch the kernel build
+        run: gh workflow run unixnu-kernel.yml -R "$GITHUB_REPOSITORY" --ref main -f steps=kernel
+
+      - name: wait for the kernel run
+        id: k
+        run: |
+          set -u
+          prev='${{ steps.prev.outputs.k }}'
+          ok=0
+          for i in $(seq 1 300); do
+            sleep 20
+            row=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-kernel.yml --limit 1 --json databaseId,status,conclusion --jq '.[0]|"\(.databaseId)|\(.status)|\(.conclusion // "none")'"'"'' 2>/dev/null) || { echo jitter; continue; }
+            [ -z "$row" ] && continue
+            id="${row%%|*}"; rest="${row#*|}"; st="${rest%%|*}"; concl="${rest#*|}"
+            echo "kernel $id $st $concl"
+            if [ "$id" != "$prev" ] && [ "$st" = completed ]; then
+              echo "kid=$id" >> "$GITHUB_OUTPUT"; echo "concl=$concl" >> "$GITHUB_OUTPUT"; ok=1; break
+            fi
+          done
+          [ "$ok" = 1 ] || { echo 'kernel run never completed' >&2; exit 1; }
+
+      - name: stop when the kernel failed
+        if: steps.k.outputs.concl != 'success'
+        run: |
+          echo "kernel failed: ${{ steps.k.outputs.concl }} id ${{ steps.k.outputs.kid }}" >&2
+          exit 1
+
+      - name: dispatch the payload volume
+        run: gh workflow run unixnu-efi.yml -R "$GITHUB_REPOSITORY" --ref main -f kernel_run_id=${{ steps.k.outputs.kid }}
+
+      - name: wait for the payload run
+        id: e
+        run: |
+          set -u
+          prev='${{ steps.prev.outputs.e }}'
+          ok=0
+          for i in $(seq 1 300); do
+            sleep 20
+            row=$(gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-efi.yml --limit 1 --json databaseId,status,conclusion --jq '.[0]|"\(.databaseId)|\(.status)|\(.conclusion // "none")'"'"'' 2>/dev/null) || { echo jitter; continue; }
+            [ -z "$row" ] && continue
+            id="${row%%|*}"; rest="${row#*|}"; st="${rest%%|*}"; concl="${rest#*|}"
+            echo "efi $id $st $concl"
+            if [ "$id" != "$prev" ] && [ "$st" = completed ]; then
+              echo "eid=$id" >> "$GITHUB_OUTPUT"; echo "concl=$concl" >> "$GITHUB_OUTPUT"; ok=1; break
+            fi
+          done
+          [ "$ok" = 1 ] || { echo 'payload run never completed' >&2; exit 1; }
+
+      - name: stop when the payload failed
+        if: steps.e.outputs.concl != 'success'
+        run: |
+          echo "payload failed: ${{ steps.e.outputs.concl }} id ${{ steps.e.outputs.eid }}" >&2
+          exit 1
+
+      - name: fetch and gate the payload
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          gh run download ${{ steps.e.outputs.eid }} -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D out
+          python3 - <<'PY'
+          import struct, sys
+          m = open('out/rmx1971-payload.img', 'rb').read()
+          bs = m[:512]
+          bps = struct.unpack_from('<H', bs, 11)[0]; spc = bs[13]
+          rsvd = struct.unpack_from('<H', bs, 14)[0]; nfat = bs[16]
+          fatsz = struct.unpack_from('<I', bs, 36)[0]
+          root = struct.unpack_from('<I', bs, 44)[0]
+          csize = bps * spc
+          data0 = rsvd * bps + nfat * fatsz * bps
+          fat = m[rsvd*bps: rsvd*bps + fatsz*bps]
+          def nxt(c):
+              return struct.unpack_from('<I', fat, c*4)[0] & 0x0FFFFFFF
+          def chain(c, limit=None):
+              out = bytearray()
+              while 2 <= c < 0x0FFFFFF8:
+                  out += m[data0 + (c-2)*csize:][:csize]
+                  c = nxt(c)
+                  if limit and len(out) >= limit:
+                      break
+              return bytes(out)
+          def walk(c, p, d=0):
+              r = []; data = chain(c)
+              for i in range(0, len(data) - 32, 32):
+                  e = data[i:i+32]
+                  if e[0] in (0, 0xE5) or e[11] == 0x0F or (e[11] & 0x08):
+                      continue
+                  nm = e[:11].decode('latin1').rstrip()
+                  sz = struct.unpack_from('<I', e, 28)[0]
+                  cl = struct.unpack_from('<H', e, 26)[0] | (struct.unpack_from('<H', e, 20)[0] << 16)
+                  if e[11] & 0x10:
+                      if d < 3:
+                          r += walk(cl, p + '/' + nm, d + 1)
+                  else:
+                      r.append((p + '/' + nm, sz, cl))
+              return r
+          files = walk(root, '')
+          cand = [f for f in files if 'KERNEL' in f[0].upper()]
+          assert cand, 'no kernel in the ESP'
+          name, size, cl = max(cand, key=lambda x: x[1])
+          k = chain(cl, size + csize)[:size]
+          print('kernel', name, len(k))
+          bad = 0
+          for label, pat in [('15an marker', b'15an '),
+                             ('P1 rows', b'P1 lk=%llx scr=%llx lu=%llx'),
+                             ('flush sequence', bytes.fromhex('9f3a03d51f8308d59f3b03d5df3f03d5'))]:
+              n = k.count(pat)
+              print('%-14s %d' % (label, n))
+              if n < 1:
+                  bad = 1
+          tlbi = k.count(bytes.fromhex('1f8308d5'))
+          print('tlbi vmalle1is %d (was 27)' % tlbi)
+          if tlbi != 28:
+              bad = 1
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: publish
+        run: |
+          set -euxo pipefail
+          cd out
+          xz -9 -T0 -k rmx1971-payload.img
+          sha256sum rmx1971-payload.img rmx1971-payload.img.xz
+          tag="payload-${{ steps.e.outputs.eid }}"
+          gh release create "$tag" rmx1971-payload.img rmx1971-payload.img.xz \
+            -R "$GITHUB_REPOSITORY" -t "payload $tag (15an)" \
+            -n "kernel ${{ steps.k.outputs.kid }}, payload ${{ steps.e.outputs.eid }}; flush patch applies, vmalle1is count 28, 15an marker in the panic row"

@@ -74,3 +74,6 @@ rmx1901-decmpfs-result-probe.patch
 # the same vnode reports. A rmxV row proves the type 4 path is alive; no row proves
 # the read never reaches decmpfs.
 zzzz-rmx1901-12ac-validate.patch
+# 12al landed too early: its kern_exec hunk expects the file after rmx1901-exec-panel has already put the enter/OK lines in, so the 12al kernel run died at "error: patch failed: bsd/kern/kern_exec.c:7141".
+# The zlib half is harmless there and stays where it is; this one carries only the kern_exec half and lands after exec-panel, which is the only position where that context exists.
+zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch

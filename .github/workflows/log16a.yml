@@ -1,0 +1,47 @@
+name: log16a - pull the compile error out of the failed kernel run
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/log16a.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: fetch the failed log
+        run: |
+          set +e
+          ID=46713281506
+          gh run view $ID --repo $GITHUB_REPOSITORY --log-failed > raw.log 2>&1
+          echo "raw bytes: $(wc -c < raw.log)" > 16a-build.txt
+          grep -n -i "error" raw.log | head -60 >> 16a-build.txt
+          echo "--- BootProgress context ---" >> 16a-build.txt
+          grep -n "BootProgress" raw.log | head -40 >> 16a-build.txt
+          echo "--- tail ---" >> 16a-build.txt
+          tail -40 raw.log >> 16a-build.txt
+          cat 16a-build.txt
+
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 16a-build.txt 2>/dev/null || true
+          git commit -m "log16a: compile error" || true
+          git push || true

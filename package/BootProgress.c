@@ -897,7 +897,7 @@ void boot_progress_irq(uint64_t pc,uint64_t psr,uint64_t sp) {
             __asm__ __volatile__("mrs %0,esr_el1":"=r"(es));
             __atomic_store_n(&bp_p1_far,fa,__ATOMIC_RELAXED);
             __atomic_store_n(&bp_p1_esr,es,__ATOMIC_RELAXED);
-            __asm__ __volatile__("mrs %0,sp_el0":"=r"(s0));
+            __asm__ __volatile__("mrs %0,spsr_el1":"=r"(s0));
             __atomic_store_n(&bp_p1_sp0,s0,__ATOMIC_RELAXED);
             __atomic_store_n(&bp_p1_lastk,pc,__ATOMIC_RELAXED);
             __atomic_store_n(&bp_p1_lastkpsr,psr,__ATOMIC_RELAXED);

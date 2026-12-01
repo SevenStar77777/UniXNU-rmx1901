@@ -1,0 +1,152 @@
+name: chain17 - full screen kernel console pager
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain17.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: write the pre-build patch
+        run: |
+          set -euo pipefail
+          cat > prebuild.sh <<'SH'
+          python3 - <<'PY'
+          import os, re
+          root = os.environ.get('DEVICE_DIR', '.')
+          hit = None
+          for dp, dn, fn in os.walk(root):
+              if '.git' in dp:
+                  continue
+              for f in fn:
+                  if f.endswith(('.h', '.c', '.hpp')):
+                      p = os.path.join(dp, f)
+                      try:
+                          s = open(p, errors='ignore').read()
+                      except Exception:
+                          continue
+                      if re.search(r'#define\s+BP_LOGS\s+\d+', s):
+                          hit = p
+                          break
+              if hit:
+                  break
+          assert hit, 'BP_LOGS not found'
+          s = open(hit).read()
+          s2, n = re.subn(r'#define\s+BP_LOGS\s+\d+', '#define BP_LOGS 184', s)
+          assert n == 1, ('BP_LOGS replacements %d' % n)
+          open(hit, 'w').write(s2)
+          print('BP_LOGS 184 in', hit)
+
+          p = os.path.join(root, 'package', 'BootProgress.c')
+          s = open(p).read()
+          anchor = "  const struct bp_core *visible=started ? &render_snapshot : &state;"
+          assert s.count(anchor) == 1, ('anchor count %d' % s.count(anchor))
+          block = anchor + '''
+
+  /* chain17: alternate the whole panel with a full-screen kernel console page.
+     The 7-line console section sits at rows 16..23 and the process-exit block
+     repaints those same rows, so the kernel text has never been readable in a
+     photograph. This page uses rows 1..46 and walks backwards through the ring
+     in 46-line pages, newest page first; it alternates with the counter page
+     every 6 s so both remain photographable. */
+  {
+    unsigned lpages = (BP_LOGS > 46) ? (BP_LOGS / 46) : 1;
+    unsigned slot = now / 6;
+    if (slot & 1u) {
+      unsigned pg = (slot / 2) % lpages;
+      unsigned last = visible->logs[visible->log_row][0] ? visible->log_row
+                    : (visible->log_row + BP_LOGS - 1) % BP_LOGS;
+      char hb[BP_COLS];
+      snprintf(hb, sizeof(hb), "KERNEL CONSOLE page %u/%u  lines %u..%u back from newest",
+               pg + 1, lpages, pg * 46, pg * 46 + 45);
+      bar(0, hb, 0xffffffff, BP_BAR_LIVE);
+      for (unsigned r = 0; r < 46; ++r) {
+        unsigned k = pg * 46 + r;
+        line(1 + r, (k < BP_LOGS) ? visible->logs[(last + BP_LOGS - k) % BP_LOGS] : "", 0xffffffff);
+      }
+      return;
+    }
+  }'''
+          s = s.replace(anchor, block)
+          open(p, 'w').write(s)
+          print('pager inserted', len(s))
+          PY
+          SH
+          wc -l prebuild.sh
+
+      - name: dry-run then dispatch and watch
+        run: |
+          set +e
+          cp package/BootProgress.c /tmp/orig.c
+          DEVICE_DIR="$PWD" bash prebuild.sh > prebuild.log 2>&1
+          RC=$?
+          cat prebuild.log
+          printf 'chain17\nprebuild_rc=%s\n' "$RC" > 17-report.txt
+          head -60 prebuild.log >> 17-report.txt
+          if [ "$RC" != "0" ]; then
+            echo "prebuild failed, nothing dispatched" >> 17-report.txt
+            cat 17-report.txt
+            exit 0
+          fi
+          git diff > pager.raw 2>&1
+          head -80 pager.raw >> 17-report.txt
+          python3 - <<'PY' > body.json
+          import json
+          pb = open('prebuild.sh').read()
+          print(json.dumps({"ref": "main", "inputs": {
+              "device_repository": "SevenStar77777/UniXNU-rmx1901",
+              "device_ref": "main",
+              "unixnu_ref": "main",
+              "defconfig": "rmx1901_defconfig",
+              "steps": "kernel payload",
+              "xcode": "26.6",
+              "pre_build": pb}}))
+          PY
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json
+          echo "dispatched"
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=5" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 17-report.txt
+          CONC=""
+          for i in $(seq 1 100); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 30
+          done
+          echo "conclusion=$CONC" >> 17-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | "job " + .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 17-report.txt 2>&1
+          if [ "$CONC" != "success" ]; then
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw.log 2>&1
+            echo "--- diagnostics ---" >> 17-report.txt
+            grep -n -i "error" raw.log | head -60 >> 17-report.txt
+            grep -n "BootProgress.c:" raw.log | head -40 >> 17-report.txt
+          fi
+          cat 17-report.txt
+
+      - name: commit the report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -- . 2>/dev/null || true
+          git add -A 17-report.txt 2>/dev/null || true
+          git commit -m "chain17 report" || true
+          git push || true

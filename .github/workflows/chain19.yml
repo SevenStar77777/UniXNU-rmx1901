@@ -1,5 +1,5 @@
 name: chain19 - msgbuf with repeat collapse and pre-flood pages
-# v3: pre_build -> tools/pre19.sh (openssl base64, macOS-safe)
+# v4: pre_build = bash "$DEVICE_DIR/tools/pre19.sh" (absolute, pre_build cwd is the UniXNU checkout)
 
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
           RC=$?
           cat prebuild.log
           git diff > msgbuf.raw 2>&1
-          printf 'chain19 v3\nprebuild_rc=%s\n' "$RC" > 19-report.txt
+          printf 'chain19 v4\nprebuild_rc=%s\n' "$RC" > 19-report.txt
           head -20 prebuild.log >> 19-report.txt
           head -40 msgbuf.raw >> 19-report.txt
           git checkout -- package/BootProgress.c 2>/dev/null
@@ -67,7 +67,7 @@ jobs:
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw.log 2>&1
             echo "--- diagnostics ---" >> 19-report.txt
             grep -n -i "error" raw.log | head -60 >> 19-report.txt
-            grep -n "pre-build\|pre_build\|BootProgress\|base64" raw.log | head -40 >> 19-report.txt
+            grep -n "pre-build\|pre_build\|BootProgress\|pre19" raw.log | head -40 >> 19-report.txt
           fi
           cat 19-report.txt
 

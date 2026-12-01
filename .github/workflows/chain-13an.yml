@@ -1,0 +1,76 @@
+name: assemble and release payload 13an from kernel run 46669904004
+
+# The 13an kernel built (run 46669904004, head d270aa57). Only the chain job of panel-13an died,
+# in its wait step: `set -eu` plus one transient `gh run list` hiccup kills the step outright, which
+# is what happened to 12an as well. So this one does not guess the newest run: it names the kernel
+# run it wants, dispatches the volume, and turns every poll into a value that cannot kill the step.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain-13an.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  volume:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KID: "46669904004"
+    steps:
+      - name: dispatch the payload volume for that kernel run
+        run: |
+          gh workflow run unixnu-efi.yml -R "$GITHUB_REPOSITORY" --ref main -f kernel_run_id="$KID"
+          sleep 25
+          gh run list -R "$GITHUB_REPOSITORY" --workflow unixnu-efi.yml --limit 3 \
+            --json databaseId,status,conclusion,createdAt || true
+
+      - name: wait for that payload run
+        id: e
+        run: |
+          set -u
+          fid=''
+          for i in $(seq 1 150); do
+            sleep 20
+            row=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-efi.yml/runs?per_page=3" \
+              --jq '.workflow_runs[] | select(.head_branch=="main") | "\(.id) \(.status) \(.conclusion) \(.created_at)"' 2>/dev/null || true)
+            [ -n "$row" ] || { echo "poll $i: no answer, retrying"; continue; }
+            echo "poll $i:"; echo "$row"
+            newest=$(echo "$row" | head -1 | cut -d' ' -f1)
+            status=$(echo "$row" | head -1 | cut -d' ' -f2)
+            concl=$(echo "$row" | head -1 | cut -d' ' -f3)
+            [ -n "$newest" ] || continue
+            [ "$status" = "completed" ] || continue
+            fid="$newest"
+            echo "eid=$fid" >> "$GITHUB_OUTPUT"
+            echo "concl=$concl" >> "$GITHUB_OUTPUT"
+            break
+          done
+          if [ -z "$fid" ]; then echo 'no payload run completed in time' >&2; exit 1; fi
+          echo "payload run $fid -> $concl"
+          [ "$concl" = "success" ] || { echo "payload run failed: $concl" >&2; exit 1; }
+
+      - name: publish the payload as a release
+        run: |
+          set -o pipefail
+          eid='${{ steps.e.outputs.eid }}'
+          mkdir -p out && cd out
+          gh run download "$eid" -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D .
+          ls -l
+          xz -9 -T0 rmx1971-payload.img
+          sha256sum rmx1971-payload.img rmx1971-payload.img.xz | tee sha13an.txt
+          gh release create "payload-$eid" rmx1971-payload.img rmx1971-payload.img.xz \
+            -R "$GITHUB_REPOSITORY" \
+            -t "payload $eid (13an)" \
+            -n "kernel run $KID, payload run $eid. 13an drops every EL1 and 0 TLB entry before pid 1 returns to EL0 and prints sp_el0 (s=) and the argv scratch address (scr=) on rows 25/26; the rmxZ row is tagged v13an."
+          echo "flash: fastboot flash vm-system rmx1971-payload.img"

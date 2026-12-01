@@ -7,6 +7,11 @@ rmx1901-decmpfs-type4-zlib.patch
 # the carrier creates.  No VNOP_READ on the compressed vnode, resource
 # fork through xattr then named stream, kmem_alloc, rows after exec.
 zzzzz-rmx1901-12ae-fetch.patch
+# 12af: the 12ae panel shows the fork is real (sz 223318, got 223318,
+# nonzero 222394) and its first bytes are 00 00 01 00, i.e. a resource
+# fork header, so the zlib stream does not start at 0..16.  This parses
+# the header, scans three 64 byte windows, then tries bare deflate.
+zzzzzz-rmx1901-12af-rsrc-offset.patch
 # Root device on the internal UFS. Applied to every build of this board:
 # without it XNU reaches bsd_init and then idles forever waiting for a root device.
 sweet-ufs-root.patch

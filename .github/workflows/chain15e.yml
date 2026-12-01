@@ -1,0 +1,166 @@
+name: chain15e - read the 15b kernel out of the payload and report the numbers
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain15e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: find the newest successful payload run
+        id: e
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          repo = os.environ["GITHUB_REPOSITORY"]
+          def api(path):
+              return json.loads(subprocess.check_output(["gh", "api", path], text=True))
+          runs = api("repos/%s/actions/workflows/unixnu-efi.yml/runs?per_page=5" % repo)["workflow_runs"]
+          for r in runs:
+              print("efi", r["id"], r["status"], r["conclusion"], r["created_at"], flush=True)
+          ok = [r for r in runs if r["status"] == "completed" and r["conclusion"] == "success"]
+          if not ok:
+              raise SystemExit("no successful payload run")
+          e = ok[0]
+          print("using", e["id"], flush=True)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("eid=%s\n" % e["id"])
+          PY
+
+      - name: fetch the payload volume
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          gh run download ${{ steps.e.outputs.eid }} -R "$GITHUB_REPOSITORY" -n rmx1971-payload -D out
+          ls -l out
+
+      - name: report
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          import hashlib, mmap, re, struct
+
+          rep = []
+          def say(*a):
+              s = " ".join(str(x) for x in a)
+              print(s, flush=True)
+              rep.append(s)
+
+          f = open("out/rmx1971-payload.img", "rb")
+          m = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+          say("payload run", "${{ steps.e.outputs.eid }}")
+          say("image bytes", len(m))
+          bs = m[:512]
+          bps = struct.unpack_from("<H", bs, 11)[0]
+          spc = bs[13]
+          rsvd = struct.unpack_from("<H", bs, 14)[0]
+          nfat = bs[16]
+          fatsz = struct.unpack_from("<I", bs, 36)[0]
+          root = struct.unpack_from("<I", bs, 44)[0]
+          csize = bps * spc
+          data0 = rsvd * bps + nfat * fatsz * bps
+          fat_off = rsvd * bps
+          say("bps", bps, "spc", spc, "rsvd", rsvd, "nfat", nfat, "fatsz", fatsz, "data0", data0, "csize", csize)
+
+          def nxt(c):
+              return struct.unpack_from("<I", m, fat_off + c * 4)[0] & 0x0FFFFFFF
+
+          def chain(c):
+              parts = []
+              guard = 0
+              while 2 <= c < 0x0FFFFFF8:
+                  o = data0 + (c - 2) * csize
+                  parts.append(m[o:o + csize])
+                  c = nxt(c)
+                  guard += 1
+                  if guard > 400000:
+                      raise SystemExit("chain runaway")
+              return b"".join(parts)
+
+          def walk(c, p, d=0):
+              r = []
+              data = chain(c)
+              for i in range(0, len(data) - 32, 32):
+                  e = data[i:i + 32]
+                  if e[0] in (0, 0xE5) or e[11] == 0x0F or (e[11] & 0x08):
+                      continue
+                  nm = e[:11].decode("latin1").rstrip()
+                  sz = struct.unpack_from("<I", e, 28)[0]
+                  cl = struct.unpack_from("<H", e, 26)[0] | (struct.unpack_from("<H", e, 20)[0] << 16)
+                  if e[11] & 0x10:
+                      if d < 4:
+                          r += walk(cl, p + "/" + nm, d + 1)
+                  else:
+                      r.append((p + "/" + nm, sz, cl))
+              return r
+
+          files = walk(root, "")
+          say("files", len(files))
+          for x in sorted(files, key=lambda y: -y[1])[:12]:
+              say("file", x[0], x[1])
+          cand = [x for x in files if "KERNEL" in x[0].upper()]
+          if not cand:
+              open("gate-15b.txt", "w").write("\n".join(rep) + "\nno kernel in the ESP\n")
+              raise SystemExit("no kernel in the ESP")
+          name, size, cl = max(cand, key=lambda x: x[1])
+          got = 0
+          parts = []
+          c = cl
+          while 2 <= c < 0x0FFFFFF8 and got < size:
+              o = data0 + (c - 2) * csize
+              parts.append(m[o:o + csize])
+              got += csize
+              c = nxt(c)
+          k = b"".join(parts)[:size]
+          say("kernel", name, "size", size, "read", len(k))
+          say("sha256", hashlib.sha256(k).hexdigest())
+
+          def cnt(pat):
+              return k.count(pat)
+
+          say("count_15an___", cnt(b"15an "))
+          say("count_15an", cnt(b"15an"))
+          say("count_flush__", cnt(bytes.fromhex("9f3a03d51f8308d59f3b03d5df3f03d5")))
+          say("count_dsbishst", cnt(bytes.fromhex("9f3a03d5")))
+          say("count_tlbi___", cnt(bytes.fromhex("1f8308d5")))
+          say("count_dsbish_", cnt(bytes.fromhex("9f3b03d5")))
+          say("count_isb____", cnt(bytes.fromhex("df3f03d5")))
+
+          pat = re.compile(rb"[\x20-\x7e]{6,80}")
+          seen = []
+          for mo in pat.finditer(k):
+              s = mo.group()
+              if (b"15an" in s or b"%llx" in s or b"instr=" in s or b"P1 " in s) and s not in seen:
+                  seen.append(s)
+          say("strings", len(seen))
+          for s in seen[:60]:
+              say("str", s.decode("latin1"))
+
+          open("gate-15b.txt", "w").write("\n".join(rep) + "\n")
+          PY
+
+      - name: commit the report
+        run: |
+          set -euxo pipefail
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/gate-15b.txt" \
+            -f message="gate report for payload ${{ steps.e.outputs.eid }}" \
+            -f branch=main \
+            -f content="$(base64 -w0 gate-15b.txt)" > /dev/null
+          echo committed

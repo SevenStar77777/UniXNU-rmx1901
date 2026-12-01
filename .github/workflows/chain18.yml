@@ -1,0 +1,91 @@
+name: chain18 - read the kernel message buffer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain18.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: dry-run the msgbuf patch
+        run: |
+          set +e
+          cp package/BootProgress.c /tmp/orig_bp.c
+          DEVICE_DIR="$PWD" python3 tools/chain18_msgbuf.py > prebuild.log 2>&1
+          RC=$?
+          cat prebuild.log
+          git diff > msgbuf.raw 2>&1
+          printf 'chain18\nprebuild_rc=%s\n' "$RC" > 18-report.txt
+          head -20 prebuild.log >> 18-report.txt
+          head -40 msgbuf.raw >> 18-report.txt
+          git checkout -- package/BootProgress.c
+          if [ "$RC" != "0" ]; then
+            echo "prebuild failed, nothing dispatched" >> 18-report.txt
+            cat 18-report.txt
+            exit 0
+          fi
+          echo "prebuild ok"
+
+      - name: dispatch the kernel build and watch it
+        run: |
+          set +e
+          python3 - <<'PY' > body.json
+import json
+pb = "cd \"${DEVICE_DIR:-$PWD}\"\npython3 tools/chain18_msgbuf.py\n"
+print(json.dumps({"ref": "main", "inputs": {
+    "device_repository": "SevenStar77777/UniXNU-rmx1901",
+    "device_ref": "main",
+    "unixnu_ref": "main",
+    "defconfig": "rmx1901_defconfig",
+    "steps": "kernel payload",
+    "xcode": "26.6",
+    "pre_build": pb}}))
+PY
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch failed" >> 18-report.txt
+          echo "dispatched"
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=5" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 18-report.txt
+          CONC=""
+          for i in $(seq 1 100); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 30
+          done
+          echo "conclusion=$CONC" >> 18-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | "job " + .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 18-report.txt 2>&1
+          if [ "$CONC" != "success" ]; then
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw.log 2>&1
+            echo "--- diagnostics ---" >> 18-report.txt
+            grep -n -i "error" raw.log | head -60 >> 18-report.txt
+            grep -n "BootProgress" raw.log | head -40 >> 18-report.txt
+          fi
+          cat 18-report.txt
+
+      - name: commit the report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -- package 2>/dev/null || true
+          git add -A 18-report.txt 2>/dev/null || true
+          git commit -m "chain18 report" || true
+          git push || true

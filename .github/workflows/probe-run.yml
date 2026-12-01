@@ -1,0 +1,176 @@
+name: land current patch, build kernel, build payload volume, publish
+
+# One generic chain, no more one workflow per round.  Pushing
+# patches/xnu/current.txt is the whole trigger; the file names the patch, where
+# it comes from and which series line it goes after:
+#
+#   round=12ah
+#   name=zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+#   after=zzzzzzz-rmx1901-12ag-fork-walk.patch
+#   url=https://aka.doubaocdn.com/s/XXXX
+#   note=comment line|second comment line
+#
+# Steps: land the patch into the series, dispatch unixnu-kernel.yml steps=kernel
+# (~20 min), dispatch unixnu-efi.yml with that run id (~8 min), download
+# rmx1971-payload, xz it, publish release payload-<efi run id>.
+#
+# Two rules already paid for stay baked in: the run shell must not be
+# `bash -eo pipefail` (a producer piped into head dies of SIGPIPE and kills the
+# step in zero seconds), and dispatching a workflow needs `actions: write`.
+# Never `git push || echo` around the verification -- that is how a run goes
+# green with nothing on main.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "patches/xnu/current.txt"
+      - ".github/workflows/probe-run.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Land the current patch
+        run: |
+          set -u
+          CUR=patches/xnu/current.txt
+          ROUND=$(sed -n 's/^round=//p' "$CUR" | head -1)
+          NAME=$(sed -n 's/^name=//p' "$CUR" | head -1)
+          AFTER=$(sed -n 's/^after=//p' "$CUR" | head -1)
+          URL=$(sed -n 's/^url=//p' "$CUR" | head -1)
+          NOTE=$(sed -n 's/^note=//p' "$CUR" | head -1)
+          echo "round=$ROUND"
+          echo "name=$NAME"
+          echo "after=$AFTER"
+          test -n "$ROUND"
+          test -n "$NAME"
+          test -n "$AFTER"
+          test -n "$URL"
+          echo "ROUND=$ROUND" >> "$GITHUB_ENV"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+          curl -fsSL "$URL" -o "patches/xnu/$NAME"
+          wc -l "patches/xnu/$NAME"
+          head -4 "patches/xnu/$NAME"
+          python3 - "$NAME" "$AFTER" "$NOTE" <<'PY'
+          import sys
+          name, after, note = sys.argv[1], sys.argv[2], sys.argv[3]
+          p = 'patches/xnu/series'
+          s = open(p).read()
+          line = name + '\n'
+          if line in s:
+              print('series already has the line')
+          else:
+              assert after + '\n' in s, 'series lost the anchor line: ' + after
+              block = ''
+              for part in note.split('|'):
+                  if part.strip():
+                      block += '# ' + part.strip() + '\n'
+              s = s.replace(after + '\n', after + '\n' + block + line, 1)
+              open(p, 'w').write(s)
+              print('series updated')
+          i = s.find(name)
+          print(s[max(0, i - 500):i + 200])
+          PY
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git commit -m "$ROUND: land $NAME" || echo "nothing to commit"
+          git ls-files --error-unmatch "patches/xnu/$NAME"
+          git push
+          git fetch -q origin main
+          git cat-file -e "origin/main:patches/xnu/$NAME"
+          echo "remote patch lines: $(git show origin/main:patches/xnu/$NAME | wc -l)"
+          echo "remote series mentions the round: $(git show origin/main:patches/xnu/series | grep -c "$ROUND")"
+          git log --oneline -2
+
+      - name: Kernel
+        run: |
+          set -u
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "newest kernel run before dispatch: $before"
+          gh workflow run unixnu-kernel.yml --repo "$REPO" \
+            -f device_repository="$REPO" -f device_ref=main \
+            -f defconfig=rmx1901_defconfig -f steps=kernel
+          kid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then kid="$now"; break; fi
+          done
+          if [ -z "$kid" ]; then echo "no new kernel run appeared"; exit 1; fi
+          echo "KID=$kid" >> "$GITHUB_ENV"
+          echo "kernel run: $kid"
+          for i in $(seq 1 300); do
+            s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 20
+          done
+          gh run view "$kid" --repo "$REPO" --json status,conclusion --jq '"kernel run \(.status) \(.conclusion)"'
+          c=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion')
+          test "$c" = "success"
+
+      - name: Payload volume
+        run: |
+          set -u
+          if [ -z "${KID:-}" ]; then echo "no kernel run id"; exit 1; fi
+          before=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh workflow run unixnu-efi.yml --repo "$REPO" -f kernel_run_id="$KID"
+          eid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then eid="$now"; break; fi
+          done
+          if [ -z "$eid" ]; then echo "no new payload run appeared"; exit 1; fi
+          echo "EID=$eid" >> "$GITHUB_ENV"
+          echo "payload run: $eid"
+          for i in $(seq 1 300); do
+            s=$(gh run view "$eid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 20
+          done
+          gh run view "$eid" --repo "$REPO" --json status,conclusion --jq '"payload run \(.status) \(.conclusion)"'
+
+      - name: Publish
+        if: always()
+        run: |
+          set -u
+          echo "ROUND=${ROUND:-none} KID=${KID:-none} EID=${EID:-none}"
+          if [ -z "${KID:-}" ]; then echo "kernel never started"; exit 1; fi
+          if [ -z "${EID:-}" ]; then
+            echo "payload run never started; kernel failed"
+            gh run view "$KID" --repo "$REPO" --log-failed || true
+            exit 1
+          fi
+          rm -rf /tmp/p
+          mkdir -p /tmp/p
+          gh run download "$EID" --repo "$REPO" -n rmx1971-payload -D /tmp/p || echo "artifact download failed"
+          find /tmp/p -type f
+          img=$(find /tmp/p -type f -name '*.img' -print -quit)
+          echo "img=[${img:-none}]"
+          if [ -z "${img:-}" ]; then echo "no image in the artifact"; exit 1; fi
+          sha256sum "$img"
+          stat -c '%s %n' "$img"
+          xz -9 -T0 -k "$img"
+          gh release delete "payload-$EID" --repo "$REPO" --yes > /dev/null 2>&1 || true
+          gh release create "payload-$EID" --repo "$REPO" \
+            --title "payload volume $EID ($ROUND, kernel $KID)" \
+            --notes "$ROUND: ${NOTE:-see patches/xnu/series}" \
+            "$img" "$img.xz"

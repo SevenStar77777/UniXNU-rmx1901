@@ -1,0 +1,5 @@
+round=12ah
+name=zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+after=zzzzzzz-rmx1901-12ag-fork-walk.patch
+url=https://aka.doubaocdn.com/s/n0DLnt6WmR
+note=12ah: decmpfs type 4 keeps its payload in the resource fork as a chunked stream -- a chunk table, then independent zlib streams of at most 64 KiB of output each -- so no single inflate over the whole fork can ever end with usz bytes, at any offset, with any windowBits, which is why every round since 12v came back Z_DATA_ERROR.|rmx_chunks() walks the streams instead: inflate one to its end, continue at the byte right after it (tolerating up to 16 bytes of padding or a length prefix), stop once usz bytes are out.  A single continuous stream is just a walk of one chunk, so this also covers the old case.|New probe row: rmxN ck<chunks> tot<bytes> oz<zlib errno>.

@@ -1,0 +1,19 @@
+diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
+index 3f99506..35743b5 100644
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -1048,7 +1048,13 @@ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+ 			    &rmx_f_tb_cnt, &rmx_f_tb_ok, &rmx_f_tb_tot,
+ 			    &rmx_f_tb_bad);
+ 			if (rmx_f_inf == 0) {
+-				rmx_f_zoff = (int)t0_off;
++				/* first stream = base + 4 + entries[0].off */
++				size_t s0 = base + 4;
++
++				if (rmx_f_tb_cnt > 0 && base + 12 <= csz) {
++					s0 += (size_t)rmx_le32(c + base + 8);
++				}
++				rmx_f_zoff = (int)s0;
+ 				rmx_f_wb = 15;
+ 				rmx_f_z = 0;
+ 			}

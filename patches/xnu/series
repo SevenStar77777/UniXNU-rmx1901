@@ -24,6 +24,8 @@ zzzzzzzz-rmx1901-12ah-chunk-walk.patch
 # The nine lengths sum to 223012 and the nine blocks inflate to 561856 bytes starting cf fa ed fe -- a 64 bit Mach-O.  So the payload is plain per-block zlib and nothing has to be discovered at runtime: walk the table, hand inflate exactly len bytes per block, append.
 # 12ah got ck1 tot65536 oz-3: the first block at 336 decoded to a full 64 KiB and the stream chaining after it failed, which is why the table is used instead.  New probe row: rmxP tb<count> ok<blocks> tot<bytes> bad<first failing block>.
 zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+# 12ai used t0_off, a variable that 12af/12ag deleted, so the 12ai build died undeclared. This fixes the probe value to base+4+entries[0].off (336 on the real fork).
+zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
 # Root device on the internal UFS. Applied to every build of this board:
 # without it XNU reaches bsd_init and then idles forever waiting for a root device.
 sweet-ufs-root.patch

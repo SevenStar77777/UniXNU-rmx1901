@@ -27,7 +27,6 @@ jobs:
       - name: dry-run the msgbuf patch
         run: |
           set +e
-          cp package/BootProgress.c /tmp/orig_bp.c
           DEVICE_DIR="$PWD" python3 tools/chain18_msgbuf.py > prebuild.log 2>&1
           RC=$?
           cat prebuild.log
@@ -46,18 +45,8 @@ jobs:
       - name: dispatch the kernel build and watch it
         run: |
           set +e
-          python3 - <<'PY' > body.json
-import json
-pb = "cd \"${DEVICE_DIR:-$PWD}\"\npython3 tools/chain18_msgbuf.py\n"
-print(json.dumps({"ref": "main", "inputs": {
-    "device_repository": "SevenStar77777/UniXNU-rmx1901",
-    "device_ref": "main",
-    "unixnu_ref": "main",
-    "defconfig": "rmx1901_defconfig",
-    "steps": "kernel payload",
-    "xcode": "26.6",
-    "pre_build": pb}}))
-PY
+          python3 tools/dispatch18.py > body.json
+          head -c 600 body.json
           gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch failed" >> 18-report.txt
           echo "dispatched"
           sleep 25

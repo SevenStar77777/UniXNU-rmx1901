@@ -1,0 +1,51 @@
+name: fetch20 - publish the chain20 kernel as a release asset
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/fetch20.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: "46750578265"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: wait for the build, then publish the kernel
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 120); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then break; fi
+            sleep 30
+          done
+          if [ "$ST" != "completed" ] || [ "$CN" != "success" ]; then
+            echo "run $RUN_ID status=$ST conclusion=$CN"
+            exit 1
+          fi
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out
+          ls -l out
+          K=$(find out -name '*.macho' | head -1)
+          echo "kernel=$K"
+          sha256sum "$K" | tee kern.sha
+          gh release view "kernel-$RUN_ID" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "kernel-$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --title "20 kernel: type-4 flood silenced" \
+              --notes "Kernel from run $RUN_ID (chain20). decmpfs registration of an already-installed type returns 0 and the type-4 resource publish is dropped, so the prelinked AppleFSCompression kext stops printing EEXIST ~2000/s. chain19 msgbuf panel retained." \
+              "$K" kern.sha
+          echo done

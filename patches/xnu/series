@@ -12,6 +12,10 @@ zzzzz-rmx1901-12ae-fetch.patch
 # fork header, so the zlib stream does not start at 0..16.  This parses
 # the header, scans three 64 byte windows, then tries bare deflate.
 zzzzzz-rmx1901-12af-rsrc-offset.patch
+# 12ag: the 12af panel shows the fork header (d 256, m 223268, dl 223012),
+# so the data area at 256 starts with its own length + offset pair and
+# the payload sits behind it.  Read that pair, scan there, then sweep.
+zzzzzzz-rmx1901-12ag-fork-walk.patch
 # Root device on the internal UFS. Applied to every build of this board:
 # without it XNU reaches bsd_init and then idles forever waiting for a root device.
 sweet-ufs-root.patch

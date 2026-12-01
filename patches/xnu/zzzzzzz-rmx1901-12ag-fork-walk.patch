@@ -1,0 +1,149 @@
+diff --git a/bsd/kern/rmx1901_decmpfs_zlib.c b/bsd/kern/rmx1901_decmpfs_zlib.c
+index 8446c6f..5bd7995 100644
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -712,6 +712,9 @@ static int rmx_f_err;
+ static int rmx_f_hd_d;
+ static int rmx_f_hd_m;
+ static int rmx_f_hd_dl;
++static int rmx_f_hd_ro;
++static int rmx_f_hd_at;
++static int rmx_f_hd_nt;
+ static unsigned char rmx_f_hd_b[8];
+ 
+ static int
+@@ -856,43 +859,94 @@ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+ 	{
+ 		uint32_t d_off = rmx_be32(c);
+ 		uint32_t m_off = rmx_be32(c + 4);
++		uint32_t dl = rmx_be32(c + 8);
++		size_t base = (size_t)d_off;
++		size_t limit = base + (size_t)dl;
+ 		int k;
+ 
+ 		rmx_f_hd_d = (int)d_off;
+ 		rmx_f_hd_m = (int)m_off;
+-		rmx_f_hd_dl = (int)rmx_be32(c + 8);
++		rmx_f_hd_dl = (int)dl;
+ 		for (k = 0; k < 8; k++) {
+ 			rmx_f_hd_b[k] = c[k];
+ 		}
++		if (limit > csz) {
++			limit = csz;
++		}
+ 
+-		/* 12ae's window first, unchanged, then the header-derived starts. */
++		/* 12ae's 0..16 window first, unchanged. */
+ 		rmx_f_inf = rmx_inflate(o, usz, c, csz, &rmx_f_zoff,
+ 		    &rmx_f_wb, &rmx_f_z);
+-		for (k = 0; k < 3 && rmx_f_inf != 0; k++) {
+-			size_t st = (size_t)d_off + (size_t)k * 4;
+-			if (st + 8 >= csz) {
+-				continue;
++
++		/*
++		 * Round 12ag.  The 12af panel read the header exactly: data offset
++		 * 256, map 223268, data length 223012 (256 + 223012 = 223268, and
++		 * 223268 + 50 = 223318 = the fork size), first dwords 00000100 /
++		 * 00036824.  So the fork is a textbook resource fork -- and no zlib
++		 * header sat in 256..328, because the *data area* at 256 repeats the
++		 * pattern: a 4 byte resource length, a 4 byte offset to the resource
++		 * itself (again usually 0x100), and the payload behind it.
++		 *
++		 * So: read that inner pair, scan a wide window at the payload it
++		 * points to, then sweep the whole data area for a 0x78 header as the
++		 * backstop.  Everything stays cheap; a failed inflateInit is a few
++		 * microseconds.
++		 */
++		if (base + 8 <= csz) {
++			uint32_t r_len = rmx_be32(c + base);
++			uint32_t r_off = rmx_be32(c + base + 4);
++			size_t r_at = base + (size_t)r_off;
++
++			rmx_f_hd_ro = (int)r_off;
++			rmx_f_hd_at = (r_at < csz) ? (int)r_at : 0;
++			(void)r_len;
++
++			if (rmx_f_inf != 0 && r_at + 8 < csz) {
++				rmx_f_inf = rmx_scan_inflate(o, usz, c, csz,
++				    r_at, 256, &rmx_f_zoff, &rmx_f_wb, &rmx_f_z);
+ 			}
+-			rmx_f_inf = rmx_scan_inflate(o, usz, c, csz, st, 64,
+-			    &rmx_f_zoff, &rmx_f_wb, &rmx_f_z);
+-		}
+-		/* Last resort: a bare deflate stream has no two byte header for
+-		 * the filter above to recognise, so try the same starts raw. */
+-		for (k = 0; k < 3 && rmx_f_inf != 0; k++) {
+-			size_t st = (size_t)d_off + (size_t)k * 4;
+-			int last = 0;
+-
+-			if (st + 8 >= csz) {
+-				continue;
++			if (rmx_f_inf != 0 && r_at + 8 < csz) {
++				int last = 0;
++
++				if (rmx_try(o, usz, c, csz, (int)r_at,
++				    -15, &last) == 0) {
++					rmx_f_inf = 0;
++					rmx_f_zoff = (int)r_at;
++					rmx_f_wb = -15;
++					rmx_f_z = 0;
++				} else {
++					rmx_f_z = last;
++				}
+ 			}
+-			if (rmx_try(o, usz, c, csz, (int)st, -15, &last) == 0) {
+-				rmx_f_inf = 0;
+-				rmx_f_zoff = (int)st;
+-				rmx_f_wb = -15;
+-				rmx_f_z = 0;
+-			} else {
++		}
++
++		/* Backstop: every offset in the data area whose first byte is 0x78
++		 * and whose two byte header checks out. */
++		if (rmx_f_inf != 0) {
++			size_t s2;
++			int tried = 0;
++
++			for (s2 = base; (s2 + 2) < limit && tried < 64; s2++) {
++				int last = 0;
++
++				if (c[s2] != 0x78) {
++					continue;
++				}
++				if ((((size_t)c[s2] << 8) + (size_t)c[s2 + 1]) % 31
++				    != 0) {
++					continue;
++				}
++				tried++;
++				if (rmx_try(o, usz, c, csz, (int)s2, 15, &last) == 0) {
++					rmx_f_inf = 0;
++					rmx_f_zoff = (int)s2;
++					rmx_f_wb = 15;
++					rmx_f_z = 0;
++					break;
++				}
+ 				rmx_f_z = last;
+ 			}
++			rmx_f_hd_nt = tried;
+ 		}
+ 	}
+ 	if (rmx_f_inf != 0) {
+@@ -986,10 +1040,14 @@ rmx1901_probe_rows(void)
+ 	rmx_d(rmx_f_hd_m);
+ 	rmx_s(" dl");
+ 	rmx_d(rmx_f_hd_dl);
++	rmx_s(" ro");
++	rmx_d(rmx_f_hd_ro);
++	rmx_s(" at");
++	rmx_d(rmx_f_hd_at);
++	rmx_s(" t");
++	rmx_d(rmx_f_hd_nt);
+ 	rmx_s(" ");
+ 	rmx_hex4(rmx_f_hd_b);
+-	rmx_s(" ");
+-	rmx_hex4(rmx_f_hd_b + 4);
+ 	rmx_end();
+ 
+ 	rmx_begin();

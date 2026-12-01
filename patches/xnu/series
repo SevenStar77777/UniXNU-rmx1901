@@ -79,3 +79,5 @@ zzzz-rmx1901-12ac-validate.patch
 zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
 # 12am asks one question the 12al2 panel could not: has pid 1 ever been interrupted in EL0 (user mode)? The panel now counts pid 1 IRQ samples by privilege on row 24 (u=EL0, k=EL1, lastu=the last EL0 pc) and this patch tags the rmxZ row with v12am so a photograph names its own image.
 zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
+zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+zzzzzzzzzzzzzzzzzz-rmx1901-13an-tag.patch

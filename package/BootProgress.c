@@ -35,6 +35,11 @@ static uint64_t bp_p1_lastu;
 // register, so what is read is still the last synchronous abort that CPU took.
 static uint64_t bp_p1_far,bp_p1_esr,bp_p1_lastk,bp_p1_lastkpsr;
 static unsigned bp_p1_farn;
+// 13an: SP_EL0 at the sample (the user stack pointer this thread returns to) and the
+// address load_init_program_at_path copied pid 1 argv to, so a photograph says whether
+// the faulting address is argv, the stack, or neither.
+static uint64_t bp_p1_sp0,bp_scratch;
+void rmx1901_note_scratch(unsigned long long a){__atomic_store_n(&bp_scratch,(uint64_t)a,__ATOMIC_RELAXED);}
 static unsigned exit_lock,exit_dropped;
 // Every process name that was exec'd, with its starts, its exits and the second of its first start. The exit records keep only failed exits,
 // so a service that starts, works and ends quietly (or never starts) was invisible; this says which of the system's helpers ran at all (int-201:
@@ -383,14 +388,14 @@ static void draw(unsigned now) {
   // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
   // from boot_process_rows every frame, and those strings are empty until a process is
   // captured - which is how the 12am line at row 24 got erased by its own frame.
-  snprintf(b,sizeof(b),"P1 samples u=%u k=%u n=%u far=%llx esr=%lx",
+  snprintf(b,sizeof(b),"P1 u=%u k=%u far=%llx esr=%lx s=%llx",
     __atomic_load_n(&bp_p1_user,__ATOMIC_RELAXED),__atomic_load_n(&bp_p1_kernel,__ATOMIC_RELAXED),
-    __atomic_load_n(&bp_p1_farn,__ATOMIC_RELAXED),
     (unsigned long long)__atomic_load_n(&bp_p1_far,__ATOMIC_RELAXED),
-    (unsigned long)__atomic_load_n(&bp_p1_esr,__ATOMIC_RELAXED)); line(25,b,0xff88ffff);
-  snprintf(b,sizeof(b),"P1 lastk=%llx psr=%llx lastu=%llx",
+    (unsigned long)__atomic_load_n(&bp_p1_esr,__ATOMIC_RELAXED),
+    (unsigned long long)__atomic_load_n(&bp_p1_sp0,__ATOMIC_RELAXED)); line(25,b,0xff88ffff);
+  snprintf(b,sizeof(b),"P1 lk=%llx scr=%llx lu=%llx",
     (unsigned long long)__atomic_load_n(&bp_p1_lastk,__ATOMIC_RELAXED),
-    (unsigned long long)__atomic_load_n(&bp_p1_lastkpsr,__ATOMIC_RELAXED),
+    (unsigned long long)__atomic_load_n(&bp_scratch,__ATOMIC_RELAXED),
     (unsigned long long)__atomic_load_n(&bp_p1_lastu,__ATOMIC_RELAXED)); line(26,b,0xff88ffff);
   if(&armcpu_irq_phase){
     uint64_t vct,cval,ctl,daif;
@@ -866,11 +871,13 @@ void boot_progress_irq(uint64_t pc,uint64_t psr,uint64_t sp) {
         if(pid==1) {
           if(kernel) {
             __atomic_fetch_add(&bp_p1_kernel,1,__ATOMIC_RELAXED);
-            uint64_t fa=0,es=0;
+            uint64_t fa=0,es=0,s0=0;
             __asm__ __volatile__("mrs %0,far_el1":"=r"(fa));
             __asm__ __volatile__("mrs %0,esr_el1":"=r"(es));
             __atomic_store_n(&bp_p1_far,fa,__ATOMIC_RELAXED);
             __atomic_store_n(&bp_p1_esr,es,__ATOMIC_RELAXED);
+            __asm__ __volatile__("mrs %0,sp_el0":"=r"(s0));
+            __atomic_store_n(&bp_p1_sp0,s0,__ATOMIC_RELAXED);
             __atomic_store_n(&bp_p1_lastk,pc,__ATOMIC_RELAXED);
             __atomic_store_n(&bp_p1_lastkpsr,psr,__ATOMIC_RELAXED);
             __atomic_fetch_add(&bp_p1_farn,1,__ATOMIC_RELAXED);

@@ -1,8 +1,6 @@
 import json
 
-pb = ('cd "${DEVICE_DIR:-$PWD}"\n'
-      'base64 -d tools/chain19_panel.b64 > tools/chain19_panel.py\n'
-      'python3 tools/chain19_panel.py\n')
+pb = "bash tools/pre19.sh\n"
 print(json.dumps({"ref": "main", "inputs": {
     "device_repository": "SevenStar77777/UniXNU-rmx1901",
     "device_ref": "main",

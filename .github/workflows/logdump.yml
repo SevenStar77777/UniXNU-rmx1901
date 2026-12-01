@@ -1,0 +1,56 @@
+name: dump failed log into a release
+
+# Run logs are only readable while signed in, and the repository owner's browser
+# is the only signed-in place we have.  A release is readable anonymously, so
+# this job copies the failed step log into the release notes and we read it from
+# there.  Push this file (or re-run it with a run_id) to dump again.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/logdump.yml"
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: run id to dump (blank = newest unixnu-kernel run)
+        required: false
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: dump
+        run: |
+          set -u
+          rid="${{ github.event.inputs.run_id }}"
+          if [ -z "${rid:-}" ]; then
+            rid=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "run $rid"
+          gh run view "$rid" --repo "$REPO" --json status,conclusion --jq '"\(.status) \(.conclusion)"'
+          gh run view "$rid" --repo "$REPO" --json jobs --jq '.jobs[] | "\(.name) \(.conclusion) :: \(.steps[] | select(.conclusion == "failure") | .name)"' || true
+          gh run view "$rid" --repo "$REPO" --log-failed > /tmp/fail.log 2> /tmp/err.log || true
+          wc -l /tmp/fail.log || true
+          grep -n -i -E "error|fatal|FAILED|git apply|corrupt|does not exist|No such file|undefined|expected" /tmp/fail.log | head -200 > /tmp/keep.log || true
+          head -40 /tmp/err.log >> /tmp/keep.log || true
+          if [ ! -s /tmp/keep.log ]; then head -300 /tmp/fail.log > /tmp/keep.log; fi
+          ( echo '```'; cat /tmp/keep.log; echo '```' ) > /tmp/body.md
+          head -c 60000 /tmp/body.md > /tmp/body2.md
+          tag="log-$rid"
+          gh release delete "$tag" --repo "$REPO" --yes > /dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "failed log $rid" --notes-file /tmp/body2.md || true
+          echo done

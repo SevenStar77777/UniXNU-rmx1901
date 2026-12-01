@@ -1,0 +1,86 @@
+payload run 46687727663
+image bytes 134217728
+bps 512 spc 2 rsvd 32 nfat 2 fatsz 1016 data0 1056768 csize 1024
+files 33
+file /EFI/./UNIXNU/PAYLOADS/KERNEL~1MAC 52539392
+file /EFI/UNIXNU/./PAYLOADS/KERNEL~1MAC 52539392
+file /EFI/UNIXNU/PAYLOADS/./KERNEL~1MAC 52539392
+file /EFI/UNIXNU/PAYLOADS/KERNEL~1MAC 52539392
+file /EFI/././BOOT/BOOTAA64EFI 110080
+file /EFI/./BOOT/./BOOTAA64EFI 110080
+file /EFI/./BOOT/BOOTAA64EFI 110080
+file /EFI/UNIXNU/../BOOT/BOOTAA64EFI 110080
+file /EFI/BOOT/././BOOTAA64EFI 110080
+file /EFI/BOOT/./BOOTAA64EFI 110080
+file /EFI/BOOT/../BOOT/BOOTAA64EFI 110080
+file /EFI/BOOT/BOOTAA64EFI 110080
+kernel /EFI/./UNIXNU/PAYLOADS/KERNEL~1MAC size 52539392 read 52539392
+sha256 dd16e7a6d4017161794665055a0a4016d3306945dbeac358320c16a6d1f20c02
+count_15an___ 0
+count_15an 0
+count_flush__ 1
+count_dsbishst 27
+count_tlbi___ 28
+count_dsbish_ 39
+count_isb____ 100
+strings 2065
+str %s[%d]: %s%s: '%s' guarded by %s[%d] (0x%llx)
+str Avg. superblock transfer abstime 0x%llx
+str Minimum superblock transfer abstime: 0x%llx
+str Maximum superblock transfer abstime: 0x%llx
+str (kdp_core_output) outproc(KDP_DATA, NULL, 0x%llx, %p) returned 0x%x
+str (kern_dump_seek_to_next_file) outproc(KDP_SEEK, NULL, %lu, %p) foffset = 0x%llx 
+str (kern_dump_update_header) outproc(KDP_SEEK, NULL, %lu, %p) foffset = 0x%llx retu
+str (do_kern_dump seek begin) outproc(KDP_SEEK, NULL, %lu, %p) foffset = 0x%llx retu
+str (do_kern_dump seek logfile) outproc(KDP_SEEK, NULL, %lu, %p) foffset = 0x%llx re
+str Recorded panic region in corefile at offset 0x%llx, compressed to %llu bytes
+str Failed to seek to panic region file offset 0x%llx, kern_dump_seek_to_next_file r
+str (disk_stage_write) IOPolledFileSeek(0x%llx) returned 0x%x
+str (disk_stage_write) IOPolledFileWrite(gIOPolledCoreFileVars, %p, 0x%llx, NULL) re
+str (disk_stage_read) IOPolledFileSeek(0x%llx) returned 0x%x
+str IOPolledFileSeek(0x%llx) returned 0x%x
+str IOPolledFileWrite(gIOPolledCoreFileVars, %p, 0x%llx, NULL) returned 0x%x
+str %s(0x%llx, 0x%llx, %p) : called with invalid addresses : start 0x%llx >= end 0x%
+str %s(0x%llx, 0x%llx, %p) : coredump_save_segment_descriptions() called too many ti
+str %s(0x%llx, 0x%llx, %p) : ran out of space to save commands with %llu of %llu rem
+str %s(0x%llx, 0x%llx, %p) : failed to write segment %llu of %llu. kdp_core_output(%
+str %s(0x%llx, 0x%llx, %p) : called with invalid addresses for 32-bit : start 0x%llx
+str , end 0x%llx
+str %s(0x%llx, 0x%llx, %p) : failed to write segment %llu of %llu : kdp_core_output(
+str %s:%d Assertion failed: %s (0x%llx %s 0x%llx)
+str DEBUG4K(%s) %d[%s] %p(0x%llx) %s:%d: thread %p task %p map %p exception %d codes
+str  0x%llx 0x%llx
+str DEBUG4K thread %p task %p map %p exception %d codes 0x%llx 0x%llx @%s:%d
+str exception_log_max_pid: pid %d (%s): sending exception %d (0x%llx 0x%llx)
+str unexpected label: %llx @%s:%d
+str Read from IO vaddr 0x%lx paddr 0x%lx took %llu ns, result: 0x%llx (start: %llu, 
+str Invalid size %d for ml_io_write(%p, 0x%llx) @%s:%d
+str Write to IO vaddr %p paddr %p val 0x%llx took %llu ns, (start: %llu, end: %llu),
+str Non-monotonic time: last_dispatch at 0x%llx, ctime 0x%llx @%s:%d
+str %s:%d Assertion failed: %s : bad thread magic 0x%llx for thread %p, expected 0x%
+str Non-monotonic time: dispatch at 0x%llx, runnable at 0x%llx @%s:%d
+str Non-monotonic time: invoke at 0x%llx, runnable at 0x%llx @%s:%d
+str lx spending %lld ms on cpu at realtime priority - new recommendation: 0x%llx -> 
+str 0x%llx
+str DEBUG4K(%s) %d[%s] %p(0x%llx) %s:%d: map %p procname: %s
+str guard_exc_info %llx %llx @%s:%d
+str [WQ]: Waking one thread on waitq [%d] event:0x%llx
+str %s:%d Assertion failed: %s : preposts expected 0x%llx, but got 0x%llx
+str invalid compression type 0x%llx in kcdata_do_compress @%s:%d
+str invalid compression flag 0x%llx in kcdata_write_compression_stats @%s:%d
+str invalid compression type 0x%llxin kcdata_finish_compression @%s:%d
+str addr_begin 0x%llx and end 0x%llx and address 0x%llx
+str kcdata begin address is correct 0x%llx
+str POST hhx test %hx%hx%hx%hx %hhx%hhx%hhx%hhx - %llx
+str %s: nested_pte (%p) is not identical to main_pte (%p) for va 0x%llx @%s:%d
+str %s: nested_pte (%p) is not global for va 0x%llx @%s:%d
+str %s: main_pte (%p) is not NULL for unnested VA 0x%llx @%s:%d
+str %s: nested_pte (%p) is global for va 0x%llx following unnest @%s:%d
+str %s: nested_pte (%p) is not identical to main_pte (%p) for va 0x%llx following ad
+str %s: nested_pte (%p) is not global for va 0x%llx following adjacent unnest @%s:%d
+str %s: Attempt to demote L%u block, tte=0x%llx, pmap=%p, target_level=%u, addr=%p @
+str %s:%d Assertion failed: %s : offset 0x%llx
+str %s: offset 0x%llx overflow @%s:%d
+str %s: size 0x%llx overflow @%s:%d
+str Text page corruption detected: vm_page_t 0x%llx @%s:%d
+str corrupt_text_addr: using physaddr 0x%llx

@@ -1,0 +1,48 @@
+chain19
+prebuild_rc=0
+chain19 patched: 99711
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index 5e45d7d..a103402 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -273,8 +273,167 @@ static void bar(unsigned row, const char *text, uint32_t color, uint32_t backgro
+   if(row==47 && __atomic_load_n(&pulse.ready,__ATOMIC_ACQUIRE))return;
+   bp_line_bg(&display,row,text,color,background);
+ }
++/* chain19: read the kernel message buffer, collapse repeats, snapshot pre-flood. */
++#include <sys/msgbuf.h>
++extern struct msgbuf *msgbufp;
++
++#define BP_MB_LINES 240
++static char bp_mb_raw[BP_MB_LINES][BP_COLS];
++static char bp_mb_prev[BP_MB_LINES][BP_COLS];
++static char bp_mb_lines[BP_MB_LINES][BP_COLS];
++static char bp_mb_tmp[BP_MB_LINES * (BP_COLS - 1) + 1];
++static char bp_mb_body[BP_MB_LINES][BP_COLS];
++static char bp_mb_ts0[BP_MB_LINES][24];
++static char bp_mb_ts1[BP_MB_LINES][24];
++static unsigned bp_mb_rep[BP_MB_LINES];
++static unsigned bp_mb_count, bp_mb_rawcount, bp_mb_prevcount;
++static unsigned bp_mb_stamp = ~0U;
++static int bp_mb_prevfrozen;
++
++static void bp_mb_clean(char *t) {
++  char *p = t;
++  while (*p) { if (*p < 0x20 || *p > 0x7e) *p = '.'; ++p; }
++}
++
++static const char *bp_mb_find(const char *s, const char *n) {
++  while (*s) {
++    const char *a = s, *b = n;
++    while (*a && *b && *a == *b) { ++a; ++b; }
++    if (!*b) return s;
++    ++s;
++  }
++  return NULL;
++}
++
+run_id=46743629874
+conclusion=failure
+job build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=failure | Build kernel=skipped | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
+--- diagnostics ---
+32:build	Run pre-build steps	2026-12-01T21:01:57.1436080Z ##[error]Process completed with exit code 64.

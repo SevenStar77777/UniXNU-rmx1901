@@ -1,0 +1,84 @@
+name: panel counter for pid 1 user-mode samples
+
+# 12am: the panel already samples every IRQ with a user/kernel bit, but only keeps 8 samples.
+# This adds two counters to package/BootProgress.c (they are kernel-side, compiled into xnu):
+# how many IRQ samples landed on pid 1 in EL0 (u) versus EL1 (k), plus the last EL0 PC.
+# u>0 proves launchd executed at least one user instruction; u=0 proves the kernel never
+# handed control to it.  Bump panel_version to re-apply on a fresh checkout.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/panel-p1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  panel_version: "1"
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: add the pid 1 counters
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import sys
+          p = 'package/BootProgress.c'
+          s = open(p).read()
+          if 'bp_p1_user' in s:
+              print('already edited, nothing to do')
+              sys.exit(0)
+
+          a = 'static uint64_t bp_prof[BpProfSamples];\nstatic uint32_t bp_prof_head;'
+          b = a + '\n// 12am: does pid 1 ever run in EL0? Count its IRQ samples by privilege.\nstatic unsigned bp_p1_user,bp_p1_kernel;\nstatic uint64_t bp_p1_lastu;'
+          assert s.count(a) == 1, 'anchor 1 not unique'
+          s = s.replace(a, b, 1)
+
+          c = ('        bp_prof[at%BpProfSamples]=((uint64_t)(pid&0xffff)<<48)|(kernel<<47)|(pc&((1ull<<47)-1));\n'
+               '        if(kernel)bp_kernel_chain(pc);')
+          d = c + ('\n        if(pid==1) {\n'
+                    '          if(kernel)__atomic_fetch_add(&bp_p1_kernel,1,__ATOMIC_RELAXED);\n'
+                    '          else {__atomic_fetch_add(&bp_p1_user,1,__ATOMIC_RELAXED);__atomic_store_n(&bp_p1_lastu,pc,__ATOMIC_RELAXED);}\n'
+                    '        }')
+          assert s.count(c) == 1, 'anchor 2 not unique'
+          s = s.replace(c, d, 1)
+
+          e = '    line(47,b,0xffffffff);\n  }'
+          f = (e + '\n  snprintf(b,sizeof(b),"P1 samples u=%u k=%u lastu=%llx nprocs=%d exits=%u",\n'
+               '    __atomic_load_n(&bp_p1_user,__ATOMIC_RELAXED),__atomic_load_n(&bp_p1_kernel,__ATOMIC_RELAXED),\n'
+               '    (unsigned long long)__atomic_load_n(&bp_p1_lastu,__ATOMIC_RELAXED),nprocs,exit_snapshot.total);\n'
+               '  line(46,b,0xff88ffff);')
+          assert s.count(e) == 1, 'anchor 3 not unique'
+          s = s.replace(e, f, 1)
+
+          open(p, 'w').write(s)
+          print('edited package/BootProgress.c')
+          PY
+          git diff --stat
+          git diff -- package/BootProgress.c | sed -n '1,80p'
+
+      - name: commit
+        run: |
+          set -eu
+          git config user.name doubao-agent
+          git config user.email agent@local
+          if git diff --quiet; then echo 'no change to commit'; exit 0; fi
+          git add package/BootProgress.c
+          git commit -m 'panel: count pid 1 EL0/EL1 IRQ samples (12am)'
+          git push
+          git fetch -q origin main
+          git show --stat --oneline origin/main -1
+          git show origin/main:package/BootProgress.c | grep -n 'bp_p1_user\|P1 samples' | head

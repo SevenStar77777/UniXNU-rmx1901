@@ -1,0 +1,35 @@
+chain16a
+prebuild_rc=0
+--- /tmp/orig.c	2026-12-01 18:18:57.985904731 +0000
++++ package/BootProgress.c	2026-12-01 18:18:57.998898887 +0000
+@@ -772,8 +772,31 @@
+   if(!started && !state.frozen)draw(now);
+   release();
+ }
++extern int copyin(uint64_t,void *,size_t);
++// 16a: pid 1 exits with status 0 at ~31s; record the user pc/lr and the frame chain that called exit.
++static void p1_exit_trace(int pid,const char *name) {
++  arm_saved_state_t *st=find_user_regs(current_thread());
++  char b[120];int at=0;
++  if(!st || !is_saved_state64(st)) {boot_progress_process_stage(pid,name,"exit nosave");return;}
++  uint64_t pc=(uint64_t)get_saved_state_pc(st),lr=(uint64_t)get_saved_state_lr(st),
++    sp=(uint64_t)get_saved_state_sp(st),fp=(uint64_t)get_saved_state_fp(st);
++  snprintf(b,sizeof b,"exit pc=%llx lr=%llx sp=%llx",(unsigned long long)pc,(unsigned long long)lr,(unsigned long long)sp);
++  boot_progress_process_stage(pid,name,b);
++  b[0]=0;
++  uint64_t frame=fp;
++  for(unsigned d=0;d<12 && frame && !(frame&15);++d) {
++    uint64_t pair[2];
++    if(copyin((uint64_t)frame,pair,sizeof pair))break;
++    at+=snprintf(b+at,sizeof b-at," %llx",(unsigned long long)pair[1]);
++    if(at>=51) {boot_progress_process_stage(pid,name,b);at=0;b[0]=0;}
++    if(pair[0]<=frame || pair[0]-frame>1048576)break;
++    frame=pair[0];
++  }
++  if(at)boot_progress_process_stage(pid,name,b);
++}
+ void boot_progress_exit(int pid,const char *name,int status,unsigned ns,uint64_t code) {
+   if(!enabled)return;
+run_id=46713281506
+conclusion=failure
+job build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=success | Build kernel=failure | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success

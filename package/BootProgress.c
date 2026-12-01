@@ -291,6 +291,10 @@ static void draw(unsigned now) {
       (&native_vfs_names[0] && native_vfs_names[0]) ? native_vfs_names : "(unset)");
     line(47,b,0xffffffff);
   }
+  snprintf(b,sizeof(b),"P1 samples u=%u k=%u lastu=%llx nprocs=%d exits=%u",
+    __atomic_load_n(&bp_p1_user,__ATOMIC_RELAXED),__atomic_load_n(&bp_p1_kernel,__ATOMIC_RELAXED),
+    (unsigned long long)__atomic_load_n(&bp_p1_lastu,__ATOMIC_RELAXED),nprocs,exit_snapshot.total);
+  line(46,b,0xff88ffff);
   snprintf(b,sizeof(b),"TCR=%llx TTBR0=%llx TTBR1=%llx SCTLR=%llx",tcr,ttbr0,ttbr1,sctlr); line(3,b,0xffffffff);
   snprintf(b,sizeof(b),"last IRQ PC=%llx PSR=%llx SP=%llx (sample, not a fault diagnosis)",last_pc,last_psr,last_sp); line(4,b,0xffffffff);
   unsigned latest = visible->history_count ? (visible->history_count-1)%BP_HISTORY : 0;
@@ -781,6 +785,9 @@ size_t boot_progress_spawn_rows(char *out,size_t cap) {
 enum {BpProfSamples = 65536};
 static uint64_t bp_prof[BpProfSamples];
 static uint32_t bp_prof_head;
+// 12am: does pid 1 ever run in EL0? Count its IRQ samples by privilege.
+static unsigned bp_p1_user,bp_p1_kernel;
+static uint64_t bp_p1_lastu;
 // Kernel samples also keep the interrupted frame chain (int-147): int-146's hottest kernel PC was the instruction after DAIFClr in
 // ml_set_interrupts_enabled, i.e. timer interrupts held pending by an interrupts-masked section, which only its callers can name.
 // Per sample: pc and three return addresses, each as its low 32 bits (kernel text lies in one 4 GiB window); 0 = frame not inside the
@@ -841,6 +848,10 @@ void boot_progress_irq(uint64_t pc,uint64_t psr,uint64_t sp) {
         const uint32_t at=__atomic_fetch_add(&bp_prof_head,1,__ATOMIC_RELAXED);
         bp_prof[at%BpProfSamples]=((uint64_t)(pid&0xffff)<<48)|(kernel<<47)|(pc&((1ull<<47)-1));
         if(kernel)bp_kernel_chain(pc);
+        if(pid==1) {
+          if(kernel)__atomic_fetch_add(&bp_p1_kernel,1,__ATOMIC_RELAXED);
+          else {__atomic_fetch_add(&bp_p1_user,1,__ATOMIC_RELAXED);__atomic_store_n(&bp_p1_lastu,pc,__ATOMIC_RELAXED);}
+        }
       }
     }
   }

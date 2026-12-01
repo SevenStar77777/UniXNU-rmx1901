@@ -1,0 +1,79 @@
+name: panel counter fix (declaration order, row 24)
+
+# The first 12am edit declared bp_p1_* at line 789 while draw() at line 262 already used them,
+# which is a C error; row 46 is also written by the UFS TIME block. This moves the declarations
+# above draw() and moves the row to 24 (unused by every other block).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/panel-p1-fix.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: fix the 12am panel edit
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import sys
+          p = 'package/BootProgress.c'
+          s = open(p).read()
+
+          late = ('// 12am: does pid 1 ever run in EL0? Count its IRQ samples by privilege.\n'
+                  'static unsigned bp_p1_user,bp_p1_kernel;\n'
+                  'static uint64_t bp_p1_lastu;\n')
+          top_anchor = 'static struct bp_exits exit_records,exit_snapshot;\n'
+          top_new = (top_anchor +
+                     '// 12am: does pid 1 ever run in EL0? Count its IRQ samples by privilege.\n'
+                     'static unsigned bp_p1_user,bp_p1_kernel;\n'
+                     'static uint64_t bp_p1_lastu;\n')
+
+          if late in s:
+              assert s.count(late) == 1, 'late block not unique'
+              s = s.replace(late, '', 1)
+              assert s.count(top_anchor) == 1, 'top anchor not unique'
+              s = s.replace(top_anchor, top_new, 1)
+              print('declarations moved above draw()')
+          elif top_new in s:
+              print('declarations already at top')
+          else:
+              print('declarations not found at all', file=sys.stderr); sys.exit(1)
+
+          if '  line(46,b,0xff88ffff);' in s:
+              assert s.count('  line(46,b,0xff88ffff);') == 1
+              s = s.replace('  line(46,b,0xff88ffff);', '  line(24,b,0xff88ffff);', 1)
+              print('row 46 -> 24')
+          elif '  line(24,b,0xff88ffff);' in s:
+              print('row already 24')
+          else:
+              print('row line not found', file=sys.stderr); sys.exit(1)
+
+          open(p, 'w').write(s)
+          PY
+          grep -n 'bp_p1_user\|bp_p1_lastu\|P1 samples\|line(24,b,0xff88ffff)' package/BootProgress.c
+          git diff --stat
+
+      - name: commit
+        run: |
+          set -eu
+          git config user.name doubao-agent
+          git config user.email agent@local
+          if git diff --quiet; then echo 'nothing to commit'; exit 0; fi
+          git add package/BootProgress.c
+          git commit -m 'panel: declare pid 1 counters before draw(), print on row 24 (12am fix)'
+          git push
+          git show --stat --oneline HEAD -1

@@ -29,6 +29,12 @@ static struct bp_exits exit_records,exit_snapshot;
 // 12am: does pid 1 ever run in EL0? Count its IRQ samples by privilege.
 static unsigned bp_p1_user,bp_p1_kernel;
 static uint64_t bp_p1_lastu;
+// 12an: the numbers a fault storm has to expose - the address pid 1 keeps faulting on and the
+// syndrome that says which kind of abort it is. Read only while pid 1 is sampled in the kernel,
+// the only state 12am caught it in (twice inside _arm_fast_fault). An IRQ updates neither
+// register, so what is read is still the last synchronous abort that CPU took.
+static uint64_t bp_p1_far,bp_p1_esr,bp_p1_lastk,bp_p1_lastkpsr;
+static unsigned bp_p1_farn;
 static unsigned exit_lock,exit_dropped;
 // Every process name that was exec'd, with its starts, its exits and the second of its first start. The exit records keep only failed exits,
 // so a service that starts, works and ends quietly (or never starts) was invisible; this says which of the system's helpers ran at all (int-201:
@@ -294,10 +300,7 @@ static void draw(unsigned now) {
       (&native_vfs_names[0] && native_vfs_names[0]) ? native_vfs_names : "(unset)");
     line(47,b,0xffffffff);
   }
-  snprintf(b,sizeof(b),"P1 samples u=%u k=%u lastu=%llx nprocs=%d exits=%u",
-    __atomic_load_n(&bp_p1_user,__ATOMIC_RELAXED),__atomic_load_n(&bp_p1_kernel,__ATOMIC_RELAXED),
-    (unsigned long long)__atomic_load_n(&bp_p1_lastu,__ATOMIC_RELAXED),nprocs,exit_snapshot.total);
-  line(24,b,0xff88ffff);
+  // 12an: the counter lines moved below the process block; row 24 is repainted there.
   snprintf(b,sizeof(b),"TCR=%llx TTBR0=%llx TTBR1=%llx SCTLR=%llx",tcr,ttbr0,ttbr1,sctlr); line(3,b,0xffffffff);
   snprintf(b,sizeof(b),"last IRQ PC=%llx PSR=%llx SP=%llx (sample, not a fault diagnosis)",last_pc,last_psr,last_sp); line(4,b,0xffffffff);
   unsigned latest = visible->history_count ? (visible->history_count-1)%BP_HISTORY : 0;
@@ -377,6 +380,18 @@ static void draw(unsigned now) {
       boot_ui_trace_phase,boot_ui_trace_index,exit_snapshot.total,exit_snapshot.failed,exit_snapshot.crashes,exit_dropped);
     line(41,b,process_capture_age>=5?0xffff6600:0xffaaaaaa);
   }
+  // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
+  // from boot_process_rows every frame, and those strings are empty until a process is
+  // captured - which is how the 12am line at row 24 got erased by its own frame.
+  snprintf(b,sizeof(b),"P1 samples u=%u k=%u n=%u far=%llx esr=%lx",
+    __atomic_load_n(&bp_p1_user,__ATOMIC_RELAXED),__atomic_load_n(&bp_p1_kernel,__ATOMIC_RELAXED),
+    __atomic_load_n(&bp_p1_farn,__ATOMIC_RELAXED),
+    (unsigned long long)__atomic_load_n(&bp_p1_far,__ATOMIC_RELAXED),
+    (unsigned long)__atomic_load_n(&bp_p1_esr,__ATOMIC_RELAXED)); line(25,b,0xff88ffff);
+  snprintf(b,sizeof(b),"P1 lastk=%llx psr=%llx lastu=%llx",
+    (unsigned long long)__atomic_load_n(&bp_p1_lastk,__ATOMIC_RELAXED),
+    (unsigned long long)__atomic_load_n(&bp_p1_lastkpsr,__ATOMIC_RELAXED),
+    (unsigned long long)__atomic_load_n(&bp_p1_lastu,__ATOMIC_RELAXED)); line(26,b,0xff88ffff);
   if(&armcpu_irq_phase){
     uint64_t vct,cval,ctl,daif;
     __asm__ volatile("mrs %0,cntvct_el0" : "=r"(vct));
@@ -849,7 +864,17 @@ void boot_progress_irq(uint64_t pc,uint64_t psr,uint64_t sp) {
         bp_prof[at%BpProfSamples]=((uint64_t)(pid&0xffff)<<48)|(kernel<<47)|(pc&((1ull<<47)-1));
         if(kernel)bp_kernel_chain(pc);
         if(pid==1) {
-          if(kernel)__atomic_fetch_add(&bp_p1_kernel,1,__ATOMIC_RELAXED);
+          if(kernel) {
+            __atomic_fetch_add(&bp_p1_kernel,1,__ATOMIC_RELAXED);
+            uint64_t fa=0,es=0;
+            __asm__ __volatile__("mrs %0,far_el1":"=r"(fa));
+            __asm__ __volatile__("mrs %0,esr_el1":"=r"(es));
+            __atomic_store_n(&bp_p1_far,fa,__ATOMIC_RELAXED);
+            __atomic_store_n(&bp_p1_esr,es,__ATOMIC_RELAXED);
+            __atomic_store_n(&bp_p1_lastk,pc,__ATOMIC_RELAXED);
+            __atomic_store_n(&bp_p1_lastkpsr,psr,__ATOMIC_RELAXED);
+            __atomic_fetch_add(&bp_p1_farn,1,__ATOMIC_RELAXED);
+          }
           else {__atomic_fetch_add(&bp_p1_user,1,__ATOMIC_RELAXED);__atomic_store_n(&bp_p1_lastu,pc,__ATOMIC_RELAXED);}
         }
       }

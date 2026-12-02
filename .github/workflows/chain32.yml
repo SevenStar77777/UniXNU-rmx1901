@@ -1,8 +1,9 @@
 name: chain32 - abort loop forensics (m9/m10)
 # m9: log the faulting kernel ELR via kprintf (run 46907942493, success).
-# m10: additionally surface the same record on the live panel through
-# boot_progress_stage(), so one photograph shows ELR/far/esr/n without paging
-# through the 63-line kernel console ring.
+# m10 v2: publish every recovered abort into a shared record that BootProgress.c
+# draws on panel rows 27/28 every frame, so one photo shows ELR/far/esr/n plus
+# a 4-deep ELR ring without paging the kernel console ring or racing the stage
+# history (which boot_progress_stage would rotate away).
 on:
   push:
     branches: [main]
@@ -26,16 +27,18 @@ jobs:
       - name: record the switch
         run: |
           set +e
-          echo "chain32 abort loop forensics (m10, panel-direct)" > 32-report.txt
+          echo "chain32 abort loop forensics (m10 v2, persistent panel rows 27/28)" > 32-report.txt
           echo "head=$(git rev-parse --short HEAD)" >> 32-report.txt
-          grep -q 'rmxKA n=' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_forensics=on" >> 32-report.txt
-          grep -q 'boot_progress_stage(rmx_buf)' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "panel_direct=on" >> 32-report.txt
+          grep -q 'rmx1901_note_ka' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_forensics=on" >> 32-report.txt
+          grep -q 'void rmx1901_note_ka' package/BootProgress.c && echo "panel_sink=on" >> 32-report.txt
+          grep -q 'KA n=%llu elr=' package/BootProgress.c && echo "panel_row27=on" >> 32-report.txt
+          grep -q 'KA ring=' package/BootProgress.c && echo "panel_row28=on" >> 32-report.txt
           grep -q 'flush_mmu_tlb_region' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "tlb_flush_kept=on" >> 32-report.txt
           grep -q 'sweet-ufs-root.patch' patches/xnu/series && echo "series_driver=on" >> 32-report.txt
           grep -q 'CONFIG_XNU_RMX1901_ROOT_WINDOWS=y' configs/rmx1901_defconfig && echo "defconfig_windows=on" >> 32-report.txt
           if sed -n '/^include = \[/p' board.toml | grep -q 'ShengUfs'; then echo "board_still_shengufs=1" >> 32-report.txt; fi
           cat 32-report.txt
-          for want in ka_forensics=on panel_direct=on tlb_flush_kept=on series_driver=on defconfig_windows=on; do
+          for want in ka_forensics=on panel_sink=on panel_row27=on panel_row28=on tlb_flush_kept=on series_driver=on defconfig_windows=on; do
             grep -q "$want" 32-report.txt || { echo "gate failed: $want"; exit 1; }
           done
           grep -q "board_still_shengufs=1" 32-report.txt && { echo "gate failed: ShengUfs in components"; exit 1; }
@@ -62,10 +65,11 @@ jobs:
             F=$(find out -name "*.macho" | head -1)
             if [ -n "$F" ]; then
               echo "kernel=$F bytes=$(stat -c%s "$F")" >> 32-report.txt
-              echo "ka_string_in_kernel=$(strings -a "$F" | grep -c 'rmxKA n=')" >> 32-report.txt
+              echo "ka_string_in_kernel=$(strings -a "$F" | grep -c 'KA n=%llu')" >> 32-report.txt
+              echo "note_ka_in_kernel=$(nm "$F" 2>/dev/null | grep -c rmx1901_note_ka)" >> 32-report.txt
               echo "old_driver_in_kernel=$(strings -a "$F" | grep -c 'RMX1971 UFS: driver init')" >> 32-report.txt
               echo "window_in_kernel=$(strings -a "$F" | grep -c 'SHNGROOT')" >> 32-report.txt
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain32 abort loop forensics m10 panel-direct" >> 32-report.txt 2>&1
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain32 m10 v2 persistent KA rows 27/28" >> 32-report.txt 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw32.txt 2>&1

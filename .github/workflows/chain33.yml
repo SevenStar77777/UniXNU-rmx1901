@@ -1,0 +1,95 @@
+name: chain33 - m12 KA probe: gate, build, publish
+# m12 moved the probe to the kernel abort entry. The m10/m11 anchor only existed
+# inside an earlier patch's inline block and never in the real sleh.c, so those
+# "successful" builds contained no probe at all (32-report.txt: ka_line_in_kernel=0).
+# This workflow proves the patch applies to the real file BEFORE spending 20 minutes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain33.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+env:
+  SLEH: https://raw.githubusercontent.com/brunostjohn/ios-on-switch-lmao/main/kernel/xnu-12377.121.6/osfmk/arm64/sleh.c
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: gate - the patch must apply with zero fuzz
+        run: |
+          set -e
+          rm -rf /tmp/shape && mkdir -p /tmp/shape/osfmk/arm64
+          for i in 1 2 3 4 5; do
+            if curl -fsSL --retry 3 "$SLEH" -o /tmp/shape/osfmk/arm64/sleh.c && [ -s /tmp/shape/osfmk/arm64/sleh.c ]; then break; fi
+            sleep 5
+          done
+          test -s /tmp/shape/osfmk/arm64/sleh.c || { echo "gate failed: sleh.c not fetched"; exit 1; }
+          wc -c /tmp/shape/osfmk/arm64/sleh.c
+          cd /tmp/shape
+          git init -q .
+          git apply --check -v "$GITHUB_WORKSPACE/patches/xnu/rmx1901-post-exec-tlb-flush.patch"
+          echo "patch_applies_to_real_sleh=1"
+      - name: report the switch
+        run: |
+          set +e
+          { echo "chain33 m12: KA probe at the kernel abort entry"
+            echo "head=$(git rev-parse --short HEAD)"
+            grep -q 'boot_progress_stage(ka_msg)' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_panel_call=on"
+            grep -q 'KA n=' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_line=on"
+            grep -q 'Unexpected fault in kernel static region' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "anchor_kernel_abort=on"
+          } | tee 33-report.txt
+      - name: dispatch the kernel build and watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python3 tools/dispatch28.py > body.json
+          cat body.json
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json || echo "dispatch=failed" >> 33-report.txt
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 33-report.txt
+          CONC=""
+          for i in $(seq 1 200); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 40
+          done
+          echo "conclusion=$CONC" >> 33-report.txt
+          if [ "$CONC" = "success" ]; then
+            gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> 33-report.txt 2>&1
+            F=$(find out -name "*.macho" | head -1)
+            if [ -n "$F" ]; then
+              echo "kernel=$F bytes=$(stat -c%s "$F")" >> 33-report.txt
+              echo "ka_line_in_kernel=$(strings -a "$F" | grep -c 'KA n=')" >> 33-report.txt
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain33 m12 KA at the abort entry" >> 33-report.txt 2>&1
+            fi
+          else
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw33.txt 2>&1
+            { echo "--- errors ---"; grep -n -i -E "error:|patch failed|does not apply|undefined|ld: " raw33.txt | head -60; echo "--- tail ---"; tail -40 raw33.txt; } >> 33-report.txt
+          fi
+          true
+      - name: commit the report
+        if: always()
+        run: |
+          set +e
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 33-report.txt
+          git commit -m "chain33 report (m12)" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done
+          true

@@ -1,7 +1,7 @@
 diff --git a/iokit/KernelConfigTables.cpp b/iokit/KernelConfigTables.cpp
 --- a/iokit/KernelConfigTables.cpp
 +++ b/iokit/KernelConfigTables.cpp
-@@ -105,4 +105,12 @@
+@@ -105,4 +105,11 @@
      "     'IOProbeScore'    = 500:32;"
      "   }"
  #endif
@@ -9,7 +9,6 @@ diff --git a/iokit/KernelConfigTables.cpp b/iokit/KernelConfigTables.cpp
 +    "   ,{"
 +    "     'IOClass'         = Rmx1901WindowPublisher;"
 +    "     'IOProviderClass' = IOResources;"
-+    "     'IOResourceMatch' = IOBSD;"
 +    "     'IOProbeScore'    = 1000:32;"
 +    "   }"
 +#endif

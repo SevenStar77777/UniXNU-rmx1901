@@ -1,0 +1,88 @@
+name: chain32 - abort loop forensics (m9)
+# p36 (m8) proved the board storage path is back: UFS requests=576, launchd exec
+# signature accepted, 139 s alive, no mountroot panic.  What it also showed is that
+# pid 1 is sampled in EL1 on every IRQ and never once in EL0, cycling through
+# sleh_synchronous / arm_fast_fault / bcopyin with far pinned at 0x16f969580.
+# This build adds the m9 forensics: the ELR of the faulting kernel instruction.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain32.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: record the switch
+        run: |
+          set +e
+          echo "chain32 abort loop forensics (m9)" > 32-report.txt
+          echo "head=$(git rev-parse --short HEAD)" >> 32-report.txt
+          grep -q 'rmxKA n=' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_forensics=on" >> 32-report.txt
+          grep -q 'flush_mmu_tlb_region' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "tlb_flush_kept=on" >> 32-report.txt
+          grep -q 'sweet-ufs-root.patch' patches/xnu/series && echo "series_driver=on" >> 32-report.txt
+          grep -q 'CONFIG_XNU_RMX1901_ROOT_WINDOWS=y' configs/rmx1901_defconfig && echo "defconfig_windows=on" >> 32-report.txt
+          if sed -n '/^include = \[/p' board.toml | grep -q 'ShengUfs'; then echo "board_still_shengufs=1" >> 32-report.txt; fi
+          cat 32-report.txt
+          for want in ka_forensics=on tlb_flush_kept=on series_driver=on defconfig_windows=on; do
+            grep -q "$want" 32-report.txt || { echo "gate failed: $want"; exit 1; }
+          done
+          grep -q "board_still_shengufs=1" 32-report.txt && { echo "gate failed: ShengUfs in components"; exit 1; }
+          true
+      - name: dispatch kernel build and watch
+        run: |
+          set +e
+          python3 tools/dispatch28.py > body.json
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch=failed" >> 32-report.txt
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 32-report.txt
+          CONC=""
+          for i in $(seq 1 200); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 40
+          done
+          echo "conclusion=$CONC" >> 32-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 32-report.txt 2>&1
+          if [ "$CONC" = "success" ]; then
+            gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> 32-report.txt 2>&1
+            F=$(find out -name "*.macho" | head -1)
+            if [ -n "$F" ]; then
+              echo "kernel=$F bytes=$(stat -c%s "$F")" >> 32-report.txt
+              echo "ka_string_in_kernel=$(strings -a "$F" | grep -c 'rmxKA n=')" >> 32-report.txt
+              echo "old_driver_in_kernel=$(strings -a "$F" | grep -c 'RMX1971 UFS: driver init')" >> 32-report.txt
+              echo "window_in_kernel=$(strings -a "$F" | grep -c 'SHNGROOT')" >> 32-report.txt
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain32 abort loop forensics m9" >> 32-report.txt 2>&1
+            fi
+          else
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw32.txt 2>&1
+            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component|FileNotFoundError|SyntaxError|patch failed|does not apply" raw32.txt | head -60; } >> 32-report.txt
+            { echo "--- raw tail ---"; tail -30 raw32.txt; } >> 32-report.txt
+          fi
+          cat 32-report.txt
+      - name: commit report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 32-report.txt 2>/dev/null || true
+          git commit -m "chain32 report" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

@@ -1,7 +1,7 @@
 diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
-@@ -1848,6 +1848,27 @@
+@@ -1848,6 +1848,28 @@
  		}
  
  		if (result == KERN_SUCCESS) {
@@ -12,13 +12,14 @@ diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 +				    (unsigned)PAGE_SIZE);
 +			}
 +			/* m10 v3: the stage list stops scrolling at about 2s, so a line written
-+			 * here stays on the panel; boot_progress_stage only takes a try-lock. */
++			 * here stays on the panel. boot_progress_stage is a plain symbol of
++			 * package/BootProgress.c (the m9 kernel exports _boot_progress_stage). */
 +			{
 +				extern int snprintf(char *, size_t, const char *, ...);
-+				extern void boot_progress_stage(const char *text) __attribute__((weak));
++				extern void boot_progress_stage(const char *text);
 +				static unsigned long long ka_n;
 +				ka_n++;
-+				if (boot_progress_stage != NULL && (ka_n & 63) == 1) {
++				if ((ka_n & 63) == 1) {
 +					char ka_msg[64];
 +					snprintf(ka_msg, sizeof(ka_msg), "KA n=%llu elr=%llx far=%llx", ka_n,
 +					    (unsigned long long)get_saved_state_pc(state) & 0xFFFFFFFFFFULL,

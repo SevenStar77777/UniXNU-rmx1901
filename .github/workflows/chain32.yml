@@ -6,7 +6,8 @@ name: chain32 - abort loop forensics (m9/m10)
 # every 64th abort with "KA n=<n> elr=<elr> far=<far>". One photo of the stage
 # block then carries the loop count and the aborting PC for the rest of the run.
 # The patch is shape-checked against a synthetic sleh.c before any build starts,
-# because a hand-counted hunk broke run 46905971829.
+# and a failing build now prints its real diagnostic lines (run 46919375450
+# failed in Build kernel with no matched line, which cost a full round trip).
 on:
   push:
     branches: [main]
@@ -49,7 +50,7 @@ jobs:
           echo "head=$(git rev-parse --short HEAD)" >> 32-report.txt
           grep -q 'boot_progress_stage(ka_msg)' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_panel_call=on" >> 32-report.txt
           grep -q 'KA n=%llu elr=%llx far=%llx' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_line=on" >> 32-report.txt
-          grep -q 'rmx1901_note_ka' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "stale_note_ka_block=1" >> 32-report.txt
+          grep -q 'attribute' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "attribute_in_patch=1" >> 32-report.txt
           grep -q 'flush_mmu_tlb_region' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "tlb_flush_kept=on" >> 32-report.txt
           grep -q 'sweet-ufs-root.patch' patches/xnu/series && echo "series_driver=on" >> 32-report.txt
           grep -q 'CONFIG_XNU_RMX1901_ROOT_WINDOWS=y' configs/rmx1901_defconfig && echo "defconfig_windows=on" >> 32-report.txt
@@ -59,7 +60,7 @@ jobs:
             grep -q "$want" 32-report.txt || { echo "gate failed: $want"; exit 1; }
           done
           grep -q "board_still_shengufs=1" 32-report.txt && { echo "gate failed: ShengUfs in components"; exit 1; }
-          grep -q "stale_note_ka_block=1" 32-report.txt && { echo "gate failed: stale note_ka block still in patch"; exit 1; }
+          grep -q "attribute_in_patch=1" 32-report.txt && { echo "gate failed: attribute left in patch"; exit 1; }
           true
       - name: dispatch kernel build and watch
         run: |
@@ -84,15 +85,17 @@ jobs:
             if [ -n "$F" ]; then
               echo "kernel=$F bytes=$(stat -c%s "$F")" >> 32-report.txt
               echo "ka_line_in_kernel=$(strings -a "$F" | grep -c 'KA n=%llu elr=%llx far=%llx')" >> 32-report.txt
-              echo "stage_symbol_in_kernel=$(nm "$F" 2>/dev/null | grep -c boot_progress_stage)" >> 32-report.txt
+              echo "stage_symbol_in_kernel=$(strings -a "$F" | grep -c '_boot_progress_stage')" >> 32-report.txt
               echo "old_driver_in_kernel=$(strings -a "$F" | grep -c 'RMX1971 UFS: driver init')" >> 32-report.txt
               echo "window_in_kernel=$(strings -a "$F" | grep -c 'SHNGROOT')" >> 32-report.txt
               gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain32 m10 v3 KA stage lines" >> 32-report.txt 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw32.txt 2>&1
-            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component|FileNotFoundError|SyntaxError|patch failed|does not apply|corrupt patch|hunk" raw32.txt | head -60; } >> 32-report.txt
-            { echo "--- raw tail ---"; tail -30 raw32.txt; } >> 32-report.txt
+            wc -l raw32.txt >> 32-report.txt 2>&1
+            { echo "--- any error/fatal/ld/undefined ---"; grep -n -i -E "error|fatal|ld: |ld64|undefined|Undefined" raw32.txt | head -80; } >> 32-report.txt
+            { echo "--- context around the first failure marker ---"; grep -n -B 12 -A 6 "Error 2" raw32.txt | head -80; } >> 32-report.txt
+            { echo "--- raw tail ---"; tail -60 raw32.txt; } >> 32-report.txt
           fi
           cat 32-report.txt
       - name: commit report

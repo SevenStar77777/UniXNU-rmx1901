@@ -4,3 +4,14 @@ markers=ok
  package/BootProgress.c     | 22 ++++++++++++++++++----
  package/BootProgressCore.h |  2 +-
  2 files changed, 19 insertions(+), 5 deletions(-)
+head=6e1e32b
+run_id=46821614913
+conclusion=success
+build success : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=success | Build userdata=skipped | Build payload=success | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
+total 8
+drwxr-xr-x 2 runner runner 4096 Dec  2 06:21 kernel
+drwxr-xr-x 2 runner runner 4096 Dec  2 06:21 payload
+kernel=out/kernel/kernel.macho bytes=52539392
+pager_marker=1
+old_panel_marker=0
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-46821614913

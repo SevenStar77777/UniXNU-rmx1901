@@ -1,42 +1,14 @@
-chain32 abort loop forensics (m9)
-head=0936038
+chain32 abort loop forensics (m9) build 2
+head=14f273a
 ka_forensics=on
 tlb_flush_kept=on
 series_driver=on
 defconfig_windows=on
-run_id=46905971829
-conclusion=failure
-build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=failure | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
---- failing lines ---
-118:build	Build kernel	2026-12-02T14:46:32.9607840Z unixnu: git failed (128): error: corrupt patch at /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/patches/xnu/rmx1901-post-exec-tlb-flush.patch:41
---- raw tail ---
-build	Build kernel	2026-12-02T14:46:31.3475630Z == kernel: patch zzwb-native-sandbox-grant-set-properties.patch
-build	Build kernel	2026-12-02T14:46:31.3787110Z == kernel: patch zzx-pmap-sync-64bit-pa.patch
-build	Build kernel	2026-12-02T14:46:31.4101510Z == kernel: patch zzy-native-gpu-addon-mount.patch
-build	Build kernel	2026-12-02T14:46:31.4554450Z == kernel: patch zzy-staged-system-apps.patch
-build	Build kernel	2026-12-02T14:46:31.4745870Z == kernel: patch zzyb-native-cryptex-os-view.patch
-build	Build kernel	2026-12-02T14:46:31.5073350Z == kernel: patch zzyc-owner-skip-launch-constraints.patch
-build	Build kernel	2026-12-02T14:46:31.5401180Z == kernel: patch native-smp-secondary.patch
-build	Build kernel	2026-12-02T14:46:31.6617090Z == kernel: patch sheng-platform-power.patch
-build	Build kernel	2026-12-02T14:46:31.6900010Z == kernel: patch zzz-boot-progress.patch
-build	Build kernel	2026-12-02T14:46:31.6957730Z == kernel: patch xnu-10063.141.1-security-init.patch
-build	Build kernel	2026-12-02T14:46:31.6991090Z == kernel: patch xnu-10063.141.1-sparse-index.patch
-build	Build kernel	2026-12-02T14:46:31.7014950Z == kernel: patch rmx1901-decmpfs-type4-zlib.patch
-build	Build kernel	2026-12-02T14:46:31.7321280Z == kernel: patch zzzzz-rmx1901-12ae-fetch.patch
-build	Build kernel	2026-12-02T14:46:31.7616950Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
-build	Build kernel	2026-12-02T14:46:31.7927420Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
-build	Build kernel	2026-12-02T14:46:31.8284610Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
-build	Build kernel	2026-12-02T14:46:31.8501270Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
-build	Build kernel	2026-12-02T14:46:31.8783230Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
-build	Build kernel	2026-12-02T14:46:31.9063810Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
-build	Build kernel	2026-12-02T14:46:31.9310560Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
-build	Build kernel	2026-12-02T14:46:31.9688290Z == kernel: patch sweet-ufs-root.patch
-build	Build kernel	2026-12-02T14:46:31.9996370Z == kernel: patch zzz-rmx1901-window-personality.patch
-build	Build kernel	2026-12-02T14:46:32.0838250Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
-build	Build kernel	2026-12-02T14:46:32.0850500Z == kernel: patch rmx1901-trust-cache-guard.patch
-build	Build kernel	2026-12-02T14:46:32.0868000Z == kernel: patch rmx1901-trust-cache-init.patch
-build	Build kernel	2026-12-02T14:46:32.1316920Z == kernel: patch rmx1901-exec-panel.patch
-build	Build kernel	2026-12-02T14:46:32.1433570Z == kernel: patch rmx1901-skip-exec-policy.patch
-build	Build kernel	2026-12-02T14:46:32.1741590Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
-build	Build kernel	2026-12-02T14:46:32.9607840Z unixnu: git failed (128): error: corrupt patch at /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/patches/xnu/rmx1901-post-exec-tlb-flush.patch:41
-build	Build kernel	2026-12-02T14:46:32.9881820Z ##[error]Process completed with exit code 1.
+run_id=46907942493
+conclusion=success
+build success : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=success | Build userdata=skipped | Build payload=success | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
+kernel=out/kernel/kernel.macho bytes=52539392
+ka_string_in_kernel=1
+old_driver_in_kernel=1
+window_in_kernel=4
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-46907942493

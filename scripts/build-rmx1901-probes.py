@@ -49,7 +49,21 @@ for _ in range(count):
     offset += length
 if deployment != (2, 0x110000):
     raise SystemExit(f'Unexpected platform deployment {deployment}')
+
+# chain28 v5: package/BootProgress.c reads the two window-publisher counters through
+# __attribute__((weak_import)). A static kernel link cannot leave even a weak import
+# undefined, so the publisher's own counters come from here now (zero until a window
+# publisher is linked again).
+counters = OUT / 'WindowCounters.c'
+counters.write_text('''/* Zero until a window publisher is linked back in. */\n'
+                    'volatile unsigned int rmx1901_window_start_calls = 0;\n'
+                    'volatile unsigned int rmx1901_window_start_bail = 0;\n')
+counters_obj = OUT / 'WindowCounters.o'
+subprocess.run(['xcrun', 'clang', '-target', 'arm64-apple-ios17.0', '-Werror',
+                '-Wno-incompatible-sysroot', '-ffreestanding', '-c', str(counters),
+                '-o', str(counters_obj)], check=True)
+
 archive = OUT / 'libRmx1901Probes.a'
 archive.unlink(missing_ok=True)
-subprocess.run(['xcrun', 'ar', 'rcs', archive, obj], check=True)
+subprocess.run(['xcrun', 'ar', 'rcs', archive, obj, counters_obj], check=True)
 print('rmx1901 probes: -Werror build and actual ARM64/iOS 17 object audit passed')

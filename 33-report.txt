@@ -1,5 +1,5 @@
 chain33 m13 KA probe at the kernel abort entry
-head=702a8db
+head=0083df0
 curl_code=200 sleh_bytes=105843 sleh_sha=4eeb208fb2510bfdc0338d1a1d7d2d702fe9eb65d332eea388720ef6574375d1
 zbp_code=200 zbp_bytes=11254
 zbp_apply_rc=1
@@ -17,7 +17,51 @@ index 0554aa8..6625e18 100644
 apply_rc=0
 Checking patch osfmk/arm64/sleh.c...
 patch_applies_to_real_sleh=1
-run_id=46951920665
+patch_pushed_head=0083df0
+run_id=46953750417
 conclusion=failure
 --- errors ---
+337:build	Check the inputs	2026-12-02T19:36:23.8489120Z ^[[36;1mfail() { echo "::error::$1"; exit 1; }^[[0m
+358:build	Check the inputs	2026-12-02T19:36:23.8518920Z ^[[36;1m    sys.exit('::error::board.toml needs [board] name')^[[0m
+361:build	Check the inputs	2026-12-02T19:36:23.8523820Z ^[[36;1m    sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')^[[0m
 --- tail ---
+build	Post Check out UniXNU	2026-12-02T19:39:39.1788210Z Entering 'drivers/RamBlock'
+build	Post Check out UniXNU	2026-12-02T19:39:39.2054860Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/RamBlock/config	remote.origin.url
+build	Post Check out UniXNU	2026-12-02T19:39:39.2196480Z Entering 'drivers/SoftwareAES'
+build	Post Check out UniXNU	2026-12-02T19:39:39.2465390Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/SoftwareAES/config	remote.origin.url
+build	Post Check out UniXNU	2026-12-02T19:39:39.2653980Z Entering 'drivers/VirtioMmioBlock'
+build	Post Check out UniXNU	2026-12-02T19:39:39.2895180Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioBlock/config	remote.origin.url
+build	Post Check out UniXNU	2026-12-02T19:39:39.3047530Z Entering 'drivers/VirtioMmioConsole'
+build	Post Check out UniXNU	2026-12-02T19:39:39.3265990Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioConsole/config	remote.origin.url
+build	Post Check out UniXNU	2026-12-02T19:39:39.3414500Z Entering 'kits/AdrenoFirmware'
+build	Post Check out UniXNU	2026-12-02T19:39:39.3636020Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoFirmware/config	remote.origin.url
+build	Post Check out UniXNU	2026-12-02T19:39:39.3775270Z Entering 'kits/AdrenoPM4'
+build	Post Check out UniXNU	2026-12-02T19:39:39.3985920Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoPM4/config	remote.origin.url
+build	Post Check out UniXNU	2026-12-02T19:39:39.4154420Z Entering 'kits/AirNir'
+build	Post Check out UniXNU	2026-12-02T19:39:39.4391820Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AirNir/config	remote.origin.url
+build	Post Check out UniXNU	2026-12-02T19:39:39.4555180Z Entering 'kits/ArmSmmu4K'
+build	Post Check out UniXNU	2026-12-02T19:39:39.4786000Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/ArmSmmu4K/config	remote.origin.url
+build	Post Check out UniXNU	2026-12-02T19:39:39.5139450Z Entering 'kits/VerifiedRoot'
+build	Post Check out UniXNU	2026-12-02T19:39:39.5410900Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/VerifiedRoot/config	remote.origin.url
+build	Post Check out UniXNU	2026-12-02T19:39:39.5607850Z Entering 'kits/XnuPrelink'
+build	Post Check out UniXNU	2026-12-02T19:39:39.6488000Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/XnuPrelink/config	remote.origin.url
+build	Post Check out UniXNU	2026-12-02T19:39:39.8359760Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/Adreno740/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:39.8518210Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/AdrenoMetal/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:39.8738920Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/AppleKeyStoreState/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:39.9386200Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmCpu/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:39.9467180Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmDTPlatform/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:39.9484120Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmVirtPlatform/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:39.9533040Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/DarwinBoot/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:39.9556950Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/GopFramebuffer/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:39.9616830Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/QcomBaseband/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:39.9823370Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/QcomGeniSpi/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:39.9961970Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/RamBlock/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:40.0089980Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/SoftwareAES/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:40.0219550Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioBlock/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:40.0358150Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioConsole/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:40.0491000Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoFirmware/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:40.0616880Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoPM4/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:40.0746190Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AirNir/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:40.0877530Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/ArmSmmu4K/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:40.1004140Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/VerifiedRoot/config --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Check out UniXNU	2026-12-02T19:39:40.1131500Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/XnuPrelink/config --name-only --get-regexp ^includeIf\.gitdir:

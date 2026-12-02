@@ -13,7 +13,7 @@ defaults:
   run:
     shell: bash --noprofile --norc {0}
 env:
-  SLEH: https://raw.githubusercontent.com/brunostjohn/ios-on-switch-lmao/main/kernel/xnu-12377.121.6/osfmk/arm64/sleh.c
+  SLEH: https://raw.githubusercontent.com/apple-oss-distributions/xnu/xnu-12377.121.6/osfmk/arm64/sleh.c
 jobs:
   go:
     runs-on: ubuntu-latest
@@ -25,15 +25,14 @@ jobs:
           set +e
           R=33-report.txt
           {
-            echo "chain33 m12 KA probe at the kernel abort entry"
+            echo "chain33 m13 KA probe at the kernel abort entry"
             echo "head=$(git rev-parse --short HEAD)"
           } > $R
           P=patches/xnu/rmx1901-post-exec-tlb-flush.patch
-          grep -q 'boot_progress_stage(ka_msg)' "$P" && echo "ka_panel_call=on" >> $R
+          grep -q 'RMX_KA_DEC(rmx_ka_n)' "$P" && echo "ka_panel_call=on" >> $R
           grep -q 'KA n=' "$P" && echo "ka_line=on" >> $R
           grep -q 'Unexpected fault in kernel static region' "$P" && echo "anchor_kernel_abort=on" >> $R
           echo "patch_sha=$(sha256sum "$P" | cut -d' ' -f1) patch_bytes=$(stat -c%s "$P")" >> $R
-          echo "patch_tab_lines=$(grep -c $'^\t\t' "$P")" >> $R
           rm -rf /tmp/shape && mkdir -p /tmp/shape/osfmk/arm64
           cd /tmp/shape
           CODE=$(curl -sS -o osfmk/arm64/sleh.c -w '%{http_code}' --retry 3 --retry-delay 2 "$SLEH")
@@ -72,7 +71,7 @@ jobs:
             if [ -n "$F" ]; then
               echo "kernel=$F bytes=$(stat -c%s "$F")" >> $R
               echo "ka_line_in_kernel=$(strings -a "$F" | grep -c 'KA n=')" >> $R
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain33 m12 KA at the abort entry" >> $R 2>&1
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain33 m13 KA at the abort entry" >> $R 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw33.txt 2>&1
@@ -86,7 +85,7 @@ jobs:
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A 33-report.txt
-          git commit -m "chain33 report (m12)" || true
+          git commit -m "chain33 report (m13)" || true
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || git rebase --abort || true

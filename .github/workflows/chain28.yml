@@ -1,7 +1,7 @@
-name: chain28 - official ShengUfs stack, read-only probe build (v5b)
-# v5a: archive-12 died at "clang: error: no such include directory ... EXPORT_HDRS/libsa",
-# because the borrowed bsd_init.o.json flags point at header export output that the
-# bootstrap pass has not produced yet. v5b filters missing -I directories.
+name: chain28 - official ShengUfs stack, read-only probe build (v5c)
+# v5b got archive-12 (VerifiedRoot) through. archive-14 then died on a Python syntax
+# error in the counter block of build-rmx1901-probes.py; v5c carries the fixed file,
+# checked with python -m py_compile before it was committed.
 
 on:
   push:
@@ -30,7 +30,8 @@ jobs:
       - name: verify the switch
         run: |
           set +e
-          { echo "chain28 v5b"; } > 28-report.txt
+          { echo "chain28 v5c"; } > 28-report.txt
+          python3 -m py_compile scripts/build-rmx1901-probes.py scripts/build-rmx1901-verified-root.py scripts/build-rmx1901-storage-bindings.py && echo "recipes_compile=ok" >> 28-report.txt
           grep -q 'component:ShengUfs' board.toml && echo "archive=ok" >> 28-report.txt
           grep -q 'component:SoftwareAES' board.toml && echo "aes_component=ok" >> 28-report.txt
           grep -q 'storage-bindings.py --component VirtioMmioBlock' board.toml && echo "virtio_bindings=ok" >> 28-report.txt
@@ -46,7 +47,7 @@ jobs:
       - name: dispatch build and watch
         run: |
           set +e
-          grep -q "verified_root_cfg=ok" 28-report.txt || { echo "switch incomplete, not building"; exit 0; }
+          grep -q "recipes_compile=ok" 28-report.txt || { echo "recipe syntax error, not building"; exit 0; }
           python3 tools/dispatch28.py > body.json
           gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch=failed" >> 28-report.txt
           sleep 25
@@ -75,7 +76,7 @@ jobs:
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw28.txt 2>&1
-            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component|FileNotFoundError|does not cover|is missing" raw28.txt | head -60; } >> 28-report.txt
+            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component|FileNotFoundError|does not cover|is missing|SyntaxError" raw28.txt | head -60; } >> 28-report.txt
             { echo "--- raw tail ---"; tail -40 raw28.txt; } >> 28-report.txt
           fi
           cat 28-report.txt

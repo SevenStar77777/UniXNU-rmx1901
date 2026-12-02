@@ -54,10 +54,13 @@ if deployment != (2, 0x110000):
 # __attribute__((weak_import)). A static kernel link cannot leave even a weak import
 # undefined, so the publisher's own counters come from here now (zero until a window
 # publisher is linked again).
+COUNTERS = (
+    '/* Zero until a window publisher is linked back in. */\n'
+    'volatile unsigned int rmx1901_window_start_calls = 0;\n'
+    'volatile unsigned int rmx1901_window_start_bail = 0;\n'
+)
 counters = OUT / 'WindowCounters.c'
-counters.write_text('''/* Zero until a window publisher is linked back in. */\n'
-                    'volatile unsigned int rmx1901_window_start_calls = 0;\n'
-                    'volatile unsigned int rmx1901_window_start_bail = 0;\n')
+counters.write_text(COUNTERS)
 counters_obj = OUT / 'WindowCounters.o'
 subprocess.run(['xcrun', 'clang', '-target', 'arm64-apple-ios17.0', '-Werror',
                 '-Wno-incompatible-sysroot', '-ffreestanding', '-c', str(counters),

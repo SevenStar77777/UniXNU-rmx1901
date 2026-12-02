@@ -35,18 +35,20 @@ jobs:
           wc -c tools/chain19_panel.py
           cp package/BootProgress.c /tmp/BP.before
           DEVICE_DIR="$PWD" python3 tools/chain19_panel.py
-          echo "rc=$?"
-          if grep -q "KERNEL MSGBUF" package/BootProgress.c; then
+          RC=$?
+          BYTES=$(wc -c < package/BootProgress.c)
+          echo "rc=$RC bytes=$BYTES"
+          if grep -q "MSGBUF live" package/BootProgress.c; then
             echo "panel present"
           else
             echo "panel missing, aborting"
             cp /tmp/BP.before package/BootProgress.c
-            printf 'chain23 v1\npanel=missing\n' > 23-report.txt
+            printf 'chain23 v2\npanel=missing\nrc=$RC bytes=$BYTES\n' > 23-report.txt
             exit 0
           fi
           diff -u /tmp/BP.before package/BootProgress.c > panel23.diff
           wc -l panel23.diff
-          printf 'chain23 v1\npanel=present\n' > 23-report.txt
+          printf 'chain23 v2\npanel=present\nrc=$RC bytes=$BYTES\n' > 23-report.txt
           head -5 panel23.diff >> 23-report.txt
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"

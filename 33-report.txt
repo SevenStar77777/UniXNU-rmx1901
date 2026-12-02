@@ -1,10 +1,9 @@
 chain33 m13 KA probe at the kernel abort entry
-head=11b5e2d
+head=b1ce25e
 ka_panel_call=on
 ka_line=on
-anchor_kernel_abort=on
 patch_sha=dab0c3c0e7473060fb16b9903655c5c6ec23153c6e1330cd7230c184588b40aa patch_bytes=1317
-curl_code=200 sleh_bytes=105843
+curl_code=200 sleh_bytes=105843 sleh_sha=4eeb208fb2510bfdc0338d1a1d7d2d702fe9eb65d332eea388720ef6574375d1
 sleh_anchor_hits=1
 apply_rc=1
 Checking patch osfmk/arm64/sleh.c...
@@ -16,4 +15,23 @@ error: while searching for:
 error: patch failed: osfmk/arm64/sleh.c:2647
 error: osfmk/arm64/sleh.c: patch does not apply
 patch_applies_to_real_sleh=0
+--- diag ---
+^I^I}$
+^I^Iif (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {$
+^I^I^Ipanic_with_thread_kernel_state("Unexpected fault in kernel static region", state);$
+^I^I}$
+$
+HUNK @@ -2647,3 +2647,24 @@ handle_kernel_abort
+PL 3 b' \t\tif (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {'
+PL 4 b' \t\t\tpanic_with_thread_kernel_state("Unexpected fault in kernel static region", state);'
+PL 5 b' \t\t}'
+FL 2644 b'\t\tif (__improbable(fault_addr >= physmap_base) && (fault_addr < physmap_end)) {'
+FL 2645 b'\t\t\tpanic_with_thread_kernel_state("Unexpected fault in kernel physical aperture", state);'
+FL 2646 b'\t\t}'
+FL 2647 b'\t\tif (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {'
+FL 2648 b'\t\t\tpanic_with_thread_kernel_state("Unexpected fault in kernel static region", state);'
+FL 2649 b'\t\t}'
+FL 2650 b''
+FL 2651 b'\t\t/* check to see if it is just a pmap ref/modify fault */'
+EQ1 False
 build_skipped=patch_does_not_apply

@@ -1,59 +1,10 @@
-chain28 v3
+chain28 v4
 archive=ok
 aes_component=ok
+bindings_recipe=ok
+recorded_bindings=ok
 aes_cfg=ok
 ufs_cfg=ok
 crypto_bootstrap=ok
 old_driver_off=ok
 probe_arg=ok
-run_id=46835742582
-conclusion=failure
-build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=failure | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
---- failing lines ---
-138:build	Build kernel	2026-12-02T08:00:56.2700740Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-139:build	Build kernel	2026-12-02T08:00:56.2707740Z Undefined symbols for architecture arm64:
-154:build	Build kernel	2026-12-02T08:00:56.2753800Z ld: symbol(s) not found for architecture arm64
-155:build	Build kernel	2026-12-02T08:00:56.2754950Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-160:build	Build kernel	2026-12-02T08:00:56.2791800Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-203:build	Build kernel	2026-12-02T08:02:10.3940400Z FileNotFoundError: [Errno 2] No such file or directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/virtio-mmio-block/bindings.json'
---- raw tail ---
-build	Build kernel	2026-12-02T08:01:59.1495000Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-libpthread-kernel.py
-build	Build kernel	2026-12-02T08:02:02.7697740Z == kernel: archive-11-build-rmx1901-probes
-build	Build kernel	2026-12-02T08:02:02.7788830Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-probes.py
-build	Build kernel	2026-12-02T08:02:03.1975370Z == kernel: archive-12-build-boot-progress
-build	Build kernel	2026-12-02T08:02:03.1977270Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-boot-progress.py
-build	Build kernel	2026-12-02T08:02:06.2406040Z == kernel: archive-13-build-rmx1901-pmgr
-build	Build kernel	2026-12-02T08:02:06.2414250Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-pmgr.py
-build	Build kernel	2026-12-02T08:02:06.8914180Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
-build	Build kernel	2026-12-02T08:02:10.3869970Z 1 warning generated.
-build	Build kernel	2026-12-02T08:02:10.3870710Z PASS: strict source-kernel ARM64 boot diagnostic build
-build	Build kernel	2026-12-02T08:02:10.3875940Z Traceback (most recent call last):
-build	Build kernel	2026-12-02T08:02:10.3915720Z   File "<stdin>", line 5, in <module>
-build	Build kernel	2026-12-02T08:02:10.3917280Z   File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/pathlib/_local.py", line 546, in read_text
-build	Build kernel	2026-12-02T08:02:10.3918490Z     return PathBase.read_text(self, encoding, errors, newline)
-build	Build kernel	2026-12-02T08:02:10.3923200Z            ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-build	Build kernel	2026-12-02T08:02:10.3924490Z   File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/pathlib/_abc.py", line 632, in read_text
-build	Build kernel	2026-12-02T08:02:10.3926070Z     with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
-build	Build kernel	2026-12-02T08:02:10.3927120Z          ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-build	Build kernel	2026-12-02T08:02:10.3928740Z   File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/pathlib/_local.py", line 537, in open
-build	Build kernel	2026-12-02T08:02:10.3933520Z     return io.open(self, mode, buffering, encoding, errors, newline)
-build	Build kernel	2026-12-02T08:02:10.3934560Z            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-build	Build kernel	2026-12-02T08:02:10.3940400Z FileNotFoundError: [Errno 2] No such file or directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/virtio-mmio-block/bindings.json'
-build	Build kernel	2026-12-02T08:02:10.3942910Z build-xnu-4k-baseline.sh: line 773: python3 - "$VIRTIO_ARCHIVE" "$RAM_BLOCK_ARCHIVE"  <<'PY_BINDINGS'
-build	Build kernel	2026-12-02T08:02:10.3944510Z import json
-build	Build kernel	2026-12-02T08:02:10.3945130Z from pathlib import Path
-build	Build kernel	2026-12-02T08:02:10.3950500Z import sys
-build	Build kernel	2026-12-02T08:02:10.3956270Z import hashlib
-build	Build kernel	2026-12-02T08:02:10.3957320Z records = [json.loads(Path(p).with_name('bindings.json').read_text()) for p in sys.argv[1:]]
-build	Build kernel	2026-12-02T08:02:10.3958320Z for archive, record in zip(sys.argv[1:], records):
-build	Build kernel	2026-12-02T08:02:10.3958860Z     path = Path(archive)
-build	Build kernel	2026-12-02T08:02:10.3959370Z     obj = path.with_name(path.stem.removeprefix('lib') + '.o')
-build	Build kernel	2026-12-02T08:02:10.3960240Z     if hashlib.sha256(obj.read_bytes()).hexdigest() != record['compiled_object_sha256']:
-build	Build kernel	2026-12-02T08:02:10.3961270Z         raise SystemExit('Re-audit the actual compiled storage object before linking')
-build	Build kernel	2026-12-02T08:02:10.3962770Z first, second = [record['bindings'] for record in records]
-build	Build kernel	2026-12-02T08:02:10.3972240Z if any(first.get(name) != value for name, value in second.items()):
-build	Build kernel	2026-12-02T08:02:10.3973290Z     raise SystemExit('RAM transport imports must match the already linked original storage bindings')
-build	Build kernel	2026-12-02T08:02:10.3974170Z PY_BINDINGS
-build	Build kernel	2026-12-02T08:02:10.3974460Z  failed
-build	Build kernel	2026-12-02T08:02:10.3975550Z unixnu: bash failed (1); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel.log
-build	Build kernel	2026-12-02T08:02:10.5199590Z ##[error]Process completed with exit code 1.

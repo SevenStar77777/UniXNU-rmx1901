@@ -1,4 +1,5 @@
 name: chain33 - m12 KA probe gate build publish
+# Gate diagnostics land in 33-report.txt, which the last step commits even on failure.
 on:
   push:
     branches: [main]

@@ -11,17 +11,14 @@ os_profile = "ipados-17.7.11-21H461"
 description = "realme X (RMX1901)"
 kit = "rmx1901"
 
-# chain28: the official storage stack replaces the device-local read driver, the same
-# selection zeroninevibedslop/UniXNU-sweet (SM7150, iOS 16.7.16 to launchd and
-# SpringBoard) runs. The catalog id is ShengUfs (NativeUfs is its runtime class name).
-# VirtioMmioBlock and RamBlock are its declared dependencies, VerifiedRoot owns the root
-# policy tables, and SoftwareAES is not optional: build-xnu-4k-baseline.sh refuses
-# NativeVirtioBlock and NativeRamBlock unless XNU_NATIVE_AES=1, and NativeAES in turn
-# requires the prelinked crypto bootstrap plus SOURCE_CORECRYPTO14, which this board
-# already selects. The board's own SHNGROOT window publisher is no longer linked.
+# chain31: back to the board's own storage path. The official ShengUfs stack is out:
+# every register read in its inspect() path -- and our own read-only peek with the same
+# windows -- wedged the bus and the watchdog reset the phone inside one second, three
+# images in a row (p31/p32/p33), while the identical kernel with that argument removed
+# ran on to the bsd_init mountroot verdict at t=50..62s. The sdm710 SoC layer carries no
+# UFS transport at all. The components below are the four that the 1127 baseline used.
 [components]
-include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot",
-           "SoftwareAES", "ShengUfs", "VirtioMmioBlock", "RamBlock", "VerifiedRoot"]
+include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot"]
 
 [ipsw]
 url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
@@ -42,29 +39,11 @@ archives = [
   "build-corecrypto-14.py --namespace",
   "component:ArmDTPlatform",
   "component:ArmCpu",
-  "component:SoftwareAES",
-  "build-software-aes-bindings.py",
-  "component:ShengUfs",
-  "component:VirtioMmioBlock",
-  "component:RamBlock",
-  # Both transports subclass the prelinked IOBlockStorageDevice, so each force-loaded
-  # archive needs a bindings.json beside it. The upstream recipe for that
-  # (build-virtio-mmio-bindings.py) reads build/storage-abi/interface-audit.json, which
-  # only the image4 ignition qualification produces; the working fallback binds against
-  # scripts/data/native-storage-original-bindings.S, taken from this board's own pinned
-  # 21H461 kernelcache. Ours also normalises the object name to <Id>.o, which is exactly
-  # what the baseline re-audit hashes next to the archive.
-  "build-rmx1901-storage-bindings.py --component VirtioMmioBlock --directory build/virtio-mmio-block",
-  "build-rmx1901-storage-bindings.py --component RamBlock --directory build/ram-block",
-  # ShengUfs links vr_open / vr_open_header / vr_verify_block / vr_xnu_crypto and reads
-  # verified_root_key / policies / count. This archive compiles the real VerifiedRoot
-  # verifier and ships an explicitly empty anchor: zero key, zero signed policies, so a
-  # root mount fails closed at VR_KEY instead of passing unverified.
-  "build-rmx1901-verified-root.py",
   "build-libpthread-kernel.py",
   "build-rmx1901-probes.py",
   "build-boot-progress.py",
   "build-rmx1901-pmgr.py",
+  "build-rmx1901-windows.py",
 ]
 
 [device_tree]
@@ -104,13 +83,10 @@ kernel_args = [
   "armcpu-timer-intid=19",
   "sheng-pmgr=2",
   "amfi_get_out_of_my_way=1",
-  # chain30: probe=2 (NativeUfs inspect) answered its question by panicking, and this board
-  # has panic_screen off, so the probe's numbers never reached a photograph: the device
-  # showed the one-second frame and reset. The read-only peek now lives in our own
-  # Rmx1971Pmgr.cpp (rmx1901-ufs-peek=1): same GCC +0x77000/+0x9e000 windows, same
-  # GDSC/AXI/AHB gating before 0x1d84000, but it reports through IOLog and the panel stage
-  # list, so the machine keeps booting and the values stay on screen.
-  "rmx1901-ufs-peek=1",
+  "ufsroot=userdata",
+  "rmx1901-root-windows=1",
+  "rmx1901-allow-unverified=1",
+  "offline-apfs-load=1",
   # From the sirius (SDM710) bring-up: load /sbin/launchd directly in DEVELOPMENT
   # and report its errno instead of silently falling back to the shared cache path.
   "launchdsuffix=release",
@@ -119,7 +95,7 @@ kernel_args = [
   # errno 8 on the launchdsuffix=release path). rmx1901-skip-exec-policy.patch
   # records the answer and lets the image run when this arg is set.
   "rmx1901-skip-cs=1",
-  "sheng-build-tag=rmx1901-m4",
+  "sheng-build-tag=rmx1901-m8",
 ]
 
 [payload.adt]

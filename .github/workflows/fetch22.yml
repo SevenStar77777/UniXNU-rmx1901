@@ -1,0 +1,64 @@
+name: fetch22 - publish the chain22 kernel as a release asset
+# v1: poll up to 100 minutes, tolerate 404 while queued.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/fetch22.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: "46807565990"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: wait for the build, then publish the kernel
+        run: |
+          set +e
+          for i in $(seq 1 200); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.status' > st.txt 2>st.err
+            ST=$(tr -d '\n' < st.txt)
+            echo "probe $i status=[$ST]"
+            if [ "$ST" = "completed" ]; then break; fi
+            sleep 30
+          done
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.status+" "+((.conclusion)//"none")' | tee status.txt
+          CN=$(awk '{print $2}' status.txt)
+          ST=$(awk '{print $1}' status.txt)
+          if [ "$ST" != "completed" ] || [ "$CN" != "success" ]; then
+            echo "run $RUN_ID status=$ST conclusion=$CN, nothing to publish"
+            exit 1
+          fi
+          rm -rf out
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out
+          rc=$?
+          echo "download rc=$rc"
+          if [ "$rc" != "0" ]; then exit 1; fi
+          ls -lR out | head -40
+          K=$(find out -name '*.macho' | head -1)
+          echo "kernel=$K"
+          if [ -z "$K" ]; then exit 1; fi
+          sha256sum "$K" | tee kern.sha
+          if gh release view "kernel-$RUN_ID" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release already exists"
+          else
+            gh release create "kernel-$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --title "22 kernel: type-4 flood silenced" \
+              --notes "Kernel from run $RUN_ID (chain22). The quiet patch rides the series now: an already-installed decmpfs type returns 0 and the type-4 resource publish is dropped, so the prelinked AppleFSCompression kext is never pulled back in and cannot print CMP_Type4 EEXIST about 2000 times per second. Tag rmxZ1q22. chain19 msgbuf panel retained." \
+              "$K" kern.sha
+          fi
+          echo done

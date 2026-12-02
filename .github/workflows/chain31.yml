@@ -1,30 +1,18 @@
-name: chain31 - back to the board storage path (device-local UFS driver + SHNGROOT)
-# Why this run: the official ShengUfs stack is dead on this board. Its inspect() path and our
-# own read-only peek touch the same GCC/UFS windows, and every image that did so was reset by
-# the watchdog inside one second (p31/p32/p33), while the identical kernel with the argument
-# removed ran on to the bsd_init mountroot verdict at t=50..62s (p34). The sdm710 SoC layer
-# carries no UFS transport at all. This restores the pre-chain28 four-component board path and
-# the 1127 kernel arguments, tag rmx1901-m8, keeping every round-12/13 XNU patch.
-#
-# Run 46890989117 died in the kernel link: the SHNGROOT publisher subclass IOBlockStorageDevice
-# and needs its recorded absolute bindings, which chain28 had dropped along with the old
-# storage-bindings recipe. scripts/build-rmx1901-window-bindings.py restores it.
-
+name: chain31 - board storage path (sweet-ufs + SHNGROOT), build 2
+# 46890989117: link died on the IOBlockStorageDevice vtable -> binder recipe restored.
+# 46894602544: link died on 4 duplicate window counters -> the chain28 stubs are weak now.
 on:
   push:
     branches: [main]
     paths:
       - ".github/workflows/chain31.yml"
   workflow_dispatch:
-
 permissions:
   contents: write
   actions: write
-
 defaults:
   run:
     shell: bash --noprofile --norc {0}
-
 jobs:
   go:
     runs-on: ubuntu-latest
@@ -33,14 +21,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-
       - name: record the switch
         run: |
           set +e
-          echo "chain31 board storage baseline" > 31-report.txt
+          echo "chain31 board storage baseline (build 2)" > 31-report.txt
           echo "head=$(git rev-parse --short HEAD)" >> 31-report.txt
-          # Gates read the arrays, not comments: an earlier run failed because the
-          # word ShengUfs in a comment matched a plain grep.
           grep -q 'sweet-ufs-root.patch' patches/xnu/series && ! grep -q '^# sweet-ufs-root.patch$' patches/xnu/series && echo "series_driver=on" >> 31-report.txt
           grep -q '^zzz-rmx1901-window-personality.patch$' patches/xnu/series && echo "series_window=on" >> 31-report.txt
           grep -q 'CONFIG_XNU_RMX1901_ROOT_WINDOWS=y' configs/rmx1901_defconfig && echo "defconfig_windows=on" >> 31-report.txt
@@ -48,17 +33,16 @@ jobs:
           if sed -n '/^include = \[/p' board.toml | grep -q 'ShengUfs'; then echo "board_still_shengufs=1" >> 31-report.txt; fi
           grep -q 'build-rmx1901-windows.py' board.toml && echo "windows_archive=on" >> 31-report.txt
           grep -q 'build-rmx1901-window-bindings.py' board.toml && echo "binder_archive=on" >> 31-report.txt
-          test -f scripts/build-rmx1901-window-bindings.py && echo "binder_source=on" >> 31-report.txt
+          grep -q '__attribute__((weak)) volatile unsigned int rmx1901_window_start_calls' scripts/build-rmx1901-probes.py && echo "stubs_weak=on" >> 31-report.txt
           grep -q 'sheng-build-tag=rmx1901-m8' board.toml && echo "tag_m8=1" >> 31-report.txt
           if sed -n '/^kernel_args = \[/,/^\]/p' board.toml | grep -q 'rmx1901-ufs-peek'; then echo "peek_still=1" >> 31-report.txt; fi
           cat 31-report.txt
-          for want in series_driver=on series_window=on defconfig_windows=on defconfig_ufs=off windows_archive=on binder_archive=on binder_source=on tag_m8=1; do
+          for want in series_driver=on series_window=on defconfig_windows=on defconfig_ufs=off windows_archive=on binder_archive=on stubs_weak=on tag_m8=1; do
             grep -q "$want" 31-report.txt || { echo "gate failed: $want"; exit 1; }
           done
-          grep -q "board_still_shengufs=1" 31-report.txt && { echo "gate failed: ShengUfs still in the component list"; exit 1; }
-          grep -q "peek_still=1" 31-report.txt && { echo "gate failed: peek argument still present"; exit 1; }
+          grep -q "board_still_shengufs=1" 31-report.txt && { echo "gate failed: ShengUfs in components"; exit 1; }
+          grep -q "peek_still=1" 31-report.txt && { echo "gate failed: peek arg present"; exit 1; }
           true
-
       - name: dispatch kernel build and watch
         run: |
           set +e
@@ -85,7 +69,6 @@ jobs:
               echo "window_in_kernel=$(strings -a "$F" | grep -c 'SHNGROOT')" >> 31-report.txt
               echo "shengufs_in_kernel=$(strings -a "$F" | grep -c 'NativeUfs')" >> 31-report.txt
               echo "tag_m8_in_kernel=$(strings -a "$F" | grep -c 'rmx1901-m8')" >> 31-report.txt
-              echo "peek_in_kernel=$(strings -a "$F" | grep -c 'rmx1901-ufs-peek')" >> 31-report.txt
               gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain31 board storage baseline m8" >> 31-report.txt 2>&1
             fi
           else
@@ -94,7 +77,6 @@ jobs:
             { echo "--- raw tail ---"; tail -40 raw31.txt; } >> 31-report.txt
           fi
           cat 31-report.txt
-
       - name: commit report
         if: always()
         run: |

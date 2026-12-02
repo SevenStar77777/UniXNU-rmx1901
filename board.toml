@@ -13,13 +13,14 @@ kit = "rmx1901"
 
 # chain28: the official storage stack replaces the device-local read driver, the same
 # selection zeroninevibedslop/UniXNU-sweet (SM7150, iOS 16.7.16 to launchd and
-# SpringBoard) runs. NativeUfs is the ShengUfs component; VirtioMmioBlock and RamBlock
-# are its declared dependencies, VerifiedRoot owns the root policy tables. The board's
-# own SHNGROOT window publisher is no longer linked: it duplicated what this stack
-# publishes itself, and its driver and ShengUfs define the same native_ufs_* globals.
+# SpringBoard) runs. The catalog id is ShengUfs (NativeUfs is its runtime class name;
+# the tokenizer has no aliases, so the component line must spell ShengUfs). VirtioMmioBlock
+# and RamBlock are its declared dependencies, VerifiedRoot owns the root policy tables.
+# The board's own SHNGROOT window publisher is no longer linked: it duplicated what this
+# stack publishes itself, and its driver and ShengUfs define the same native_ufs_* globals.
 [components]
 include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot",
-           "NativeUfs", "VirtioMmioBlock", "RamBlock", "VerifiedRoot"]
+           "ShengUfs", "VirtioMmioBlock", "RamBlock", "VerifiedRoot"]
 
 [ipsw]
 url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
@@ -40,7 +41,7 @@ archives = [
   "build-corecrypto-14.py --namespace",
   "component:ArmDTPlatform",
   "component:ArmCpu",
-  "component:NativeUfs",
+  "component:ShengUfs",
   "component:VirtioMmioBlock",
   "component:RamBlock",
   "build-libpthread-kernel.py",

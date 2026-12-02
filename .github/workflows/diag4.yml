@@ -1,0 +1,55 @@
+name: diag4 - did osfmk compile sleh.c
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diag4.yml"
+permissions:
+  contents: write
+  actions: read
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: inspect osfmk progress
+        run: |
+          set +e
+          {
+          rm -rf art
+          gh run download 46922634695 --repo "$GITHUB_REPOSITORY" -D art
+          F=$(find art -name 'kernel-bootstrap.log' | head -1)
+          echo "file=$F lines=$(wc -l < "$F")"
+          echo "--- sleh occurrences ---"
+          grep -n "sleh" "$F" | head -20
+          echo "--- last 25 CC lines ---"
+          grep -n -E "^ *CC " "$F" | tail -25
+          echo "--- context around last sleh (if any) ---"
+          L=$(grep -n "sleh" "$F" | tail -1 | cut -d: -f1)
+          if [ -n "$L" ]; then sed -n "$((L-10)),$((L+30))p" "$F"; else echo "no sleh line at all"; fi
+          echo "--- how many component dlists ---"
+          grep -c "LDFILELIST" "$F"
+          echo "--- around LDFILELIST bsd ---"
+          L2=$(grep -n "LDFILELIST bsd" "$F" | tail -1 | cut -d: -f1)
+          sed -n "$((L2-25)),$((L2+5))p" "$F"
+          } > diag4-report.txt 2>&1
+          wc -l diag4-report.txt
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A diag4-report.txt 2>/dev/null || true
+          git commit -m "diag4 osfmk progress" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

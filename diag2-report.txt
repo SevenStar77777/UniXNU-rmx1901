@@ -1,0 +1,142 @@
+===== run 46907942493 =====
+file=art/unixnu-rmx1901-logs-1/kernel-bootstrap.log
+346566 art/unixnu-rmx1901-logs-1/kernel-bootstrap.log
+--- last line numbers of key markers ---
+84288:     LDFILELIST libsa
+95620:     LDFILELIST san
+200816:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/lock_group.h:204     LDFILELIST iokit
+206699: 1386 |                 NETEM_LOG(LOG_ERR, "| error: invalid scheduler model %d",
+206710: 1392 |                 NETEM_LOG(LOG_ERR, "| error: corruption_p %d > %d",
+206721: 1398 |                 NETEM_LOG(LOG_ERR, "| error: duplication_p %d > %d",
+206732: 1413 |                     "| error: latency %d too big (> 1 sec)",
+206743: 1420 |                     "| error: jitter %dms too big (latency %dms)",
+206754: 1420 |                     "| error: jitter %dms too big (latency %dms)",
+206765: 1438 |                     "| error: loss recovery %dms too big",
+206776: 1456 |                 NETEM_LOG(LOG_ERR, "| error: reordering %d > %d",
+206787: 1463 |                     "| error: output interval %dms too big",
+275763:     LDFILELIST osfmk
+280124:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/kern_sysctl.c:1970:1: warning: cast from 'void (*)(struct sysctl_oid *)' to 'typeof (sysctl_register_oid_early(&sysctl__kern_roots_installed)) (*)(const void *)' (aka 'void (*)(const void *)') converts to incompatible function type [-Wcast-function-type-strict]
+280125: 1970 | SYSCTL_PROC(_kern, OID_AUTO, roots_installed,
+280129: 1972 |     &roots_installed, sizeof(roots_installed),
+280131: 1973 |     sysctl_roots_installed, "Q", "");
+308999: 3406 |                             "(kcdata_memcpy error: %d, length: %ld)\n",
+309051:ason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
+346529:     LDFILELIST bsd
+346561:clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+346562:make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+346563:make[2]: *** [build_all] Error 2
+346564:make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+346565:make: *** [build] Error 2
+--- last 30 lines ---
+1 warning generated.
+             CC nonlto.o
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+             CC version.o
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+             LD mach.development.bcm2837.unstripped.noctf
+ld: warning: -new_linker is obsolete
+ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
+Undefined symbols for architecture arm64:
+  "_boot_progress_stage", referenced from:
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _vfs_mountroot in vfs_subr.o
+      _vfs_mountroot in vfs_subr.o
+      _vfs_mountroot in vfs_subr.o
+      _vfs_mountroot in vfs_subr.o
+      ...
+  "_rmx1901_note_scratch", referenced from:
+      _load_init_program_at_path in kern_exec.o
+  "_sheng_pmgr_run", referenced from:
+      _bsd_init in bsd_init.o
+ld: symbol(s) not found for architecture arm64
+clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+make[2]: *** [build_all] Error 2
+make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+make: *** [build] Error 2
+build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+--- grep killed/oom/memory ---
+345177: 2015 |         { (sy_call_t *)(void (*)(void))__disable_threadsignal, munge_w, _SYSCALL_RET_INT_T, AC(__disable_threadsignal_args), 4}, /* 331 = __disable_threadsignal */
+345180: 2015 |         { (sy_call_t *)(void (*)(void))__disable_threadsignal, munge_w, _SYSCALL_RET_INT_T, AC(__disable_threadsignal_args), 4}, /* 331 = __disable_threadsignal */
+345195: 2030 |         { (sy_call_t *)(void (*)(void))__semwait_signal, munge_wwwwlw, _SYSCALL_RET_INT_T, AC(__semwait_signal_args), 28}, /* 334 = __semwait_signal */
+345198: 2030 |         { (sy_call_t *)(void (*)(void))__semwait_signal, munge_wwwwlw, _SYSCALL_RET_INT_T, AC(__semwait_signal_args), 28}, /* 334 = __semwait_signal */
+345411: 2218 |         { (sy_call_t *)(void (*)(void))nosys, NULL, _SYSCALL_RET_INT_T, 0, 0},                                /* 370 = nosys old __semwait_signal */
+345414: 2218 |         { (sy_call_t *)(void (*)(void))nosys, NULL, _SYSCALL_RET_INT_T, 0, 0},                                /* 370 = nosys old __semwait_signal */
+345417: 2223 |         { (sy_call_t *)(void (*)(void))nosys, NULL, _SYSCALL_RET_INT_T, 0, 0},                                /* 371 = nosys old __semwait_signal */
+345420: 2223 |         { (sy_call_t *)(void (*)(void))nosys, NULL, _SYSCALL_RET_INT_T, 0, 0},                                /* 371 = nosys old __semwait_signal */
+346167: 3106 |         { (sy_call_t *)(void (*)(void))mach_eventlink_signal, munge_wl, _SYSCALL_RET_UINT64_T, AC(mach_eventlink_signal_args), 12}, /* 496 = mach_eventlink_signal */
+346170: 3106 |         { (sy_call_t *)(void (*)(void))mach_eventlink_signal, munge_wl, _SYSCALL_RET_UINT64_T, AC(mach_eventlink_signal_args), 12}, /* 496 = mach_eventlink_signal */
+===== run 46922634695 =====
+file=art/unixnu-rmx1901-logs-1/kernel-bootstrap.log
+280646 art/unixnu-rmx1901-logs-1/kernel-bootstrap.log
+--- last line numbers of key markers ---
+42456:  615 |                         ErrorLogWithPath("compression_type %d out of range\n", hdr->compression_type);
+42459:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/decmpfs.c:111:22: note: expanded from macro 'ErrorLogWithPath'
+42759:expanded from macro 'ErrorLogWithPath'
+42863: 1894 |                         ErrorLogWithPath("ubc_upl_map kr=0x%x\n", (int)kr);
+42866:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/decmpfs.c:111:22: note: expanded from macro 'ErrorLogWithPath'
+83616:     LDFILELIST libkern
+160427:  340 |     _os_log_internal(&__dso_handle, log, OS_LOG_TYPE_ERROR, _os_log_fmt, ##__VA_     LDFILELIST iokit
+173484: 1386 |                 NETEM_LOG(LOG_ERR, "| error: invalid scheduler model %d",
+173511: 1392 |                 NETEM_LOG(LOG_ERR, "| error: corruption_p %d > %d",
+173522: 1398 |                 NETEM_LOG(LOG_ERR, "| error: duplication_p %d > %d",
+173533: 1413 |                     "| error: latency %d too big (> 1 sec)",
+173544: 1420 |                     "| error: jitter %dms too big (latency %dms)",
+173555: 1420 |                     "| error: jitter %dms too big (latency %dms)",
+173566: 1438 |                     "| error: loss recovery %dms too big",
+173577: 1456 |                 NETEM_LOG(LOG_ERR, "| error: reordering %d > %d",
+173588: 1463 |                     "| error: output interval %dms too big",
+214530:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/kern_sysctl.c:1970:1: warning: cast from 'void (*)(struct sysctl_oid *)' to 'typeof (sysctl_register_oid_early(&sysctl__kern_roots_installed)) (*)(const void *)' (aka 'void (*)(const void *)') converts to incompatible function type [-Wcast-function-type-strict]
+214531: 1970 | SYSCTL_PROC(_kern, OID_AUTO, roots_installed,
+214535: 1972 |     &roots_installed, sizeof(roots_installed),
+214537: 1973 |     sysctl_roots_installed, "Q", "");
+242938: 3406 |                             "(kcdata_memcpy error: %d, length: %ld)\n",
+242944: 3411 |                     "(os_reason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
+280643:     LDFILELIST bsd
+280644:make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+280645:make: *** [build] Error 2
+--- last 30 lines ---
+ 3491 |         { (sy_call_t *)(void (*)(void))sys_record_system_event, munge_wwww, _SYSCALL_RET_INT_T, AC(record_system_event_args), 16}, /* 552 = sys_record_system_event */
+      |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+init_sysent.c:3491:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+ 3491 |         { (sy_call_t *)(void (*)(void))sys_record_system_event, munge_wwww, _SYSCALL_RET_INT_T, AC(record_system_event_args), 16}, /* 552 = sys_record_system_event */
+      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+init_sysent.c:3496:17: warning: cast from 'int (*)(struct proc *, struct mkfifoat_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
+ 3496 |         { (sy_call_t *)(void (*)(void))mkfifoat, munge_www, _SYSCALL_RET_INT_T, AC(mkfifoat_args), 12},       /* 553 = mkfifoat */
+      |                        ^~~~~~~~~~~~~~~~~~~~~~~~
+init_sysent.c:3496:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+ 3496 |         { (sy_call_t *)(void (*)(void))mkfifoat, munge_www, _SYSCALL_RET_INT_T, AC(mkfifoat_args), 12},       /* 553 = mkfifoat */
+      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+init_sysent.c:3501:17: warning: cast from 'int (*)(struct proc *, struct mknodat_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
+ 3501 |         { (sy_call_t *)(void (*)(void))mknodat, munge_wwww, _SYSCALL_RET_INT_T, AC(mknodat_args), 16},        /* 554 = mknodat */
+      |                        ^~~~~~~~~~~~~~~~~~~~~~~
+init_sysent.c:3501:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+ 3501 |         { (sy_call_t *)(void (*)(void))mknodat, munge_wwww, _SYSCALL_RET_INT_T, AC(mknodat_args), 16},        /* 554 = mknodat */
+      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+init_sysent.c:3506:17: warning: cast from 'int (*)(struct proc *, struct ungraftdmg_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
+ 3506 |         { (sy_call_t *)(void (*)(void))ungraftdmg, munge_wl, _SYSCALL_RET_INT_T, AC(ungraftdmg_args), 12},    /* 555 = ungraftdmg */
+      |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~
+init_sysent.c:3506:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+ 3506 |         { (sy_call_t *)(void (*)(void))ungraftdmg, munge_wl, _SYSCALL_RET_INT_T, AC(ungraftdmg_args), 12},    /* 555 = ungraftdmg */
+      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+1113 warnings generated.
+1 warning generated.
+135 warnings generated.
+     LDFILELIST bsd
+make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+make: *** [build] Error 2
+build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+--- grep killed/oom/memory ---
+279291: 2015 |         { (sy_call_t *)(void (*)(void))__disable_threadsignal, munge_w, _SYSCALL_RET_INT_T, AC(__disable_threadsignal_args), 4}, /* 331 = __disable_threadsignal */
+279294: 2015 |         { (sy_call_t *)(void (*)(void))__disable_threadsignal, munge_w, _SYSCALL_RET_INT_T, AC(__disable_threadsignal_args), 4}, /* 331 = __disable_threadsignal */
+279309: 2030 |         { (sy_call_t *)(void (*)(void))__semwait_signal, munge_wwwwlw, _SYSCALL_RET_INT_T, AC(__semwait_signal_args), 28}, /* 334 = __semwait_signal */
+279312: 2030 |         { (sy_call_t *)(void (*)(void))__semwait_signal, munge_wwwwlw, _SYSCALL_RET_INT_T, AC(__semwait_signal_args), 28}, /* 334 = __semwait_signal */
+279525: 2218 |         { (sy_call_t *)(void (*)(void))nosys, NULL, _SYSCALL_RET_INT_T, 0, 0},                                /* 370 = nosys old __semwait_signal */
+279528: 2218 |         { (sy_call_t *)(void (*)(void))nosys, NULL, _SYSCALL_RET_INT_T, 0, 0},                                /* 370 = nosys old __semwait_signal */
+279531: 2223 |         { (sy_call_t *)(void (*)(void))nosys, NULL, _SYSCALL_RET_INT_T, 0, 0},                                /* 371 = nosys old __semwait_signal */
+279534: 2223 |         { (sy_call_t *)(void (*)(void))nosys, NULL, _SYSCALL_RET_INT_T, 0, 0},                                /* 371 = nosys old __semwait_signal */
+280281: 3106 |         { (sy_call_t *)(void (*)(void))mach_eventlink_signal, munge_wl, _SYSCALL_RET_UINT64_T, AC(mach_eventlink_signal_args), 12}, /* 496 = mach_eventlink_signal */
+280284: 3106 |         { (sy_call_t *)(void (*)(void))mach_eventlink_signal, munge_wl, _SYSCALL_RET_UINT64_T, AC(mach_eventlink_signal_args), 12}, /* 496 = mach_eventlink_signal */

@@ -1,0 +1,56 @@
+log25 v1
+133:build	Build kernel	2026-12-02T06:43:00.8437030Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+135:build	Build kernel	2026-12-02T06:43:00.8440290Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+139:build	Build kernel	2026-12-02T06:43:00.8446840Z Undefined symbols for architecture arm64:
+155:build	Build kernel	2026-12-02T06:43:00.8457270Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+156:build	Build kernel	2026-12-02T06:43:00.8459270Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+157:build	Build kernel	2026-12-02T06:43:00.8461000Z make[2]: *** [build_all] Error 2
+158:build	Build kernel	2026-12-02T06:43:00.8461840Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+159:build	Build kernel	2026-12-02T06:43:00.8462490Z make: *** [build] Error 2
+160:build	Build kernel	2026-12-02T06:43:00.8468920Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+181:build	Build kernel	2026-12-02T06:43:54.0672000Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/Rmx1901WindowPublisher.cpp:223:31: error: increment of object of volatile-qualified type 'volatile uint32_t' (aka 'volatile unsigned int') is deprecated [-Werror,-Wdeprecated-volatile]
+184:build	Build kernel	2026-12-02T06:43:54.0783650Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/Rmx1901WindowPublisher.cpp:227:31: error: increment of object of volatile-qualified type 'volatile uint32_t' (aka 'volatile unsigned int') is deprecated [-Werror,-Wdeprecated-volatile]
+187:build	Build kernel	2026-12-02T06:43:54.1184080Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/Rmx1901WindowPublisher.cpp:299:29: error: increment of object of volatile-qualified type 'volatile uint32_t' (aka 'volatile unsigned int') is deprecated [-Werror,-Wdeprecated-volatile]
+191:build	Build kernel	2026-12-02T06:43:54.1373760Z   371 |   ssize_t written = error ? -1 : buffer->writeBytes(offset, bytes + skip,
+203:build	Build kernel	2026-12-02T06:43:54.1410650Z unixnu: python3 failed (1); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/archive-09-build-rmx1901-windows.log
+--- tail ---
+build	Build kernel	2026-12-02T06:43:24.9556460Z == kernel: archive-02-build-corecrypto-14
+build	Build kernel	2026-12-02T06:43:24.9558570Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py --namespace
+build	Build kernel	2026-12-02T06:43:45.3738960Z == kernel: component-ArmDTPlatform
+build	Build kernel	2026-12-02T06:43:45.4743220Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmDTPlatform
+build	Build kernel	2026-12-02T06:43:46.0847930Z == kernel: component-ArmCpu
+build	Build kernel	2026-12-02T06:43:46.0894440Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmCpu
+build	Build kernel	2026-12-02T06:43:46.9946320Z == kernel: archive-05-build-libpthread-kernel
+build	Build kernel	2026-12-02T06:43:46.9948110Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-libpthread-kernel.py
+build	Build kernel	2026-12-02T06:43:50.0928850Z == kernel: archive-06-build-rmx1901-probes
+build	Build kernel	2026-12-02T06:43:50.0930290Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-probes.py
+build	Build kernel	2026-12-02T06:43:50.3808610Z == kernel: archive-07-build-boot-progress
+build	Build kernel	2026-12-02T06:43:50.3813610Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-boot-progress.py
+build	Build kernel	2026-12-02T06:43:53.1089240Z == kernel: archive-08-build-rmx1901-pmgr
+build	Build kernel	2026-12-02T06:43:53.1091030Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-pmgr.py
+build	Build kernel	2026-12-02T06:43:53.6928300Z == kernel: archive-09-build-rmx1901-windows
+build	Build kernel	2026-12-02T06:43:53.6929980Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-windows.py
+build	Build kernel	2026-12-02T06:43:54.0672000Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/Rmx1901WindowPublisher.cpp:223:31: error: increment of object of volatile-qualified type 'volatile uint32_t' (aka 'volatile unsigned int') is deprecated [-Werror,-Wdeprecated-volatile]
+build	Build kernel	2026-12-02T06:43:54.0692970Z   223 |   rmx1901_window_probe_entered++;
+build	Build kernel	2026-12-02T06:43:54.0734660Z       |                               ^
+build	Build kernel	2026-12-02T06:43:54.0783650Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/Rmx1901WindowPublisher.cpp:227:31: error: increment of object of volatile-qualified type 'volatile uint32_t' (aka 'volatile unsigned int') is deprecated [-Werror,-Wdeprecated-volatile]
+build	Build kernel	2026-12-02T06:43:54.0789300Z   227 |     rmx1901_window_probe_gated++;
+build	Build kernel	2026-12-02T06:43:54.1179840Z       |                               ^
+build	Build kernel	2026-12-02T06:43:54.1184080Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/Rmx1901WindowPublisher.cpp:299:29: error: increment of object of volatile-qualified type 'volatile uint32_t' (aka 'volatile unsigned int') is deprecated [-Werror,-Wdeprecated-volatile]
+build	Build kernel	2026-12-02T06:43:54.1188590Z   299 |   rmx1901_window_start_calls++;
+build	Build kernel	2026-12-02T06:43:54.1190770Z       |                             ^
+build	Build kernel	2026-12-02T06:43:54.1195070Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/Rmx1901WindowPublisher.cpp:371:42: warning: operand of ? changes signedness: 'IOByteCount' (aka 'unsigned long long') to 'ssize_t' (aka 'long') [-Wsign-conversion]
+build	Build kernel	2026-12-02T06:43:54.1373760Z   371 |   ssize_t written = error ? -1 : buffer->writeBytes(offset, bytes + skip,
+build	Build kernel	2026-12-02T06:43:54.1379580Z       |           ~~~~~~~                ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-02T06:43:54.1380600Z   372 |       totalBytes);
+build	Build kernel	2026-12-02T06:43:54.1381460Z       |       ~~~~~~~~~~~
+build	Build kernel	2026-12-02T06:43:54.1390740Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/Rmx1901WindowPublisher.cpp:436:68: warning: implicit conversion changes signedness: 'dev_t' (aka 'int') to '__uint32_t' (aka 'unsigned int') [-Wsign-conversion]
+build	Build kernel	2026-12-02T06:43:54.1394380Z   436 |   OSNumber *mjr = OSNumber::withNumber(static_cast<unsigned>(major(device)), 32);
+build	Build kernel	2026-12-02T06:43:54.1396130Z       |                                                              ~~~~~ ^~~~~~
+build	Build kernel	2026-12-02T06:43:54.1402610Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/Rmx1901WindowPublisher.cpp:437:68: warning: implicit conversion changes signedness: 'dev_t' (aka 'int') to '__uint32_t' (aka 'unsigned int') [-Wsign-conversion]
+build	Build kernel	2026-12-02T06:43:54.1405720Z   437 |   OSNumber *mnr = OSNumber::withNumber(static_cast<unsigned>(minor(device)), 32);
+build	Build kernel	2026-12-02T06:43:54.1406950Z       |                                                              ~~~~~ ^~~~~~
+build	Build kernel	2026-12-02T06:43:54.1408110Z 3 warnings and 3 errors generated.
+build	Build kernel	2026-12-02T06:43:54.1409360Z 
+build	Build kernel	2026-12-02T06:43:54.1410650Z unixnu: python3 failed (1); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/archive-09-build-rmx1901-windows.log
+build	Build kernel	2026-12-02T06:43:54.1438790Z ##[error]Process completed with exit code 1.

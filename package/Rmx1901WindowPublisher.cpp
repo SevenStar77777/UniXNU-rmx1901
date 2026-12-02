@@ -220,11 +220,11 @@ OSDefineMetaClassAndStructors(Rmx1901WindowPublisher, IOService)
 OSDefineMetaClassAndStructors(Rmx1901WindowBlock, IOBlockStorageDevice)
 
 IOService *Rmx1901WindowPublisher::probe(IOService *provider, SInt32 *score) {
-  rmx1901_window_probe_entered++;
+  __atomic_fetch_add(&rmx1901_window_probe_entered, 1, __ATOMIC_RELAXED);
   unsigned enable = 0;
   if (!PE_parse_boot_argn("rmx1901-root-windows", &enable, sizeof(enable)) ||
       enable != 1) {
-    rmx1901_window_probe_gated++;
+    __atomic_fetch_add(&rmx1901_window_probe_gated, 1, __ATOMIC_RELAXED);
     return nullptr;
   }
   // The personality matches every IOPlatformExpertDevice candidate. Only the
@@ -296,7 +296,7 @@ static void rmx1901_publish_windows(void *argument, wait_result_t) {
 }
 
 bool Rmx1901WindowPublisher::start(IOService *provider) {
-  rmx1901_window_start_calls++;
+  __atomic_fetch_add(&rmx1901_window_start_calls, 1, __ATOMIC_RELAXED);
   if (!IOService::start(provider)) { rmx1901_window_start_bail = 1; return false; }
 
   // The IOKit personality can start before the BSD root probe. Bring the UFS

@@ -1,0 +1,45 @@
+name: log45 - pull the kernel job log and see which patches landed
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/log45.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          RUN=${RUN_ID:-46956024648}
+          O=45-report.txt
+          { echo "run=$RUN"; } > $O
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.conclusion)"' >> $O
+          for J in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" --jq '.jobs[].id'); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" > /tmp/j.txt 2>/dev/null
+            echo "job=$J bytes=$(stat -c%s /tmp/j.txt)" >> $O
+            { echo "--- patch lines ---"; grep -a -n -i 'post-exec\|== kernel: patch\|patch .*sleh\|sleh.c' /tmp/j.txt | head -60; } >> $O
+            { echo "--- KA ---"; grep -a -c 'KA n=' /tmp/j.txt; } >> $O
+            { echo "--- apply errors ---"; grep -a -n -i 'does not apply\|patch failed\|corrupt patch' /tmp/j.txt | head -30; } >> $O
+          done
+          tail -c 2000 $O
+      - name: commit
+        if: always()
+        run: |
+          set +e
+          git config user.name rmx1901-ci
+          git config user.email ci@users.noreply.github.com
+          git add -A 45-report.txt
+          git commit -m "log45 report" || true
+          for i in 1 2 3; do git fetch origin main || true; git rebase origin/main || git rebase --abort || true; git push && break; sleep 5; done
+          true

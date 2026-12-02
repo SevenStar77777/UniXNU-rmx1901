@@ -1,10 +1,6 @@
-name: kick - re-run chain32 with the current patch
-# chain32 only listens to pushes on its own file; this one-liner exists so a patch
-# change can be verified without re-typing chain32. chain32 does the gate check,
-# dispatches the kernel build and writes 32-report.txt.
-# m12: the probe is anchored at the kernel abort entry (unique panic string), because
-# the previous anchor sat in a branch this kernel never takes.
-# m12b: trigger after re-anchoring.
+name: kick chain33
+# chain33 carries the actual gate and build; this file only starts it, because a
+# push that edits a workflow file does not always start that same workflow.
 on:
   push:
     branches: [main]
@@ -22,11 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: dispatch chain32
+      - name: dispatch chain33
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh workflow run chain32.yml --repo "$GITHUB_REPOSITORY" --ref main
-          sleep 10
-          gh run list --repo "$GITHUB_REPOSITORY" --workflow chain32.yml --limit 3 \
-            --json databaseId,status,createdAt
+          gh workflow run chain33.yml --repo "$GITHUB_REPOSITORY" --ref main
+          sleep 15
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow chain33.yml --limit 3
+          true

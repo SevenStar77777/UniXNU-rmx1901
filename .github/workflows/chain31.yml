@@ -1,0 +1,101 @@
+name: chain31 - back to the board storage path (device-local UFS driver + SHNGROOT)
+# Why this run: the official ShengUfs stack is dead on this board. Its inspect() path and our
+# own read-only peek touch the same GCC/UFS windows, and every image that did so was reset by
+# the watchdog inside one second (p31/p32/p33), while the identical kernel with the argument
+# removed ran on to the bsd_init mountroot verdict at t=50..62s (p34). The sdm710 SoC layer
+# carries no UFS transport at all. This restores the pre-chain28 four-component board path and
+# the 1127 kernel arguments, tag rmx1901-m8, keeping every round-12/13 XNU patch.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain31.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: record the switch
+        run: |
+          set +e
+          echo "chain31 board storage baseline" > 31-report.txt
+          grep -q 'sweet-ufs-root.patch' patches/xnu/series && ! grep -q '^# sweet-ufs-root.patch$' patches/xnu/series && echo "series_driver=on" >> 31-report.txt
+          grep -q '^zzz-rmx1901-window-personality.patch$' patches/xnu/series && echo "series_window=on" >> 31-report.txt
+          grep -q 'CONFIG_XNU_RMX1901_ROOT_WINDOWS=y' configs/rmx1901_defconfig && echo "defconfig_windows=on" >> 31-report.txt
+          grep -q 'CONFIG_XNU_NATIVE_UFS=n' configs/rmx1901_defconfig && echo "defconfig_ufs=off" >> 31-report.txt
+          if grep -q 'ShengUfs' board.toml; then echo "board_still_shengufs=1" >> 31-report.txt; fi
+          grep -q 'build-rmx1901-windows.py' board.toml && echo "windows_archive=on" >> 31-report.txt
+          grep -q 'sheng-build-tag=rmx1901-m8' board.toml && echo "tag_m8=1" >> 31-report.txt
+          if grep -q 'rmx1901-ufs-peek' board.toml; then echo "peek_still=1" >> 31-report.txt; fi
+          cat 31-report.txt
+          for want in series_driver=on series_window=on defconfig_windows=on defconfig_ufs=off windows_archive=on tag_m8=1; do
+            grep -q "$want" 31-report.txt || { echo "gate failed: $want"; exit 1; }
+          done
+          grep -q "board_still_shengufs=1" 31-report.txt && { echo "gate failed: ShengUfs still in board.toml"; exit 1; }
+          grep -q "peek_still=1" 31-report.txt && { echo "gate failed: peek argument still present"; exit 1; }
+          true
+
+      - name: dispatch kernel build and watch
+        run: |
+          set +e
+          python3 tools/dispatch28.py > body.json
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch=failed" >> 31-report.txt
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 31-report.txt
+          CONC=""
+          for i in $(seq 1 200); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 40
+          done
+          echo "conclusion=$CONC" >> 31-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 31-report.txt 2>&1
+          if [ "$CONC" = "success" ]; then
+            gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> 31-report.txt 2>&1
+            F=$(find out -name "*.macho" | head -1)
+            if [ -n "$F" ]; then
+              echo "kernel=$F bytes=$(stat -c%s "$F")" >> 31-report.txt
+              echo "old_driver_in_kernel=$(strings -a "$F" | grep -c 'RMX1971 UFS: driver init')" >> 31-report.txt
+              echo "window_in_kernel=$(strings -a "$F" | grep -c 'SHNGROOT')" >> 31-report.txt
+              echo "shengufs_in_kernel=$(strings -a "$F" | grep -c 'NativeUfs')" >> 31-report.txt
+              echo "tag_m8_in_kernel=$(strings -a "$F" | grep -c 'rmx1901-m8')" >> 31-report.txt
+              echo "peek_in_kernel=$(strings -a "$F" | grep -c 'rmx1901-ufs-peek')" >> 31-report.txt
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain31 board storage baseline m8" >> 31-report.txt 2>&1
+            fi
+          else
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw31.txt 2>&1
+            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component|FileNotFoundError|SyntaxError|patch failed" raw31.txt | head -60; } >> 31-report.txt
+            { echo "--- raw tail ---"; tail -40 raw31.txt; } >> 31-report.txt
+          fi
+          cat 31-report.txt
+
+      - name: commit report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 31-report.txt 2>/dev/null || true
+          git commit -m "chain31 report" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

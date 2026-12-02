@@ -1,105 +1,114 @@
-run=46922634695
---- artifacts ---
-unixnu-rmx1901-logs-1 1558344
---- files ---
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log
---- all error-ish lines across logs ---
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:232:            MIG memory_error_notification_server.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:236:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:251:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:284:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:298:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:585:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:615:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:686:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:707:     INSTALLHDR error.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:722:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:815:     INSTALLHDR memory_error_notification.defs
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:828:     INSTALLHDR mig_errors.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:1017:     INSTALLHDR error.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:1118:     INSTALLHDR memory_error_notification.defs
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:1136:     INSTALLHDR mig_errors.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:1402:     INSTALLHDR memory_error_notification_server.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:1522:     INSTALLHDR error.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:1659:     INSTALLHDR memory_error_notification.defs
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:1676:     INSTALLHDR mig_errors.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:1934:     INSTALLHDR error.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:2049:     INSTALLHDR memory_error_notification.defs
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:2064:     INSTALLHDR mig_errors.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:2333:     INSTALLHDR memory_error_notification_server.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:3057:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:3058:     INSTALLHDR signalvar.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:3160:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:3339:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:3340:     INSTALLHDR signalvar.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:3448:     INSTALLHDR signal.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:3525:     INSTALLHDR signalvar.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:3554:    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild install -project .cache/libdispatch-work/libdispatch.xcodeproj -target libfirehose_kernel -configuration Release -sdk iphoneos -jobs 4 ARCHS=arm64 VALID_ARCHS=arm64 ONLY_ACTIVE_ARCH=NO IPHONEOS_DEPLOYMENT_TARGET=17.0 CODE_SIGNING_ALLOWED=NO GCC_TREAT_WARNINGS_AS_ERRORS=NO OBJROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj SYMROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/sym DSTROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot FAKEROOT_DIR=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:3561:    GCC_TREAT_WARNINGS_AS_ERRORS = NO
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:3875:            MIG memory_error_notification_server.h
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:6818:            MIG memory_error_notification_user.c
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:7598:  977 |                             "path: '%s', fatal_failure_desc_len: %ld, fatal_failure_desc:\n%s\n",
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:7601:  978 |                             __func__, path, fatal_failure_desc_len, fatal_failure_desc);
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:7747: 1370 |                             "path: '%s', fatal_failure_desc_len: %ld, fatal_failure_desc:\n%s\n",
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:7750: 1371 |                             path, fatal_failure_desc_len, fatal_failure_desc);
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:7756: 1413 |                                             "(kcdata_memcpy error: %d, length: %ld)\n",
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:7759: 1414 |                                             path, mc_error, fatal_failure_desc_len);
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:7762: 1418 |                                     "(os_reason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:7765: 1419 |                                     path, reason_error, kcdata_error, fatal_failure_desc_len);
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:9186: 1365 |                         IOLog("Failed to open corefile of size %llu MB (returned error 0x%x)\n",
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:9192: 1374 |                         IOLog("Failed to open corefile of size %llu MB (returned error 0x%x)\n",
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:9198: 1384 |                 IOLog("IOPolledFilePollersSetup for corefile failed with error: 0x%x\n", err);
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:11190:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/vfs/vfs_cluster.c:1066:7: warning: variable 'error' set but not used [-Wunused-but-set-variable]
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:11191: 1066 |                 int error = 0;
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:14236:  121 | native_lookup_note(const char *path, int error)
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:21646: 4834 |                                 DLOG("PMSetting(%s) error 0x%x from %s\n",
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:21655: 4834 |                                 DLOG("PMSetting(%s) error 0x%x from %s\n",
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:21667: 4834 |                                 DLOG("PMSetting(%s) error 0x%x from %s\n",
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:21678: 4834 |                                 DLOG("PMSetting(%s) error 0x%x from %s\n",
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:25091:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/vfs/vnode_if.c:92:2: warning: performing pointer subtraction with a null pointer has undefined behavior [-Wnull-pointer-subtraction]
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:25100:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/vfs/vnode_if.c:100:2: warning: performing pointer subtraction with a null pointer has undefined behavior [-Wnull-pointer-subtraction]
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:25109:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/vfs/vnode_if.c:103:2: warning: performing pointer subtraction with a null pointer has undefined behavior [-Wnull-pointer-subtraction]
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:25118:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/vfs/vnode_if.c:104:2: warning: performing pointer subtraction with a null pointer has undefined behavior [-Wnull-pointer-subtraction]
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:25127:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/vfs/vnode_if.c:109:2: warning: performing pointer subtraction with a null pointer has undefined behavior [-Wnull-pointer-subtraction]
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:25137:   69 | KMEM/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/vfs/vnode_if.c:118:2: warning: performing pointer subtraction with a null pointer has undefined behavior [-Wnull-pointer-subtraction]
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:25156:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/vfs/vnode_if.c:121:2: warning: performing pointer subtraction with a null pointer has undefined behavior [-Wnull-pointer-subtraction]
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log:25188:f(func(a))(*)(const void *))fu/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/vfs/vnode_if.c:122:2: warning: performing pointer subtraction with a null pointer has undefined behavior [-Wnull-pointer-subtraction]
---- tail of art/unixnu-rmx1901-logs-1/kernel-bootstrap.log ---
- 3466 |         { (sy_call_t *)(void (*)(void))debug_syscall_reject, munge_l, _SYSCALL_RET_INT_T, AC(debug_syscall_reject_args), 8}, /* 547 = debug_syscall_reject */
-      |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-init_sysent.c:3466:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
- 3466 |         { (sy_call_t *)(void (*)(void))debug_syscall_reject, munge_l, _SYSCALL_RET_INT_T, AC(debug_syscall_reject_args), 8}, /* 547 = debug_syscall_reject */
-      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-init_sysent.c:3471:17: warning: cast from 'int (*)(struct proc *, struct debug_syscall_reject_config_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
- 3471 |         { (sy_call_t *)(void (*)(void))sys_debug_syscall_reject_config, munge_lll, _SYSCALL_RET_INT_T, AC(debug_syscall_reject_config_args), 24}, /* 548 = sys_debug_syscall_reject_config */
-      |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-init_sysent.c:3471:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
- 3471 |         { (sy_call_t *)(void (*)(void))sys_debug_syscall_reject_config, munge_lll, _SYSCALL_RET_INT_T, AC(debug_syscall_reject_config_args), 24}, /* 548 = sys_debug_syscall_reject_config */
-      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-init_sysent.c:3476:17: warning: cast from 'int (*)(struct proc *, struct graftdmg_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
- 3476 |         { (sy_call_t *)(void (*)(void))graftdmg, munge_wwww, _SYSCALL_RET_INT_T, AC(graftdmg_args), 16},      /* 549 = graftdmg */
-      |                        ^~~~~~~~~~~~~~~~~~~~~~~~
-init_sysent.c:3476:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
- 3476 |         { (sy_call_t *)(void (*)(void))graftdmg, munge_wwww, _SYSCALL_RET_INT_T, AC(graftdmg_args), 16},      /* 549 = graftdmg */
-      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-init_sysent.c:3481:17: warning: cast from 'int (*)(struct proc *, struct map_with_linking_np_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
- 3481 |         { (sy_call_t *)(void (*)(void))map_with_linking_np, munge_wwww, _SYSCALL_RET_INT_T, AC(map_with_linking_np_args), 16}, /* 550 = map_with_linking_np */
-      |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-init_sysent.c:3481:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
- 3481 |         { (sy_call_t *)(void (*)(void))map_with_linking_np, munge_wwww, _SYSCALL_RET_INT_T, AC(map_with_linking_np_args), 16}, /* 550 = map_with_linking_np */
-      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-init_sysent.c:3486:17: warning: cast from 'int (*)(struct proc *, struct freadlink_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
- 3486 |         { (sy_call_t *)(void (*)(void))freadlink, munge_www, _SYSCALL_RET_INT_T, AC(freadlink_args), 12},     /* 551 = freadlink */
-      |                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-init_sysent.c:3486:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
- 3486 |         { (sy_call_t *)(void (*)(void))freadlink, munge_www, _SYSCALL_RET_INT_T, AC(freadlink_args), 12},     /* 551 = freadlink */
-      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-init_sysent.c:3491:17: warning: cast from 'int (*)(struct proc *, struct record_system_event_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
- 3491 |         { (sy_call_t *)(void (*)(void))sys_record_system_event, munge_wwww, _SYSCALL_RET_INT_T, AC(record_system_event_args), 16}, /* 552 = sys_record_system_event */
-      |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-init_sysent.c:3491:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
- 3491 |         { (sy_call_t *)(void (*)(void))sys_record_system_event, munge_wwww, _SYSCALL_RET_INT_T, AC(record_system_event_args), 16}, /* 552 = sys_record_system_event */
-      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+--- newest kernel runs ---
+46927215355 failure 2026-12-02T16:37:04Z a5449db
+46922634695 failure 2026-12-02T16:07:28Z 0024cff
+46919375450 failure 2026-12-02T15:49:53Z f43ed1c
+46913647880 failure 2026-12-02T15:21:50Z b7b95ee
+46907942493 success 2026-12-02T14:53:38Z 14f273a
+46905971829 failure 2026-12-02T14:43:42Z 0936038
+46897728604 success 2026-12-02T14:00:47Z 8ac2f59
+46894602544 failure 2026-12-02T13:43:46Z ed029b7
+46890989117 failure 2026-12-02T13:23:41Z 60ac393
+46878036058 success 2026-12-02T12:07:57Z 2ff5bad
+46867818533 success 2026-12-02T11:06:03Z 99aa7d8
+46856355878 success 2026-12-02T09:58:09Z 38ba0ef
+picked_run=46927215355
+log=art/unixnu-rmx1901-logs-1/kernel-bootstrap.log lines=280659
+--- every error/fatal/ld line ---
+7757: 1413 |                                             "(kcdata_memcpy error: %d, length: %ld)\n",
+7763: 1418 |                                     "(os_reason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
+9175: 1365 |                         IOLog("Failed to open corefile of size %llu MB (returned error 0x%x)\n",
+9181: 1374 |                         IOLog("Failed to open corefile of size %llu MB (returned error 0x%x)\n",
+9187: 1384 |                 IOLog("IOPolledFilePollersSetup for corefile failed with error: 0x%x\n", err);
+11570: 1066 |                 int error = 0;
+21969: 4834 |                                 DLOG("PMSetting(%s) error 0x%x from %s\n",
+21978: 4834 |                                 DLOG("PMSetting(%s) error 0x%x from %s\n",
+21990: 4834 |                                 DLOG("PMSetting(%s) error 0x%x from %s\n",
+22002: 4834 |                                 DLOG("PMSetting(%s) error 0x%x from %s\n",
+25783:  247 |         __TUNABLE(type_t, vperforming pointer subtraction with a null pointer has undefined behavior [-Wnull-pointer-subtraction]
+26602:  748 |         performing pointer subtraction with a null pointer has undefined behavior [-Wnull-pointer-subtraction]
+27285:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/arm64/sleh.c:1857:17: error: expected identifier or '('
+27291:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/arm64/sleh.c:1857:17: error: expected ')'
+27299:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/arm64/sleh.c:1857:17: error: expected ')'
+27310:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/arm64/sleh.c:1866:9: error: use of undeclared identifier 'boot_progress_stage'; did you mean 'boot_progress_putc'?
+27348:make[7]: *** [sleh.o] Error 1
+27356:  946 |         __IOOverrideTypedOperatormake[6]: *** [build_all] Error 2
+27360:make[5]: *** [do_all] Error 2
+27361:make[4]: *** [build_all] Error 2
+27364:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/iokit/IOKit/IOLib.h:make[3]: *** [build_all_recurse_into_conf] Error 2
+27368:  331 |             KT_SHAREmake[2]: *** [build_all_recurse_into_osfmk] Error 2
+28211:  384 |         int               error = 0, did_alloc = 0;
+44236: 1650 |         snprintf(noValue, sizeof(noValue), "0x%x (UNDEFINED)", value);
+47873:  835 |                                         IOLog("%s: error mapping interrupt[%d]\n",
+58359:  583 |     CTLFLAG_RW | CTLFLAG_LOCKED, &dlil_verbose, 0, "Log DLIL error messages");
+64635:  708 |                                         HIBLOG("error 0x%x from IOGetHibernationCryptKey\n", err);
+64643:  708 |                                         HIBLOG("error 0x%x from IOGetHibernationCryptKey\n", err);
+64650:  708 |                                         HIBLOG("error 0x%x from IOGetHibernationCryptKey\n", err);
+64657:  752 |                                 HIBLOG("error 0x%x getting path\n", err);
+64664:  752 |                                 HIBLOG("error 0x%x getting path\n", err);
+64671:  752 |                                 HIBLOG("error 0x%x getting path\n", err);
+64678:  764 |                 HIBLOG("error 0x%x opening polled file\n", err);
+64685:  764 |                 HIBLOG("error 0x%x opening polled file\n", err);
+64692:  764 |                 HIBLOG("error 0x%x opening polled file\n", err);
+64736:  868 |                 HIBLOG("IOPolledFilePollersSetup(%d) error 0x%x\n", openState, err);
+64743:  868 |                 HIBLOG("IOPolledFilePollersSetup(%d) error 0x%x\n", openState, err);
+64750:  868 |                 HIBLOG("IOPolledFilePollersSetup(%d) error 0x%x\n", openState, err);
+64757:  868 |                 HIBLOG("IOPolledFilePollersSetup(%d) error 0x%x\n", openState, err);
+64764:  868 |                 HIBLOG("IOPolledFilePollersSetup(%d) error 0x%x\n", openState, err);
+grep: write error: Broken pipe
+--- 25 lines around the first real error ---
+first_error_line=7757
+2 warnings generated.
+            MIG telemetry_notification_user.c
+             CC mac_vfs.o
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/security/mac_vfs.c:69:
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/bsd/sys/systm.h:108:
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/bsd/sys/vm.h:136:
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/thread.h:98:
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/vm/vm_kern.h:841:29: warning: bitwise operation between different enumeration types ('kmr_flags_t' and 'kmem_flags_t') [-Wenum-enum-conversion]
+  841 | __attribute__((diagnose_if(!KMEM_REALLOC_FLAGS_VALID(flags),
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/vm/vm_kern.h:793:27: note: expanded from macro 'KMEM_REALLOC_FLAGS_VALID'
+  793 |         (((flags) & (KMR_KOBJECT | KMEM_GUARD_LAST | KMEM_KASAN_GUARD | KMR_DATA)) == KMR_DATA || ((flags) & KMR_FREEOLD))
+      |                      ~~~~~~~~~~~ ^ ~~~~~~~~~~~~~~~
+            MIG iocompressionstats_notification_user.c
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/security/mac_vfs.c:1371:14: warning: format specifies type 'long' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+ 1370 |                             "path: '%s', fatal_failure_desc_len: %ld, fatal_failure_desc:\n%s\n",
+      |                                                                  ~~~
+      |                                                                  %zu
+ 1371 |                             path, fatal_failure_desc_len, fatal_failure_desc);
+      |                                   ^~~~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/debug.h:597:27: note: expanded from macro 'panic'
+  597 |         (panic)(ex " @%s:%d", ## __VA_ARGS__, __FILE_NAME__, __LINE__); \
+      |                 ~~               ^~~~~~~~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/security/mac_vfs.c:1414:26: warning: format specifies type 'long' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+ 1413 |                                             "(kcdata_memcpy error: %d, length: %ld)\n",
+      |                                                                                ~~~
+      |                                                                                %zu
+ 1414 |                                             path, mc_error, fatal_failure_desc_len);
+      |                                                             ^~~~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/security/mac_vfs.c:1419:43: warning: format specifies type 'long' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+ 1418 |                                     "(os_reason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
+      |                                                                                                   ~~~
+      |                                                                                                   %zu
+ 1419 |                                     path, reason_error, kcdata_error, fatal_failure_desc_len);
+      |                                                                       ^~~~~~~~~~~~~~~~~~~~~~
+            MIG upl_user.c
+            MIG vfs_nspace_user.c
+            MIG vm_map_user.c
+6 warnings generated.
+             CC vfs_bio.o
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+            MIG sysdiagnose_notification_user.c
+109 warnings generated.
+            C++ KernelConfigTables.cpo
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/vfs/vfs_bio.c:78:
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/sys/systm.h:108:
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/sys/vm.h:136:
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/thread.h:98:
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/vm/vm_kern.h:841:29: warning: bitwise operation between different enumeration types ('kmr_flags_t' and 'kmem_flags_t') [-Wenum-enum-conversion]
+  841 | __attribute__((diagnose_if(!KMEM_REALLOC_FLAGS_VALID(flags),
+--- tail 25 ---
 init_sysent.c:3496:17: warning: cast from 'int (*)(struct proc *, struct mkfifoat_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
  3496 |         { (sy_call_t *)(void (*)(void))mkfifoat, munge_www, _SYSCALL_RET_INT_T, AC(mkfifoat_args), 12},       /* 553 = mkfifoat */
       |                        ^~~~~~~~~~~~~~~~~~~~~~~~

@@ -44,6 +44,12 @@ archives = [
   "build-boot-progress.py",
   "build-rmx1901-pmgr.py",
   "build-rmx1901-windows.py",
+  # Rmx1901WindowBlock subclasses IOBlockStorageDevice, which lives in the prelinked
+  # IOStorageFamily kext, so the archive needs the recorded absolute bindings before
+  # the kernel link can resolve the vtable. chain28 rewrote this recipe into the
+  # generic --component form and dropped this mode; the link then died on
+  # "symbol(s) not found: vtable for IOBlockStorageDevice".
+  "build-rmx1901-window-bindings.py",
 ]
 
 [device_tree]

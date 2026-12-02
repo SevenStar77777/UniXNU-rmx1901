@@ -43,8 +43,7 @@ jobs:
           git add -A
           git -c user.email=ci@users.noreply.github.com -c user.name=rmx1901-ci commit -qm apple
           git apply /tmp/zbp.patch
-          ZRC=$?
-          echo "zbp_apply_rc=$ZRC" >> "$GITHUB_WORKSPACE/$R"
+          echo "zbp_apply_rc=$?" >> "$GITHUB_WORKSPACE/$R"
           echo "anchor_line_after_boot_progress=$(grep -n 'Unexpected fault in kernel static region' osfmk/arm64/sleh.c | cut -d: -f1)" >> "$GITHUB_WORKSPACE/$R"
           git add -A
           git -c user.email=ci@users.noreply.github.com -c user.name=rmx1901-ci commit -qm boot-progress
@@ -78,6 +77,18 @@ jobs:
           echo "apply_rc=$ARC" >> "$GITHUB_WORKSPACE/$R"
           head -20 /tmp/apply.txt >> "$GITHUB_WORKSPACE/$R"
           echo "patch_applies_to_real_sleh=$([ $ARC -eq 0 ] && echo 1 || echo 0)" >> "$GITHUB_WORKSPACE/$R"
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add "$P"
+          git commit -m "chain33: KA patch rebased on the boot-progress layer" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done
+          echo "patch_pushed_head=$(git rev-parse --short HEAD)" >> "$GITHUB_WORKSPACE/$R"
           cat "$GITHUB_WORKSPACE/$R"
       - name: dispatch the kernel build and watch
         env:
@@ -86,6 +97,7 @@ jobs:
           set +e
           R=33-report.txt
           grep -q 'patch_applies_to_real_sleh=1' $R || { echo "build_skipped=patch_does_not_apply" >> $R; exit 0; }
+          sleep 8
           python3 tools/dispatch28.py > body.json
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json || echo "dispatch=failed" >> $R
           sleep 25
@@ -108,8 +120,8 @@ jobs:
               gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain33 m13 KA at the abort entry" >> $R 2>&1
             fi
           else
-            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw33.txt 2>&1
-            { echo "--- errors ---"; grep -n -i -E "error:|patch failed|does not apply|undefined|ld: " raw33.txt | head -60; echo "--- tail ---"; tail -40 raw33.txt; } >> $R
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log > raw33.txt 2>&1
+            { echo "--- errors ---"; grep -n -i -E "error:|patch failed|does not apply|undefined|ld: |sleh" raw33.txt | head -60; echo "--- tail ---"; tail -40 raw33.txt; } >> $R
           fi
           true
       - name: commit the report
@@ -118,8 +130,8 @@ jobs:
           set +e
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"
-          git add -A 33-report.txt patches/xnu/rmx1901-post-exec-tlb-flush.patch
-          git commit -m "chain33 report and KA patch rebased on boot-progress (m13)" || true
+          git add -A 33-report.txt
+          git commit -m "chain33 report (m13)" || true
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || git rebase --abort || true

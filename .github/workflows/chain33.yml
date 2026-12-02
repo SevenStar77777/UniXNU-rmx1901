@@ -14,6 +14,7 @@ defaults:
     shell: bash --noprofile --norc {0}
 env:
   SLEH: https://raw.githubusercontent.com/apple-oss-distributions/xnu/xnu-12377.121.6/osfmk/arm64/sleh.c
+  ZBP: https://raw.githubusercontent.com/UniXNU/UniXNU/main/patches/xnu/zzz-boot-progress.patch
 jobs:
   go:
     runs-on: ubuntu-latest
@@ -34,12 +35,19 @@ jobs:
           mkdir -p /tmp/base/osfmk/arm64
           CODE=$(curl -sS -o /tmp/base/osfmk/arm64/sleh.c -w '%{http_code}' --retry 3 --retry-delay 2 "$SLEH")
           echo "curl_code=$CODE sleh_bytes=$(stat -c%s /tmp/base/osfmk/arm64/sleh.c 2>/dev/null || echo 0) sleh_sha=$(sha256sum /tmp/base/osfmk/arm64/sleh.c | cut -d' ' -f1)" >> $R
-          echo "inc_bytes=$(stat -c%s "$INC") inc_tabs=$(grep -c $'^\t' "$INC")" >> $R
+          ZCODE=$(curl -sS -o /tmp/zbp.patch -w '%{http_code}' --retry 3 --retry-delay 2 "$ZBP")
+          echo "zbp_code=$ZCODE zbp_bytes=$(stat -c%s /tmp/zbp.patch 2>/dev/null || echo 0)" >> $R
           mkdir -p /tmp/w && cp -r /tmp/base/osfmk /tmp/w/
           cd /tmp/w
           git init -q .
           git add -A
-          git -c user.email=ci@users.noreply.github.com -c user.name=rmx1901-ci commit -qm base
+          git -c user.email=ci@users.noreply.github.com -c user.name=rmx1901-ci commit -qm apple
+          git apply /tmp/zbp.patch
+          ZRC=$?
+          echo "zbp_apply_rc=$ZRC" >> "$GITHUB_WORKSPACE/$R"
+          echo "anchor_line_after_boot_progress=$(grep -n 'Unexpected fault in kernel static region' osfmk/arm64/sleh.c | cut -d: -f1)" >> "$GITHUB_WORKSPACE/$R"
+          git add -A
+          git -c user.email=ci@users.noreply.github.com -c user.name=rmx1901-ci commit -qm boot-progress
           python3 - "$GITHUB_WORKSPACE/$INC" >> "$GITHUB_WORKSPACE/$R" 2>&1 <<'PY'
           import sys
           inc = open(sys.argv[1]).read()
@@ -64,6 +72,7 @@ jobs:
           mkdir -p /tmp/v && cp -r /tmp/base/osfmk /tmp/v/
           cd /tmp/v
           git init -q .
+          git apply /tmp/zbp.patch
           git apply --check -v "$GITHUB_WORKSPACE/$P" > /tmp/apply.txt 2>&1
           ARC=$?
           echo "apply_rc=$ARC" >> "$GITHUB_WORKSPACE/$R"
@@ -110,7 +119,7 @@ jobs:
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A 33-report.txt patches/xnu/rmx1901-post-exec-tlb-flush.patch
-          git commit -m "chain33 report and git-generated KA patch (m13)" || true
+          git commit -m "chain33 report and KA patch rebased on boot-progress (m13)" || true
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || git rebase --abort || true

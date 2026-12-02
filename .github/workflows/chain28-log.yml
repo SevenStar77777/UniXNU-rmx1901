@@ -1,8 +1,6 @@
 name: chain28 log fetch
-# Pulls the failed kernel-build log of run 46835742582 (v3) into the repository.
-# This time it keeps the full "Undefined symbols" block and every virtio/ram-block
-# archive line, because v3 died twice: once in the XNU link and once in the
-# baseline script's bindings re-audit.
+# Dump the COMPLETE failed kernel log of run 46835742582 (v3) so the ordering of the
+# bootstrap pass, the archive builds and the two failures is visible for once.
 
 on:
   push:
@@ -34,16 +32,7 @@ jobs:
           set +e
           gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw28.txt 2>&1
           echo "bytes=$(stat -c%s raw28.txt)"
-          { echo "# chain28 v3 failure log, run $RUN_ID"; echo "# failed-log bytes: $(stat -c%s raw28.txt)"; } > 28-err.txt
-          stat -c%s raw28.txt >> /dev/null
-          echo "===== UNDEFINED SYMBOLS BLOCK =====" >> 28-err.txt
-          awk '/Undefined symbols for architecture/{flag=1} flag{print} /ld: symbol\(s\) not found/{flag=0}' raw28.txt | head -80 >> 28-err.txt
-          echo "===== LINK COMMAND CONTEXT =====" >> 28-err.txt
-          grep -n -E "Ld |ld: |clang\+\+: error|failed$" raw28.txt | head -40 >> 28-err.txt
-          echo "===== VIRTIO / RAMBLOCK LINES =====" >> 28-err.txt
-          grep -n -i -E "virtio|ram-block|ramblock|bindings|software-aes|SoftwareAES" raw28.txt | head -80 >> 28-err.txt
-          echo "===== TAIL =====" >> 28-err.txt
-          tail -60 raw28.txt >> 28-err.txt
+          { echo "# chain28 v3 full failed log, run $RUN_ID"; echo "# bytes: $(stat -c%s raw28.txt)"; cat raw28.txt; } > 28-err.txt
           wc -l 28-err.txt
 
       - name: commit
@@ -51,7 +40,7 @@ jobs:
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A 28-err.txt
-          git commit -m "chain28 v3: failing kernel-build log" || true
+          git commit -m "chain28 v3: complete failed log" || true
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || git rebase --abort || true

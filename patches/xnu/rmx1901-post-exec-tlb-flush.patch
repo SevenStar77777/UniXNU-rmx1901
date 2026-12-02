@@ -1,13 +1,14 @@
 diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
-@@ -1848,6 +1848,54 @@
+@@ -1848,6 +1848,55 @@
  		}
  
  		if (result == KERN_SUCCESS) {
-+			/* rmx1901 m10 v4: publish one KA line per 64 recovered aborts. Hand formatted:
-+			 * the kernel build refuses a local snprintf declaration in this file. */
++			/* rmx1901 m10 v5: publish one KA line per 64 recovered aborts. Hand formatted:
++			 * kern/boot_progress.h turns it into a macro when the feature is off. */
 +			{
++				#undef boot_progress_stage
 +				extern void boot_progress_stage(const char *text) __attribute__((weak));
 +				static unsigned long long ka_n;
 +				char ka_msg[80];

@@ -1,7 +1,7 @@
 diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
-@@ -2674,4 +2674,42 @@
+@@ -2674,4 +2674,41 @@
  		if (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {
  			panic_with_thread_kernel_state("Unexpected fault in kernel static region", state);
  		}

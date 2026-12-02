@@ -1,63 +1,62 @@
-chain28 v5
+chain28 v5b
 archive=ok
 aes_component=ok
 virtio_bindings=ok
 ram_bindings=ok
 verified_root_archive=ok
-verified_root_recipe=ok
 verified_root_cfg=ok
 aes_cfg=ok
 ufs_cfg=ok
 old_driver_off=ok
 probe_arg=ok
-run_id=46844029270
+run_id=46847390867
 conclusion=failure
 build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=failure | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
 --- failing lines ---
-136:build	Build kernel	2026-12-02T08:58:54.3848410Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-137:build	Build kernel	2026-12-02T08:58:54.3851770Z Undefined symbols for architecture arm64:
-154:build	Build kernel	2026-12-02T08:58:54.3869530Z ld: symbol(s) not found for architecture arm64
-155:build	Build kernel	2026-12-02T08:58:54.3871120Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-160:build	Build kernel	2026-12-02T08:58:54.3895540Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-187:build	Build kernel	2026-12-02T09:00:31.5618760Z clang: error: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Werror,-Wmissing-include-dirs]
+138:build	Build kernel	2026-12-02T09:15:57.2974380Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
+139:build	Build kernel	2026-12-02T09:15:57.3005980Z Undefined symbols for architecture arm64:
+156:build	Build kernel	2026-12-02T09:15:57.3212080Z ld: symbol(s) not found for architecture arm64
+157:build	Build kernel	2026-12-02T09:15:57.3233150Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+162:build	Build kernel	2026-12-02T09:15:57.3306770Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+194:build	Build kernel	2026-12-02T09:17:36.2106450Z SyntaxError: unterminated triple-quoted string literal (detected at line 69)
 --- raw tail ---
-build	Build kernel	2026-12-02T08:58:54.3866880Z       _load_init_program_at_path in kern_exec.o
-build	Build kernel	2026-12-02T08:58:54.3868050Z   "_sheng_pmgr_run", referenced from:
-build	Build kernel	2026-12-02T08:58:54.3868760Z       _bsd_init in bsd_init.o
-build	Build kernel	2026-12-02T08:58:54.3869530Z ld: symbol(s) not found for architecture arm64
-build	Build kernel	2026-12-02T08:58:54.3871120Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-build	Build kernel	2026-12-02T08:58:54.3875880Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-build	Build kernel	2026-12-02T08:58:54.3880410Z make[2]: *** [build_all] Error 2
-build	Build kernel	2026-12-02T08:58:54.3883180Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-build	Build kernel	2026-12-02T08:58:54.3884520Z make: *** [build] Error 2
-build	Build kernel	2026-12-02T08:58:54.3895540Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-build	Build kernel	2026-12-02T08:58:54.3907150Z == kernel: prepare storage headers
-build	Build kernel	2026-12-02T08:58:54.3909770Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-storage-headers.py
-build	Build kernel	2026-12-02T08:58:54.7857230Z == kernel: archive-01-build-corecrypto-14
-build	Build kernel	2026-12-02T08:58:54.8147460Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py
-build	Build kernel	2026-12-02T08:59:35.8584100Z == kernel: archive-02-build-corecrypto-14
-build	Build kernel	2026-12-02T08:59:35.8586070Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py --namespace
-build	Build kernel	2026-12-02T09:00:15.2434340Z == kernel: component-ArmDTPlatform
-build	Build kernel	2026-12-02T09:00:15.2438640Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmDTPlatform
-build	Build kernel	2026-12-02T09:00:16.9377360Z == kernel: component-ArmCpu
-build	Build kernel	2026-12-02T09:00:16.9379800Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmCpu
-build	Build kernel	2026-12-02T09:00:18.6443880Z == kernel: component-SoftwareAES
-build	Build kernel	2026-12-02T09:00:18.6446760Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py SoftwareAES
-build	Build kernel	2026-12-02T09:00:20.0514300Z == kernel: archive-06-build-software-aes-bindings
-build	Build kernel	2026-12-02T09:00:20.0517680Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-software-aes-bindings.py
-build	Build kernel	2026-12-02T09:00:22.8407110Z == kernel: component-VirtioMmioBlock
-build	Build kernel	2026-12-02T09:00:22.8409620Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py VirtioMmioBlock
-build	Build kernel	2026-12-02T09:00:23.9722890Z == kernel: component-ShengUfs
-build	Build kernel	2026-12-02T09:00:23.9725060Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ShengUfs
-build	Build kernel	2026-12-02T09:00:26.8514500Z == kernel: component-RamBlock
-build	Build kernel	2026-12-02T09:00:26.8516640Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py RamBlock
-build	Build kernel	2026-12-02T09:00:28.4873480Z == kernel: archive-10-build-rmx1901-storage-bindings
-build	Build kernel	2026-12-02T09:00:28.4876370Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-storage-bindings.py --component VirtioMmioBlock --directory build/virtio-mmio-block
-build	Build kernel	2026-12-02T09:00:30.7744730Z == kernel: archive-11-build-rmx1901-storage-bindings
-build	Build kernel	2026-12-02T09:00:30.7747550Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-storage-bindings.py --component RamBlock --directory build/ram-block
-build	Build kernel	2026-12-02T09:00:31.4135510Z == kernel: archive-12-build-rmx1901-verified-root
-build	Build kernel	2026-12-02T09:00:31.4137720Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-verified-root.py
-build	Build kernel	2026-12-02T09:00:31.5618760Z clang: error: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Werror,-Wmissing-include-dirs]
-build	Build kernel	2026-12-02T09:00:31.5621180Z 
-build	Build kernel	2026-12-02T09:00:31.5627610Z unixnu: python3 failed (1); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/archive-12-build-rmx1901-verified-root.log
-build	Build kernel	2026-12-02T09:00:31.6023650Z ##[error]Process completed with exit code 1.
+build	Build kernel	2026-12-02T09:15:57.3233150Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+build	Build kernel	2026-12-02T09:15:57.3238460Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+build	Build kernel	2026-12-02T09:15:57.3262510Z make[2]: *** [build_all] Error 2
+build	Build kernel	2026-12-02T09:15:57.3269050Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+build	Build kernel	2026-12-02T09:15:57.3271290Z make: *** [build] Error 2
+build	Build kernel	2026-12-02T09:15:57.3306770Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+build	Build kernel	2026-12-02T09:15:57.6972540Z == kernel: archive-01-build-corecrypto-14
+build	Build kernel	2026-12-02T09:15:57.7979710Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py
+build	Build kernel	2026-12-02T09:16:37.7122600Z == kernel: archive-02-build-corecrypto-14
+build	Build kernel	2026-12-02T09:16:37.7124770Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py --namespace
+build	Build kernel	2026-12-02T09:17:15.1540930Z == kernel: component-ArmDTPlatform
+build	Build kernel	2026-12-02T09:17:15.1543590Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmDTPlatform
+build	Build kernel	2026-12-02T09:17:16.2296650Z == kernel: component-ArmCpu
+build	Build kernel	2026-12-02T09:17:16.2301320Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmCpu
+build	Build kernel	2026-12-02T09:17:17.3721790Z == kernel: component-SoftwareAES
+build	Build kernel	2026-12-02T09:17:17.3724870Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py SoftwareAES
+build	Build kernel	2026-12-02T09:17:18.5054600Z == kernel: archive-06-build-software-aes-bindings
+build	Build kernel	2026-12-02T09:17:18.5056920Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-software-aes-bindings.py
+build	Build kernel	2026-12-02T09:17:20.5999950Z == kernel: component-VirtioMmioBlock
+build	Build kernel	2026-12-02T09:17:20.6002240Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py VirtioMmioBlock
+build	Build kernel	2026-12-02T09:17:21.6485250Z == kernel: component-ShengUfs
+build	Build kernel	2026-12-02T09:17:21.6486930Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ShengUfs
+build	Build kernel	2026-12-02T09:17:24.5423730Z == kernel: component-RamBlock
+build	Build kernel	2026-12-02T09:17:24.5426310Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py RamBlock
+build	Build kernel	2026-12-02T09:17:26.3025360Z == kernel: archive-10-build-rmx1901-storage-bindings
+build	Build kernel	2026-12-02T09:17:26.3029490Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-storage-bindings.py --component VirtioMmioBlock --directory build/virtio-mmio-block
+build	Build kernel	2026-12-02T09:17:28.6243200Z == kernel: archive-11-build-rmx1901-storage-bindings
+build	Build kernel	2026-12-02T09:17:28.6249030Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-storage-bindings.py --component RamBlock --directory build/ram-block
+build	Build kernel	2026-12-02T09:17:29.2434460Z == kernel: archive-12-build-rmx1901-verified-root
+build	Build kernel	2026-12-02T09:17:29.2437260Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-verified-root.py
+build	Build kernel	2026-12-02T09:17:30.0553690Z == kernel: archive-13-build-libpthread-kernel
+build	Build kernel	2026-12-02T09:17:30.0556070Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-libpthread-kernel.py
+build	Build kernel	2026-12-02T09:17:36.1339880Z == kernel: archive-14-build-rmx1901-probes
+build	Build kernel	2026-12-02T09:17:36.1342440Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-probes.py
+build	Build kernel	2026-12-02T09:17:36.2102090Z   File "/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-probes.py", line 58
+build	Build kernel	2026-12-02T09:17:36.2104500Z     counters.write_text('''/* Zero until a window publisher is linked back in. */\n'
+build	Build kernel	2026-12-02T09:17:36.2105550Z                         ^
+build	Build kernel	2026-12-02T09:17:36.2106450Z SyntaxError: unterminated triple-quoted string literal (detected at line 69)
+build	Build kernel	2026-12-02T09:17:36.2158310Z unixnu: python3 failed (1); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/archive-14-build-rmx1901-probes.log
+build	Build kernel	2026-12-02T09:17:36.3309230Z ##[error]Process completed with exit code 1.

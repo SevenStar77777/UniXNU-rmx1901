@@ -1,5 +1,5 @@
 chain33 m12 KA probe at the kernel abort entry
-head=f06b328
+head=ff8f7df
 ka_panel_call=on
 ka_line=on
 anchor_kernel_abort=on
@@ -10,49 +10,49 @@ sleh_anchor_hits=1
 apply_rc=0
 Checking patch osfmk/arm64/sleh.c...
 patch_applies_to_real_sleh=1
-run_id=46945826970
+run_id=46946676376
 conclusion=failure
 --- errors ---
-118:build	Build kernel	2026-12-02T19:00:22.7028950Z unixnu: git failed (1): error: patch failed: osfmk/arm64/sleh.c:2674
-119:build	Build kernel	2026-12-02T19:00:22.7125030Z error: osfmk/arm64/sleh.c: patch does not apply
+118:build	Build kernel	2026-12-02T19:05:34.8692640Z unixnu: git failed (1): error: patch failed: osfmk/arm64/sleh.c:2674
+119:build	Build kernel	2026-12-02T19:05:34.9350800Z error: osfmk/arm64/sleh.c: patch does not apply
 --- tail ---
-build	Build kernel	2026-12-02T19:00:20.8479630Z == kernel: patch offline-owner-z-air-init.patch
-build	Build kernel	2026-12-02T19:00:20.8648040Z == kernel: patch offline-pgz-alignment-probe.patch
-build	Build kernel	2026-12-02T19:00:20.8816330Z == kernel: patch pgz-aligned-validation.patch
-build	Build kernel	2026-12-02T19:00:20.8977570Z == kernel: patch public-entitlements-header.patch
-build	Build kernel	2026-12-02T19:00:20.9125980Z == kernel: patch published-freezer-condition.patch
-build	Build kernel	2026-12-02T19:00:20.9255030Z == kernel: patch source-corecrypto14-bootstrap.patch
-build	Build kernel	2026-12-02T19:00:20.9380520Z == kernel: patch source-machine-layer.patch
-build	Build kernel	2026-12-02T19:00:20.9521990Z == kernel: patch source-pthread-bootstrap.patch
-build	Build kernel	2026-12-02T19:00:20.9713160Z == kernel: patch zzw-native-adreno-sandbox-grant.patch
-build	Build kernel	2026-12-02T19:00:20.9912550Z == kernel: patch zzwb-native-sandbox-grant-set-properties.patch
-build	Build kernel	2026-12-02T19:00:21.0081500Z == kernel: patch zzx-pmap-sync-64bit-pa.patch
-build	Build kernel	2026-12-02T19:00:21.0262840Z == kernel: patch zzy-native-gpu-addon-mount.patch
-build	Build kernel	2026-12-02T19:00:21.0437470Z == kernel: patch zzy-staged-system-apps.patch
-build	Build kernel	2026-12-02T19:00:21.0588050Z == kernel: patch zzyb-native-cryptex-os-view.patch
-build	Build kernel	2026-12-02T19:00:21.0745050Z == kernel: patch zzyc-owner-skip-launch-constraints.patch
-build	Build kernel	2026-12-02T19:00:21.0898650Z == kernel: patch native-smp-secondary.patch
-build	Build kernel	2026-12-02T19:00:21.1050800Z == kernel: patch sheng-platform-power.patch
-build	Build kernel	2026-12-02T19:00:21.1194600Z == kernel: patch zzz-boot-progress.patch
-build	Build kernel	2026-12-02T19:00:21.1444920Z == kernel: patch xnu-10063.141.1-security-init.patch
-build	Build kernel	2026-12-02T19:00:21.1610480Z == kernel: patch xnu-10063.141.1-sparse-index.patch
-build	Build kernel	2026-12-02T19:00:21.2119560Z == kernel: patch rmx1901-decmpfs-type4-zlib.patch
-build	Build kernel	2026-12-02T19:00:21.2597040Z == kernel: patch zzzzz-rmx1901-12ae-fetch.patch
-build	Build kernel	2026-12-02T19:00:21.2769860Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
-build	Build kernel	2026-12-02T19:00:21.2924880Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
-build	Build kernel	2026-12-02T19:00:21.3094680Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
-build	Build kernel	2026-12-02T19:00:21.3253520Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
-build	Build kernel	2026-12-02T19:00:21.3433010Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
-build	Build kernel	2026-12-02T19:00:21.3611960Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
-build	Build kernel	2026-12-02T19:00:21.3792020Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
-build	Build kernel	2026-12-02T19:00:21.3955150Z == kernel: patch sweet-ufs-root.patch
-build	Build kernel	2026-12-02T19:00:21.4136840Z == kernel: patch zzz-rmx1901-window-personality.patch
-build	Build kernel	2026-12-02T19:00:21.4292470Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
-build	Build kernel	2026-12-02T19:00:21.4487050Z == kernel: patch rmx1901-trust-cache-guard.patch
-build	Build kernel	2026-12-02T19:00:21.4660150Z == kernel: patch rmx1901-trust-cache-init.patch
-build	Build kernel	2026-12-02T19:00:21.4829140Z == kernel: patch rmx1901-exec-panel.patch
-build	Build kernel	2026-12-02T19:00:21.5029750Z == kernel: patch rmx1901-skip-exec-policy.patch
-build	Build kernel	2026-12-02T19:00:21.6218230Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
-build	Build kernel	2026-12-02T19:00:22.7028950Z unixnu: git failed (1): error: patch failed: osfmk/arm64/sleh.c:2674
-build	Build kernel	2026-12-02T19:00:22.7125030Z error: osfmk/arm64/sleh.c: patch does not apply
-build	Build kernel	2026-12-02T19:00:22.7275770Z ##[error]Process completed with exit code 1.
+build	Build kernel	2026-12-02T19:05:33.6327100Z == kernel: patch offline-owner-z-air-init.patch
+build	Build kernel	2026-12-02T19:05:33.6477070Z == kernel: patch offline-pgz-alignment-probe.patch
+build	Build kernel	2026-12-02T19:05:33.6636650Z == kernel: patch pgz-aligned-validation.patch
+build	Build kernel	2026-12-02T19:05:33.6785850Z == kernel: patch public-entitlements-header.patch
+build	Build kernel	2026-12-02T19:05:33.6939710Z == kernel: patch published-freezer-condition.patch
+build	Build kernel	2026-12-02T19:05:33.7083390Z == kernel: patch source-corecrypto14-bootstrap.patch
+build	Build kernel	2026-12-02T19:05:33.7221800Z == kernel: patch source-machine-layer.patch
+build	Build kernel	2026-12-02T19:05:33.7386720Z == kernel: patch source-pthread-bootstrap.patch
+build	Build kernel	2026-12-02T19:05:33.7549240Z == kernel: patch zzw-native-adreno-sandbox-grant.patch
+build	Build kernel	2026-12-02T19:05:33.7696030Z == kernel: patch zzwb-native-sandbox-grant-set-properties.patch
+build	Build kernel	2026-12-02T19:05:33.7848360Z == kernel: patch zzx-pmap-sync-64bit-pa.patch
+build	Build kernel	2026-12-02T19:05:33.8018070Z == kernel: patch zzy-native-gpu-addon-mount.patch
+build	Build kernel	2026-12-02T19:05:33.8183270Z == kernel: patch zzy-staged-system-apps.patch
+build	Build kernel	2026-12-02T19:05:33.8333270Z == kernel: patch zzyb-native-cryptex-os-view.patch
+build	Build kernel	2026-12-02T19:05:33.8488550Z == kernel: patch zzyc-owner-skip-launch-constraints.patch
+build	Build kernel	2026-12-02T19:05:33.8642680Z == kernel: patch native-smp-secondary.patch
+build	Build kernel	2026-12-02T19:05:33.8788040Z == kernel: patch sheng-platform-power.patch
+build	Build kernel	2026-12-02T19:05:33.8932260Z == kernel: patch zzz-boot-progress.patch
+build	Build kernel	2026-12-02T19:05:33.9131230Z == kernel: patch xnu-10063.141.1-security-init.patch
+build	Build kernel	2026-12-02T19:05:33.9319070Z == kernel: patch xnu-10063.141.1-sparse-index.patch
+build	Build kernel	2026-12-02T19:05:33.9488600Z == kernel: patch rmx1901-decmpfs-type4-zlib.patch
+build	Build kernel	2026-12-02T19:05:33.9643490Z == kernel: patch zzzzz-rmx1901-12ae-fetch.patch
+build	Build kernel	2026-12-02T19:05:33.9797450Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
+build	Build kernel	2026-12-02T19:05:33.9941180Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
+build	Build kernel	2026-12-02T19:05:34.0146050Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+build	Build kernel	2026-12-02T19:05:34.0289110Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+build	Build kernel	2026-12-02T19:05:34.0454490Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+build	Build kernel	2026-12-02T19:05:34.0609630Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+build	Build kernel	2026-12-02T19:05:34.0765980Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+build	Build kernel	2026-12-02T19:05:34.0904600Z == kernel: patch sweet-ufs-root.patch
+build	Build kernel	2026-12-02T19:05:34.1125820Z == kernel: patch zzz-rmx1901-window-personality.patch
+build	Build kernel	2026-12-02T19:05:34.1375370Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
+build	Build kernel	2026-12-02T19:05:34.1667940Z == kernel: patch rmx1901-trust-cache-guard.patch
+build	Build kernel	2026-12-02T19:05:34.2316760Z == kernel: patch rmx1901-trust-cache-init.patch
+build	Build kernel	2026-12-02T19:05:34.2318600Z == kernel: patch rmx1901-exec-panel.patch
+build	Build kernel	2026-12-02T19:05:34.2359440Z == kernel: patch rmx1901-skip-exec-policy.patch
+build	Build kernel	2026-12-02T19:05:34.2590160Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
+build	Build kernel	2026-12-02T19:05:34.8692640Z unixnu: git failed (1): error: patch failed: osfmk/arm64/sleh.c:2674
+build	Build kernel	2026-12-02T19:05:34.9350800Z error: osfmk/arm64/sleh.c: patch does not apply
+build	Build kernel	2026-12-02T19:05:34.9422450Z ##[error]Process completed with exit code 1.

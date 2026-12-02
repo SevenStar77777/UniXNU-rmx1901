@@ -1,4 +1,4 @@
-name: chain33 - m12 KA probe: gate, build, publish
+name: chain33 - m12 KA probe gate build publish
 # m12 moved the probe to the kernel abort entry. The m10/m11 anchor only existed
 # inside an earlier patch's inline block and never in the real sleh.c, so those
 # "successful" builds contained no probe at all (32-report.txt: ka_line_in_kernel=0).
@@ -31,7 +31,7 @@ jobs:
             if curl -fsSL --retry 3 "$SLEH" -o /tmp/shape/osfmk/arm64/sleh.c && [ -s /tmp/shape/osfmk/arm64/sleh.c ]; then break; fi
             sleep 5
           done
-          test -s /tmp/shape/osfmk/arm64/sleh.c || { echo "gate failed: sleh.c not fetched"; exit 1; }
+          test -s /tmp/shape/osfmk/arm64/sleh.c || { echo "gate failed sleh not fetched"; exit 1; }
           wc -c /tmp/shape/osfmk/arm64/sleh.c
           cd /tmp/shape
           git init -q .
@@ -40,7 +40,7 @@ jobs:
       - name: report the switch
         run: |
           set +e
-          { echo "chain33 m12: KA probe at the kernel abort entry"
+          { echo "chain33 m12 KA probe at the kernel abort entry"
             echo "head=$(git rev-parse --short HEAD)"
             grep -q 'boot_progress_stage(ka_msg)' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_panel_call=on"
             grep -q 'KA n=' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_line=on"

@@ -1,14 +1,6 @@
-chain32 abort loop forensics (m9) build 2
-head=14f273a
+chain32 abort loop forensics (m10 v2, persistent panel rows 27/28)
+head=8a28567
 ka_forensics=on
 tlb_flush_kept=on
 series_driver=on
 defconfig_windows=on
-run_id=46907942493
-conclusion=success
-build success : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=success | Build userdata=skipped | Build payload=success | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
-kernel=out/kernel/kernel.macho bytes=52539392
-ka_string_in_kernel=1
-old_driver_in_kernel=1
-window_in_kernel=4
-https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-46907942493

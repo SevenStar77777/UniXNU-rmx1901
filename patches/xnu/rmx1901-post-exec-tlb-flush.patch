@@ -1,8 +1,7 @@
 diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
-@@ -2674,4 +2674,41 @@
- 		if (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {
+@@ -2675,2 +2675,39 @@
  			panic_with_thread_kernel_state("Unexpected fault in kernel static region", state);
  		}
 +		/* rmx1901 m12: KA line from the kernel abort entry, not the recovered branch. */
@@ -42,4 +41,3 @@ diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 +				}
 +			}
 +		}
- 

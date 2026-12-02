@@ -10,21 +10,149 @@
 //
 // The call site is the sheng-platform-power.patch hook in bsd_init (CONFIG_XNU_SHENG_PMGR=1),
 // which runs before AMFI's configuration settings are initialised.
+//
+// This file also carries the read-only UFS bring-up peek (rmx1901-ufs-peek=1). It reads the
+// same GCC and UFS host windows that ShengUfs inspect() reads under native-ufs-probe=2, with
+// the same power/clock gating, but it reports through IOLog and the boot-progress stage list
+// instead of panic: a panic screen is disabled on this board, so a panicking probe resets the
+// device and leaves the photographed boot with nothing but the one-second frame.
 #include <IOKit/IOLib.h>
 #include <IOKit/IOPlatformExpert.h>
 #include <IOKit/IOService.h>
+#include <IOKit/IODeviceMemory.h>
+#include <IOKit/IOMemoryDescriptor.h>
 #include <libkern/c++/OSKext.h>
 #include <libkern/c++/OSMetaClass.h>
 #include <libkern/c++/OSSymbol.h>
 #include <pexpert/pexpert.h>
 
 extern "C" void sheng_pmgr_run(void);
+extern "C" void boot_progress_stage(const char *text);
 
 // Bring-up evidence for the boot-progress panel and the UFS log: 0 nothing tried, 1 class absent,
 // 2 allocation failed, 3 published, 4 discovery check failed.
 volatile uint32_t rmx1971_pmgr_step;
 volatile uint32_t rmx1971_pmgr_class_size;
 volatile uint64_t rmx1971_pmgr_nub;
+
+// Read-only UFS peek evidence, index by meaning:
+// 0 mapped, 1 gdsc, 2 memGdsc, 3 axi, 4 ahb, 5 unipro, 6 txsym, 7 rxsym, 8 aux,
+// 9 host read, 10 cap, 11 ver, 12 is, 13 hcs, 14 hce, 15 utrlba.
+volatile unsigned int rmx1901_ufs_peek[16];
+
+static uintptr_t rmxPeekMap(uint64_t phys, IOMemoryMap **keep)
+{
+  IODeviceMemory *memory = IODeviceMemory::withRange(phys, 0x1000);
+  if (memory == nullptr) {
+    return 0;
+  }
+  IOMemoryMap *mapped = memory->map(kIOMapAnywhere | kIOMapInhibitCache);
+  memory->release();
+  if (mapped == nullptr) {
+    return 0;
+  }
+  *keep = mapped;
+  return static_cast<uintptr_t>(mapped->getVirtualAddress());
+}
+
+static uint32_t rmxPeekRead32(uintptr_t base, uint32_t offset)
+{
+  return *reinterpret_cast<volatile uint32_t *>(base + offset);
+}
+
+// native-ufs-probe=2 answers one question and then panics; this answers the same question and
+// keeps the machine alive, so the numbers stay on a photographable screen.
+static void rmx1901_ufs_peek_run(void)
+{
+  unsigned enabled = 0;
+  if (!PE_parse_boot_argn("rmx1901-ufs-peek", &enabled, sizeof enabled) || (enabled == 0)) {
+    return;
+  }
+
+  IOMemoryMap *gccMap = nullptr;
+  IOMemoryMap *memMap = nullptr;
+  IOMemoryMap *hostMap = nullptr;
+  // GCC_BASE 0x100000; UFS_PHY_GDSCR 0x77004, UFS_MEM_PHY_GDSCR 0x9e000, host 0x1d84000.
+  uintptr_t gcc = rmxPeekMap(0x100000ULL + 0x77000ULL, &gccMap);
+  uintptr_t mem = rmxPeekMap(0x100000ULL + 0x9e000ULL, &memMap);
+  uintptr_t host = 0;
+
+  if (gcc == 0) {
+    boot_progress_stage("ufs-peek: GCC window map failed");
+    IOLog("rmx1901-ufs-peek: GCC window map failed gcc=%p mem=%p\n",
+          reinterpret_cast<void *>(gcc), reinterpret_cast<void *>(mem));
+    if (memMap != nullptr) {
+      memMap->release();
+    }
+    return;
+  }
+
+  uint32_t gdsc = rmxPeekRead32(gcc, 0x04);
+  uint32_t axi = rmxPeekRead32(gcc, 0x18);
+  uint32_t ahb = rmxPeekRead32(gcc, 0x24);
+  uint32_t unipro = rmxPeekRead32(gcc, 0x68);
+  uint32_t txsym = rmxPeekRead32(gcc, 0x28);
+  uint32_t rxsym = rmxPeekRead32(gcc, 0x2c);
+  uint32_t aux = rmxPeekRead32(gcc, 0xb0);
+  uint32_t memGdsc = (mem != 0) ? rmxPeekRead32(mem, 0x00) : 0xffffffffu;
+
+  // GDSCR bit31 PWR_ON; CBCR bit31 CLK_OFF, bit0 hardware gating.
+  bool powered = (gdsc & 0x80000000u) != 0;
+  bool busClocks = !(axi & 0x80000000u) && ((ahb & 0x1u) != 0) && ((axi & 0x1u) != 0);
+  unsigned hostRead = 0;
+  uint32_t cap = 0, ver = 0, is = 0, hcs = 0, hce = 0, utrlba = 0;
+
+  if (powered && busClocks) {
+    host = rmxPeekMap(0x1d84000ULL, &hostMap);
+    if (host != 0) {
+      cap = rmxPeekRead32(host, 0x00);
+      ver = rmxPeekRead32(host, 0x08);
+      is = rmxPeekRead32(host, 0x20);
+      hcs = rmxPeekRead32(host, 0x30);
+      hce = rmxPeekRead32(host, 0x34);
+      utrlba = rmxPeekRead32(host, 0x50);
+      hostRead = 1;
+    }
+  }
+
+  rmx1901_ufs_peek[0] = 1;
+  rmx1901_ufs_peek[1] = gdsc;
+  rmx1901_ufs_peek[2] = memGdsc;
+  rmx1901_ufs_peek[3] = axi;
+  rmx1901_ufs_peek[4] = ahb;
+  rmx1901_ufs_peek[5] = unipro;
+  rmx1901_ufs_peek[6] = txsym;
+  rmx1901_ufs_peek[7] = rxsym;
+  rmx1901_ufs_peek[8] = aux;
+  rmx1901_ufs_peek[9] = hostRead;
+  rmx1901_ufs_peek[10] = cap;
+  rmx1901_ufs_peek[11] = ver;
+  rmx1901_ufs_peek[12] = is;
+  rmx1901_ufs_peek[13] = hcs;
+  rmx1901_ufs_peek[14] = hce;
+  rmx1901_ufs_peek[15] = utrlba;
+
+  char first[128];
+  char second[128];
+  snprintf(first, sizeof first, "ufs-peek g=%08x m=%08x a=%08x h=%08x u=%08x",
+           gdsc, memGdsc, axi, ahb, unipro);
+  snprintf(second, sizeof second, "ufs-peek2 hc=%u cap=%08x ver=%08x hcs=%08x hce=%08x b=%08x",
+           hostRead, cap, ver, hcs, hce, utrlba);
+  IOLog("rmx1901-ufs-peek: %s t=%08x r=%08x x=%08x\n", first, txsym, rxsym, aux);
+  IOLog("rmx1901-ufs-peek: %s is=%08x\n", second, is);
+  boot_progress_stage(first);
+  boot_progress_stage(second);
+
+  if (gccMap != nullptr) {
+    gccMap->release();
+  }
+  if (memMap != nullptr) {
+    memMap->release();
+  }
+  if (hostMap != nullptr) {
+    hostMap->release();
+  }
+}
 
 static const OSMetaClass *nubMetaClass(void)
 {
@@ -39,6 +167,8 @@ static const OSMetaClass *nubMetaClass(void)
 
 extern "C" void sheng_pmgr_run(void)
 {
+  rmx1901_ufs_peek_run();
+
   unsigned mode = 0;
   if (!PE_parse_boot_argn("sheng-pmgr", &mode, sizeof(mode)) || (mode == 0)) {
     return;

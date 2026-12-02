@@ -1,0 +1,88 @@
+name: chain29 - ShengUfs probe stage 2 (read-only GCC + host controller dump)
+# Why this run: native-ufs-probe is a stage number. The v6 image passed 1, which matches no
+# branch in NativeUfs::start(), so no MMIO was touched (CMD n=0, requests=0 on the panel).
+# Stage 2 is inspect(): read GCC GDSC/clock gates, then CAP/VER/IS/HCS/HCE/UTRLBA at
+# 0x1d84000, and report through panic() so the values reach the panel ring.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain29.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: record the switch
+        run: |
+          set +e
+          echo "chain29 probe stage 2" > 29-report.txt
+          grep -q '^  "native-ufs-probe=2",' board.toml && echo "probe_arg=2" >> 29-report.txt
+          grep -q 'component:ShengUfs' board.toml && echo "shengufs=ok" >> 29-report.txt
+          grep -q '^CONFIG_XNU_NATIVE_UFS=y' configs/rmx1901_defconfig && echo "ufs_cfg=ok" >> 29-report.txt
+          cat 29-report.txt
+          grep -q 'probe_arg=2' 29-report.txt || { echo "probe arg not switched, not building"; exit 1; }
+
+      - name: dispatch kernel build and watch
+        run: |
+          set +e
+          python3 tools/dispatch28.py > body.json
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch=failed" >> 29-report.txt
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 29-report.txt
+          CONC=""
+          for i in $(seq 1 200); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 40
+          done
+          echo "conclusion=$CONC" >> 29-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 29-report.txt 2>&1
+          if [ "$CONC" = "success" ]; then
+            gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> 29-report.txt 2>&1
+            F=$(find out -name "*.macho" | head -1)
+            if [ -n "$F" ]; then
+              echo "kernel=$F bytes=$(stat -c%s "$F")" >> 29-report.txt
+              echo "probe_arg_in_kernel=$(strings -a "$F" | grep -c 'native-ufs-probe')" >> 29-report.txt
+              echo "shengufs_in_kernel=$(strings -a "$F" | grep -c 'NativeUfs')" >> 29-report.txt
+              echo "inspect_string_in_kernel=$(strings -a "$F" | grep -c 'NATIVE_UFS inspect')" >> 29-report.txt
+              echo "old_driver_in_kernel=$(strings -a "$F" | grep -c 'RMX1971 UFS: driver init')" >> 29-report.txt
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain29 probe stage 2" >> 29-report.txt 2>&1
+            fi
+          else
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw29.txt 2>&1
+            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component|FileNotFoundError|SyntaxError" raw29.txt | head -60; } >> 29-report.txt
+            { echo "--- raw tail ---"; tail -40 raw29.txt; } >> 29-report.txt
+          fi
+          cat 29-report.txt
+
+      - name: commit report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 29-report.txt 2>/dev/null || true
+          git commit -m "chain29 report" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

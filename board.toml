@@ -104,10 +104,14 @@ kernel_args = [
   "armcpu-timer-intid=19",
   "sheng-pmgr=2",
   "amfi_get_out_of_my_way=1",
-  # chain28: read-only register probe of the official driver. Nothing is taken over and
-  # nothing is published, so this boot only answers one question: does the SDM710
-  # controller answer at 0x1d84000 with the clock and link state ShengUfs expects?
-  "native-ufs-probe=1",
+  # chain29: NativeUfs reads native-ufs-probe as a probe STAGE, not a switch. The value 1
+  # matched no branch in NativeUfs::start, so the v6 image only incremented the call
+  # counter: the panel showed CMD n=0, UFS requests=0 and no NativeUfs output at all.
+  # Stage 2 is inspect(): it maps GCC +0x77000 and +0x9e000, reads the GDSC power state
+  # and the AXI/AHB gate bits, and only if those say the controller is powered does it
+  # read CAP/VER/IS/HCS/HCE/UTRLBA at 0x1d84000. Nothing is written, and the values are
+  # reported through panic() so they land on the panel ring.
+  "native-ufs-probe=2",
   # From the sirius (SDM710) bring-up: load /sbin/launchd directly in DEVELOPMENT
   # and report its errno instead of silently falling back to the shared cache path.
   "launchdsuffix=release",

@@ -50,30 +50,26 @@ for _ in range(count):
 if deployment != (2, 0x110000):
     raise SystemExit(f'Unexpected platform deployment {deployment}')
 
-# chain28: the static kernel link cannot leave weak imports undefined, and this board
-# defers three things the SM7150 tree does not carry:
-#   * the two window-publisher counters package/BootProgress.c still reads (and the two
-#     probe counters added with them), zero until a publisher is linked back in;
-#   * armcpu_spi_mask(uint32_t, bool): ShengUfs's completion-IRQ path probes for the
-#     core SPI mask helper that only the SM8550 ArmCpu defines. Reporting unsupported
-#     keeps the driver on its polling wait path, which is what a probe boot wants;
-#   * ml_static_mfree_prepare(): NativeRamBlock's optional release of loader memory.
-#     Refusing keeps that memory wired instead of handing it back to the allocator.
+# chain28 added these because the ShengUfs link could not leave weak imports undefined.
+# chain31 hands storage back to the board's own publisher, which defines the four window
+# counters itself, so the stubs are now *weak* fallbacks: a linked publisher's strong
+# definitions win and the archive still links in either configuration. Without this the
+# kernel dies with "duplicate symbol _rmx1901_window_start_calls" (run 46894602544).
 STUBS = (
-    '/* rmx1901: deferred window publisher counters and two optional hooks. */\n'
+    '/* rmx1901: weak fallbacks for the window counters and two optional hooks. */\n'
     '#include <stdint.h>\n'
     '#include <stddef.h>\n'
     '\n'
-    'volatile unsigned int rmx1901_window_start_calls = 0;\n'
-    'volatile unsigned int rmx1901_window_start_bail = 0;\n'
-    'volatile unsigned int rmx1901_window_probe_entered = 0;\n'
-    'volatile unsigned int rmx1901_window_probe_gated = 0;\n'
+    '__attribute__((weak)) volatile unsigned int rmx1901_window_start_calls = 0;\n'
+    '__attribute__((weak)) volatile unsigned int rmx1901_window_start_bail = 0;\n'
+    '__attribute__((weak)) volatile unsigned int rmx1901_window_probe_entered = 0;\n'
+    '__attribute__((weak)) volatile unsigned int rmx1901_window_probe_gated = 0;\n'
     '\n'
     '/* kIOReturnUnsupported: ShengUfs falls back to polling. */\n'
-    'int armcpu_spi_mask(unsigned int irq, _Bool mask) { (void)irq; (void)mask; return 0xe00002c7; }\n'
+    '__attribute__((weak)) int armcpu_spi_mask(unsigned int irq, _Bool mask) { (void)irq; (void)mask; return 0xe00002c7; }\n'
     '\n'
     '/* false: keep the loader memory wired. */\n'
-    '_Bool ml_static_mfree_prepare(uintptr_t address, size_t size) { (void)address; (void)size; return 0; }\n'
+    '__attribute__((weak)) _Bool ml_static_mfree_prepare(uintptr_t address, size_t size) { (void)address; (void)size; return 0; }\n'
 )
 stubs = OUT / 'Rmx1901LinkStubs.c'
 stubs.write_text(STUBS)

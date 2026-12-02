@@ -1,7 +1,89 @@
 run=46956024648
 143730451987 build success
-job=143730451987 bytes=0
---- patch lines ---
---- KA ---
+zip_code=200 zip_bytes=54207
+unzip_rc=0 files=2
+--- build log patch lines ---
+662:2026-12-02T19:50:17.3616460Z == kernel: patch apple-only-cpu-tunables.patch
+663:2026-12-02T19:50:17.3890370Z == kernel: patch architectural-timer-entry.patch
+664:2026-12-02T19:50:17.4197920Z == kernel: patch armvirt-platform-personality.patch
+665:2026-12-02T19:50:17.4550270Z == kernel: patch cxx-flag-dependencies.patch
+666:2026-12-02T19:50:17.4842030Z == kernel: patch disabled-deferred-reclaim.patch
+667:2026-12-02T19:50:17.5097930Z == kernel: patch external-archive-dependencies.patch
+668:2026-12-02T19:50:17.5423530Z == kernel: patch kernel-sdk-root.patch
+669:2026-12-02T19:50:17.5666280Z == kernel: patch local-availability.patch
+670:2026-12-02T19:50:17.6102810Z == kernel: patch mockfs-intermediate-lookup.patch
+671:2026-12-02T19:50:17.6411330Z == kernel: patch mockfs-memory-device-width.patch
+672:2026-12-02T19:50:17.6679800Z == kernel: patch mockfs-statfs.patch
+673:2026-12-02T19:50:17.6997510Z == kernel: patch mockfs-test-file.patch
+674:2026-12-02T19:50:17.7263670Z == kernel: patch mockfs-typed-allocation.patch
+675:2026-12-02T19:50:17.7572540Z == kernel: patch native-4k-bootstrap-capacity.patch
+676:2026-12-02T19:50:17.7857720Z == kernel: patch native-4k-signature-hash-cache.patch
+677:2026-12-02T19:50:17.8224900Z == kernel: patch native-4k-user-abi.patch
+678:2026-12-02T19:50:17.8549650Z == kernel: patch native-aes-personality.patch
+679:2026-12-02T19:50:17.8933230Z == kernel: patch native-arm-pan.patch
+680:2026-12-02T19:50:17.9263810Z == kernel: patch native-dt-panic-region.patch
+681:2026-12-02T19:50:17.9568980Z == kernel: patch native-lookup-trace.patch
+682:2026-12-02T19:50:17.9840700Z == kernel: patch native-priv-work-interval.patch
+683:2026-12-02T19:50:18.0137610Z == kernel: patch native-quiet-managed-page-report.patch
+684:2026-12-02T19:50:18.0388370Z == kernel: patch native-text-fixup.patch
+685:2026-12-02T19:50:18.0751490Z == kernel: patch native-trust-cache-runtime.patch
+686:2026-12-02T19:50:18.1033270Z == kernel: patch native-union-getattrlistbulk.patch
+687:2026-12-02T19:50:18.1403090Z == kernel: patch native-union-lower-directory.patch
+688:2026-12-02T19:50:18.1709180Z == kernel: patch native-work-interval-soft-fail.patch
+689:2026-12-02T19:50:18.2008490Z == kernel: patch native-work-interval-trace.patch
+690:2026-12-02T19:50:18.2363600Z == kernel: patch native-work-interval-instance.patch
+691:2026-12-02T19:50:18.2670530Z == kernel: patch non-apple-cache-monitor.patch
+692:2026-12-02T19:50:18.3027540Z == kernel: patch non-apple-iommu-bootstrap.patch
+693:2026-12-02T19:50:18.3432800Z == kernel: patch non-apple-pmap-field.patch
+694:2026-12-02T19:50:18.3703070Z == kernel: patch null-root-media.patch
+695:2026-12-02T19:50:18.4174090Z == kernel: patch offline-component-load-probes.patch
+696:2026-12-02T19:50:18.4555430Z == kernel: patch offline-legacy-start.patch
+697:2026-12-02T19:50:18.4842170Z == kernel: patch offline-native-gpu-broker.patch
+698:2026-12-02T19:50:18.5224640Z == kernel: patch offline-owner-boot-manifest.patch
+699:2026-12-02T19:50:18.5594620Z == kernel: patch offline-owner-cache-carrier.patch
+700:2026-12-02T19:50:18.5892510Z == kernel: patch offline-owner-root-binding-audit.patch
+701:2026-12-02T19:50:18.6197060Z == kernel: patch offline-owner-root-crypto-probe.patch
+702:2026-12-02T19:50:18.6431320Z == kernel: patch offline-owner-systemos-mount.patch
+703:2026-12-02T19:50:18.6965300Z == kernel: patch offline-owner-z-air-init.patch
+704:2026-12-02T19:50:18.7223630Z == kernel: patch offline-pgz-alignment-probe.patch
+705:2026-12-02T19:50:18.7578560Z == kernel: patch pgz-aligned-validation.patch
+706:2026-12-02T19:50:18.7850630Z == kernel: patch public-entitlements-header.patch
+707:2026-12-02T19:50:18.8169870Z == kernel: patch published-freezer-condition.patch
+708:2026-12-02T19:50:18.8405900Z == kernel: patch source-corecrypto14-bootstrap.patch
+709:2026-12-02T19:50:18.8597500Z == kernel: patch source-machine-layer.patch
+710:2026-12-02T19:50:18.8788590Z == kernel: patch source-pthread-bootstrap.patch
+711:2026-12-02T19:50:18.8974170Z == kernel: patch zzw-native-adreno-sandbox-grant.patch
+712:2026-12-02T19:50:18.9319600Z == kernel: patch zzwb-native-sandbox-grant-set-properties.patch
+713:2026-12-02T19:50:18.9560610Z == kernel: patch zzx-pmap-sync-64bit-pa.patch
+714:2026-12-02T19:50:18.9869120Z == kernel: patch zzy-native-gpu-addon-mount.patch
+715:2026-12-02T19:50:19.0118840Z == kernel: patch zzy-staged-system-apps.patch
+716:2026-12-02T19:50:19.0465330Z == kernel: patch zzyb-native-cryptex-os-view.patch
+717:2026-12-02T19:50:19.0720030Z == kernel: patch zzyc-owner-skip-launch-constraints.patch
+718:2026-12-02T19:50:19.0905490Z == kernel: patch native-smp-secondary.patch
+719:2026-12-02T19:50:19.1089670Z == kernel: patch sheng-platform-power.patch
+720:2026-12-02T19:50:19.1537380Z == kernel: patch zzz-boot-progress.patch
+721:2026-12-02T19:50:19.2770830Z == kernel: patch xnu-10063.141.1-security-init.patch
+722:2026-12-02T19:50:19.3583570Z == kernel: patch xnu-10063.141.1-sparse-index.patch
+723:2026-12-02T19:50:19.3635350Z == kernel: patch rmx1901-decmpfs-type4-zlib.patch
+724:2026-12-02T19:50:19.3688990Z == kernel: patch zzzzz-rmx1901-12ae-fetch.patch
+725:2026-12-02T19:50:19.3774590Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
+726:2026-12-02T19:50:19.3893550Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
+727:2026-12-02T19:50:19.4741460Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+728:2026-12-02T19:50:19.4852950Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+729:2026-12-02T19:50:19.4904250Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+730:2026-12-02T19:50:19.5125890Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+731:2026-12-02T19:50:19.5795290Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+732:2026-12-02T19:50:19.6068260Z == kernel: patch sweet-ufs-root.patch
+733:2026-12-02T19:50:19.6138030Z == kernel: patch zzz-rmx1901-window-personality.patch
+734:2026-12-02T19:50:19.6577070Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
+735:2026-12-02T19:50:19.7595720Z == kernel: patch rmx1901-trust-cache-guard.patch
+736:2026-12-02T19:50:19.8599300Z == kernel: patch rmx1901-trust-cache-init.patch
+737:2026-12-02T19:50:19.8952200Z == kernel: patch rmx1901-exec-panel.patch
+738:2026-12-02T19:50:19.9057720Z == kernel: patch rmx1901-skip-exec-policy.patch
+739:2026-12-02T19:50:20.0060660Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
+740:2026-12-02T19:50:20.0628530Z == kernel: patch rmx1901-launchd-magic-probe.patch
+741:2026-12-02T19:50:20.0743240Z == kernel: patch rmx1901-launchd-read-probe.patch
+--- KA count in log ---
 0
---- apply errors ---
+--- sleh compile lines ---
+89

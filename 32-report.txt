@@ -1,95 +1,77 @@
-chain32 abort loop forensics (m10 v3, KA lines in the stage history)
-head=0024cff
+chain32 abort loop forensics (m10 v4, KA lines in the stage history)
+head=a5449db
 ka_panel_call=on
 ka_line=on
-tlb_flush_kept=on
+weak_decl=on
 series_driver=on
 defconfig_windows=on
-run_id=46922634695
+run_id=46927215355
 conclusion=failure
 build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=failure | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
 162 raw32.txt
 --- any error/fatal/ld/undefined ---
-158:build	Build kernel	2026-12-02T16:20:10.2339810Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-159:build	Build kernel	2026-12-02T16:20:10.2341320Z make: *** [build] Error 2
-160:build	Build kernel	2026-12-02T16:20:10.2359250Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-162:build	Build kernel	2026-12-02T16:20:10.4397390Z ##[error]Process completed with exit code 1.
---- context around the first failure marker ---
-146-build	Build kernel	2026-12-02T16:20:10.2288020Z  3501 |         { (sy_call_t *)(void (*)(void))mknodat, munge_wwww, _SYSCALL_RET_INT_T, AC(mknodat_args), 16},        /* 554 = mknodat */
-147-build	Build kernel	2026-12-02T16:20:10.2290090Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-148-build	Build kernel	2026-12-02T16:20:10.2298910Z init_sysent.c:3506:17: warning: cast from 'int (*)(struct proc *, struct ungraftdmg_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
-149-build	Build kernel	2026-12-02T16:20:10.2301890Z  3506 |         { (sy_call_t *)(void (*)(void))ungraftdmg, munge_wl, _SYSCALL_RET_INT_T, AC(ungraftdmg_args), 12},    /* 555 = ungraftdmg */
-150-build	Build kernel	2026-12-02T16:20:10.2303380Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~
-151-build	Build kernel	2026-12-02T16:20:10.2305610Z init_sysent.c:3506:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
-152-build	Build kernel	2026-12-02T16:20:10.2312750Z  3506 |         { (sy_call_t *)(void (*)(void))ungraftdmg, munge_wl, _SYSCALL_RET_INT_T, AC(ungraftdmg_args), 12},    /* 555 = ungraftdmg */
-153-build	Build kernel	2026-12-02T16:20:10.2314280Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-154-build	Build kernel	2026-12-02T16:20:10.2324790Z 1113 warnings generated.
-155-build	Build kernel	2026-12-02T16:20:10.2326160Z 1 warning generated.
-156-build	Build kernel	2026-12-02T16:20:10.2327090Z 135 warnings generated.
-157-build	Build kernel	2026-12-02T16:20:10.2327980Z      LDFILELIST bsd
-158:build	Build kernel	2026-12-02T16:20:10.2339810Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-159:build	Build kernel	2026-12-02T16:20:10.2341320Z make: *** [build] Error 2
-160-build	Build kernel	2026-12-02T16:20:10.2359250Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-161-build	Build kernel	2026-12-02T16:20:10.2381570Z unixnu: bash failed (2); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel-bootstrap.log
-162-build	Build kernel	2026-12-02T16:20:10.4397390Z ##[error]Process completed with exit code 1.
---- raw tail ---
-build	Build kernel	2026-12-02T16:10:39.7606130Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
-build	Build kernel	2026-12-02T16:10:39.7933550Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
-build	Build kernel	2026-12-02T16:10:39.8371600Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
-build	Build kernel	2026-12-02T16:10:39.8624080Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
-build	Build kernel	2026-12-02T16:10:39.9165820Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
-build	Build kernel	2026-12-02T16:10:39.9204650Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
-build	Build kernel	2026-12-02T16:10:39.9515450Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
-build	Build kernel	2026-12-02T16:10:39.9911510Z == kernel: patch sweet-ufs-root.patch
-build	Build kernel	2026-12-02T16:10:40.0258360Z == kernel: patch zzz-rmx1901-window-personality.patch
-build	Build kernel	2026-12-02T16:10:40.0488500Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
-build	Build kernel	2026-12-02T16:10:40.0741960Z == kernel: patch rmx1901-trust-cache-guard.patch
-build	Build kernel	2026-12-02T16:10:40.1011200Z == kernel: patch rmx1901-trust-cache-init.patch
-build	Build kernel	2026-12-02T16:10:40.1352990Z == kernel: patch rmx1901-exec-panel.patch
-build	Build kernel	2026-12-02T16:10:40.1632670Z == kernel: patch rmx1901-skip-exec-policy.patch
-build	Build kernel	2026-12-02T16:10:40.1881070Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
-build	Build kernel	2026-12-02T16:10:40.2143120Z == kernel: patch rmx1901-launchd-magic-probe.patch
-build	Build kernel	2026-12-02T16:10:40.2442090Z == kernel: patch rmx1901-launchd-read-probe.patch
-build	Build kernel	2026-12-02T16:10:40.2708630Z == kernel: patch rmx1901-decmpfs-state-probe.patch
-build	Build kernel	2026-12-02T16:10:40.2904850Z == kernel: patch rmx1901-decmpfs-result-probe.patch
-build	Build kernel	2026-12-02T16:10:40.3122940Z == kernel: patch zzzz-rmx1901-12ac-validate.patch
-build	Build kernel	2026-12-02T16:10:40.3303400Z == kernel: patch zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
-build	Build kernel	2026-12-02T16:10:40.3501710Z == kernel: patch zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
-build	Build kernel	2026-12-02T16:10:40.3689720Z == kernel: patch zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
-build	Build kernel	2026-12-02T16:10:40.3884690Z == kernel: patch zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
-build	Build kernel	2026-12-02T16:10:40.4124000Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-xnu-source.py
-build	Build kernel	2026-12-02T16:10:42.4300440Z Restored 26 omitted public headers from Apple; blob hashes verified
-build	Build kernel	2026-12-02T16:10:43.3947820Z == kernel: bootstrap pass for compile records and kernel headers
-build	Build kernel	2026-12-02T16:10:43.3967950Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
-build	Build kernel	2026-12-02T16:20:10.2230430Z  3491 |         { (sy_call_t *)(void (*)(void))sys_record_system_event, munge_wwww, _SYSCALL_RET_INT_T, AC(record_system_event_args), 16}, /* 552 = sys_record_system_event */
-build	Build kernel	2026-12-02T16:20:10.2236130Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-build	Build kernel	2026-12-02T16:20:10.2241290Z init_sysent.c:3491:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
-build	Build kernel	2026-12-02T16:20:10.2250490Z  3491 |         { (sy_call_t *)(void (*)(void))sys_record_system_event, munge_wwww, _SYSCALL_RET_INT_T, AC(record_system_event_args), 16}, /* 552 = sys_record_system_event */
-build	Build kernel	2026-12-02T16:20:10.2253110Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-build	Build kernel	2026-12-02T16:20:10.2257380Z init_sysent.c:3496:17: warning: cast from 'int (*)(struct proc *, struct mkfifoat_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
-build	Build kernel	2026-12-02T16:20:10.2259880Z  3496 |         { (sy_call_t *)(void (*)(void))mkfifoat, munge_www, _SYSCALL_RET_INT_T, AC(mkfifoat_args), 12},       /* 553 = mkfifoat */
-build	Build kernel	2026-12-02T16:20:10.2261710Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~~
-build	Build kernel	2026-12-02T16:20:10.2264050Z init_sysent.c:3496:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
-build	Build kernel	2026-12-02T16:20:10.2266910Z  3496 |         { (sy_call_t *)(void (*)(void))mkfifoat, munge_www, _SYSCALL_RET_INT_T, AC(mkfifoat_args), 12},       /* 553 = mkfifoat */
-build	Build kernel	2026-12-02T16:20:10.2269080Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-build	Build kernel	2026-12-02T16:20:10.2271600Z init_sysent.c:3501:17: warning: cast from 'int (*)(struct proc *, struct mknodat_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
-build	Build kernel	2026-12-02T16:20:10.2276320Z  3501 |         { (sy_call_t *)(void (*)(void))mknodat, munge_wwww, _SYSCALL_RET_INT_T, AC(mknodat_args), 16},        /* 554 = mknodat */
-build	Build kernel	2026-12-02T16:20:10.2282270Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~
-build	Build kernel	2026-12-02T16:20:10.2285050Z init_sysent.c:3501:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
-build	Build kernel	2026-12-02T16:20:10.2288020Z  3501 |         { (sy_call_t *)(void (*)(void))mknodat, munge_wwww, _SYSCALL_RET_INT_T, AC(mknodat_args), 16},        /* 554 = mknodat */
-build	Build kernel	2026-12-02T16:20:10.2290090Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-build	Build kernel	2026-12-02T16:20:10.2298910Z init_sysent.c:3506:17: warning: cast from 'int (*)(struct proc *, struct ungraftdmg_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
-build	Build kernel	2026-12-02T16:20:10.2301890Z  3506 |         { (sy_call_t *)(void (*)(void))ungraftdmg, munge_wl, _SYSCALL_RET_INT_T, AC(ungraftdmg_args), 12},    /* 555 = ungraftdmg */
-build	Build kernel	2026-12-02T16:20:10.2303380Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~
-build	Build kernel	2026-12-02T16:20:10.2305610Z init_sysent.c:3506:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
-build	Build kernel	2026-12-02T16:20:10.2312750Z  3506 |         { (sy_call_t *)(void (*)(void))ungraftdmg, munge_wl, _SYSCALL_RET_INT_T, AC(ungraftdmg_args), 12},    /* 555 = ungraftdmg */
-build	Build kernel	2026-12-02T16:20:10.2314280Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-build	Build kernel	2026-12-02T16:20:10.2324790Z 1113 warnings generated.
-build	Build kernel	2026-12-02T16:20:10.2326160Z 1 warning generated.
-build	Build kernel	2026-12-02T16:20:10.2327090Z 135 warnings generated.
-build	Build kernel	2026-12-02T16:20:10.2327980Z      LDFILELIST bsd
-build	Build kernel	2026-12-02T16:20:10.2339810Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-build	Build kernel	2026-12-02T16:20:10.2341320Z make: *** [build] Error 2
-build	Build kernel	2026-12-02T16:20:10.2359250Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-build	Build kernel	2026-12-02T16:20:10.2381570Z unixnu: bash failed (2); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel-bootstrap.log
-build	Build kernel	2026-12-02T16:20:10.4397390Z ##[error]Process completed with exit code 1.
+158:build	Build kernel	2026-12-02T16:46:35.9718150Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+159:build	Build kernel	2026-12-02T16:46:35.9719280Z make: *** [build] Error 2
+160:build	Build kernel	2026-12-02T16:46:35.9727780Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+162:build	Build kernel	2026-12-02T16:46:36.0243740Z ##[error]Process completed with exit code 1.
+--- tail ---
+build	Build kernel	2026-12-02T16:39:19.0221300Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
+build	Build kernel	2026-12-02T16:39:19.0586540Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
+build	Build kernel	2026-12-02T16:39:19.0813270Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+build	Build kernel	2026-12-02T16:39:19.1142610Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+build	Build kernel	2026-12-02T16:39:19.1411530Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+build	Build kernel	2026-12-02T16:39:19.1688800Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+build	Build kernel	2026-12-02T16:39:19.1909630Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+build	Build kernel	2026-12-02T16:39:19.2124120Z == kernel: patch sweet-ufs-root.patch
+build	Build kernel	2026-12-02T16:39:19.2341600Z == kernel: patch zzz-rmx1901-window-personality.patch
+build	Build kernel	2026-12-02T16:39:19.2549500Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
+build	Build kernel	2026-12-02T16:39:19.2840300Z == kernel: patch rmx1901-trust-cache-guard.patch
+build	Build kernel	2026-12-02T16:39:19.3049130Z == kernel: patch rmx1901-trust-cache-init.patch
+build	Build kernel	2026-12-02T16:39:19.3233130Z == kernel: patch rmx1901-exec-panel.patch
+build	Build kernel	2026-12-02T16:39:19.3566930Z == kernel: patch rmx1901-skip-exec-policy.patch
+build	Build kernel	2026-12-02T16:39:19.4672940Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
+build	Build kernel	2026-12-02T16:39:19.5347920Z == kernel: patch rmx1901-launchd-magic-probe.patch
+build	Build kernel	2026-12-02T16:39:19.5401670Z == kernel: patch rmx1901-launchd-read-probe.patch
+build	Build kernel	2026-12-02T16:39:19.5888960Z == kernel: patch rmx1901-decmpfs-state-probe.patch
+build	Build kernel	2026-12-02T16:39:19.5921540Z == kernel: patch rmx1901-decmpfs-result-probe.patch
+build	Build kernel	2026-12-02T16:39:19.5957240Z == kernel: patch zzzz-rmx1901-12ac-validate.patch
+build	Build kernel	2026-12-02T16:39:19.6088240Z == kernel: patch zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
+build	Build kernel	2026-12-02T16:39:19.6169660Z == kernel: patch zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
+build	Build kernel	2026-12-02T16:39:19.6450760Z == kernel: patch zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+build	Build kernel	2026-12-02T16:39:19.6740790Z == kernel: patch zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
+build	Build kernel	2026-12-02T16:39:19.7048960Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-xnu-source.py
+build	Build kernel	2026-12-02T16:39:22.1767520Z Restored 26 omitted public headers from Apple; blob hashes verified
+build	Build kernel	2026-12-02T16:39:22.9924820Z == kernel: bootstrap pass for compile records and kernel headers
+build	Build kernel	2026-12-02T16:39:22.9969520Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
+build	Build kernel	2026-12-02T16:46:35.9653310Z  3491 |         { (sy_call_t *)(void (*)(void))sys_record_system_event, munge_wwww, _SYSCALL_RET_INT_T, AC(record_system_event_args), 16}, /* 552 = sys_record_system_event */
+build	Build kernel	2026-12-02T16:46:35.9657230Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-02T16:46:35.9659800Z init_sysent.c:3491:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-02T16:46:35.9664130Z  3491 |         { (sy_call_t *)(void (*)(void))sys_record_system_event, munge_wwww, _SYSCALL_RET_INT_T, AC(record_system_event_args), 16}, /* 552 = sys_record_system_event */
+build	Build kernel	2026-12-02T16:46:35.9666840Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-02T16:46:35.9672870Z init_sysent.c:3496:17: warning: cast from 'int (*)(struct proc *, struct mkfifoat_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-02T16:46:35.9676340Z  3496 |         { (sy_call_t *)(void (*)(void))mkfifoat, munge_www, _SYSCALL_RET_INT_T, AC(mkfifoat_args), 12},       /* 553 = mkfifoat */
+build	Build kernel	2026-12-02T16:46:35.9678570Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-02T16:46:35.9681090Z init_sysent.c:3496:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-02T16:46:35.9685310Z  3496 |         { (sy_call_t *)(void (*)(void))mkfifoat, munge_www, _SYSCALL_RET_INT_T, AC(mkfifoat_args), 12},       /* 553 = mkfifoat */
+build	Build kernel	2026-12-02T16:46:35.9686930Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-02T16:46:35.9688810Z init_sysent.c:3501:17: warning: cast from 'int (*)(struct proc *, struct mknodat_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-02T16:46:35.9691520Z  3501 |         { (sy_call_t *)(void (*)(void))mknodat, munge_wwww, _SYSCALL_RET_INT_T, AC(mknodat_args), 16},        /* 554 = mknodat */
+build	Build kernel	2026-12-02T16:46:35.9693000Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-02T16:46:35.9695130Z init_sysent.c:3501:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-02T16:46:35.9697800Z  3501 |         { (sy_call_t *)(void (*)(void))mknodat, munge_wwww, _SYSCALL_RET_INT_T, AC(mknodat_args), 16},        /* 554 = mknodat */
+build	Build kernel	2026-12-02T16:46:35.9700580Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-02T16:46:35.9702190Z init_sysent.c:3506:17: warning: cast from 'int (*)(struct proc *, struct ungraftdmg_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-02T16:46:35.9704940Z  3506 |         { (sy_call_t *)(void (*)(void))ungraftdmg, munge_wl, _SYSCALL_RET_INT_T, AC(ungraftdmg_args), 12},    /* 555 = ungraftdmg */
+build	Build kernel	2026-12-02T16:46:35.9706800Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-02T16:46:35.9708370Z init_sysent.c:3506:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-02T16:46:35.9710920Z  3506 |         { (sy_call_t *)(void (*)(void))ungraftdmg, munge_wl, _SYSCALL_RET_INT_T, AC(ungraftdmg_args), 12},    /* 555 = ungraftdmg */
+build	Build kernel	2026-12-02T16:46:35.9712920Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-02T16:46:35.9713870Z 1113 warnings generated.
+build	Build kernel	2026-12-02T16:46:35.9715340Z 1 warning generated.
+build	Build kernel	2026-12-02T16:46:35.9716240Z 135 warnings generated.
+build	Build kernel	2026-12-02T16:46:35.9717150Z      LDFILELIST bsd
+build	Build kernel	2026-12-02T16:46:35.9718150Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+build	Build kernel	2026-12-02T16:46:35.9719280Z make: *** [build] Error 2
+build	Build kernel	2026-12-02T16:46:35.9727780Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+build	Build kernel	2026-12-02T16:46:35.9738380Z unixnu: bash failed (2); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel-bootstrap.log
+build	Build kernel	2026-12-02T16:46:36.0243740Z ##[error]Process completed with exit code 1.

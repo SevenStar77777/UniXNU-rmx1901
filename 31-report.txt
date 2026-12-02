@@ -1,0 +1,8 @@
+chain31 board storage baseline
+series_driver=on
+series_window=on
+defconfig_windows=on
+defconfig_ufs=off
+board_still_shengufs=1
+windows_archive=on
+tag_m8=1

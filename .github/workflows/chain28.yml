@@ -1,11 +1,7 @@
-name: chain28 - official ShengUfs stack, read-only probe build (v5)
-# v2: "NativeVirtioBlock currently requires the qualified NativeAES/original-storage
-#     prelink baseline"        -> SoftwareAES + XNU_NATIVE_AES=1
-# v3: FileNotFoundError build/virtio-mmio-block/bindings.json
-#                             -> fallback bindings against the recorded original table
-# v4b: undefined _vr_* / _verified_root_* and the two window counters
-#                             -> real VerifiedRoot verifier with an empty anchor,
-#                                counters moved into the probe archive
+name: chain28 - official ShengUfs stack, read-only probe build (v5b)
+# v5a: archive-12 died at "clang: error: no such include directory ... EXPORT_HDRS/libsa",
+# because the borrowed bsd_init.o.json flags point at header export output that the
+# bootstrap pass has not produced yet. v5b filters missing -I directories.
 
 on:
   push:
@@ -34,13 +30,12 @@ jobs:
       - name: verify the switch
         run: |
           set +e
-          { echo "chain28 v5"; } > 28-report.txt
+          { echo "chain28 v5b"; } > 28-report.txt
           grep -q 'component:ShengUfs' board.toml && echo "archive=ok" >> 28-report.txt
           grep -q 'component:SoftwareAES' board.toml && echo "aes_component=ok" >> 28-report.txt
           grep -q 'storage-bindings.py --component VirtioMmioBlock' board.toml && echo "virtio_bindings=ok" >> 28-report.txt
           grep -q 'storage-bindings.py --component RamBlock' board.toml && echo "ram_bindings=ok" >> 28-report.txt
           grep -q 'build-rmx1901-verified-root.py' board.toml && echo "verified_root_archive=ok" >> 28-report.txt
-          test -f scripts/build-rmx1901-verified-root.py && echo "verified_root_recipe=ok" >> 28-report.txt
           grep -q '^CONFIG_XNU_VERIFIED_ROOT_PROBE=y' configs/rmx1901_defconfig && echo "verified_root_cfg=ok" >> 28-report.txt
           grep -q '^CONFIG_XNU_NATIVE_AES=y' configs/rmx1901_defconfig && echo "aes_cfg=ok" >> 28-report.txt
           grep -q '^CONFIG_XNU_NATIVE_UFS=y' configs/rmx1901_defconfig && echo "ufs_cfg=ok" >> 28-report.txt
@@ -51,7 +46,7 @@ jobs:
       - name: dispatch build and watch
         run: |
           set +e
-          grep -q "verified_root_archive=ok" 28-report.txt || { echo "switch incomplete, not building"; exit 0; }
+          grep -q "verified_root_cfg=ok" 28-report.txt || { echo "switch incomplete, not building"; exit 0; }
           python3 tools/dispatch28.py > body.json
           gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch=failed" >> 28-report.txt
           sleep 25

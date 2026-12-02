@@ -1,26 +1,50 @@
-# Round 12: decmpfs type 4 is zlib (the stream lives in the resource fork), and the
-# prelinked AppleFSCompression fetch returns ENOMEM on this board, so this
-# registers our own type 4 decompressor over it. First in the list because its
-# hunks are minimal-context (U0) and must land on the pristine decmpfs.c.
-rmx1901-decmpfs-type4-zlib.patch
-# 12ae: must come immediately after the carrier, it edits the file
-# the carrier creates.  No VNOP_READ on the compressed vnode, resource
-# fork through xattr then named stream, kmem_alloc, rows after exec.
-zzzzz-rmx1901-12ae-fetch.patch
-# 12af: the 12ae panel shows the fork is real (sz 223318, got 223318,
-# nonzero 222394) and its first bytes are 00 00 01 00, i.e. a resource
-# fork header, so the zlib stream does not start at 0..16.  This parses
-# the header, scans three 64 byte windows, then tries bare deflate.
-zzzzzz-rmx1901-12af-rsrc-offset.patch
-# 12ag: the 12af panel shows the fork header (d 256, m 223268, dl 223012),
-# so the data area at 256 starts with its own length + offset pair and
-# the payload sits behind it.  Read that pair, scan there, then sweep.
-zzzzzzz-rmx1901-12ag-fork-walk.patch
-# 12ah: decmpfs type 4 keeps its payload in the resource fork as a chunked stream -- a chunk table, then independent zlib streams of at most 64 KiB of output each -- so no single inflate over the whole fork can ever end with usz bytes, at any offset, with any windowBits, which is why every round since 12v came back Z_DATA_ERROR.
-# rmx_chunks() walks the streams instead: inflate one to its end, continue at the byte right after it (tolerating up to 16 bytes of padding or a length prefix), stop once usz bytes are out.  A single continuous stream is just a walk of one chunk, so this also covers the old case.
-# New probe row: rmxN ck<chunks> tot<bytes> oz<zlib errno>.
-zzzzzzzz-rmx1901-12ah-chunk-walk.patch
-# 12ai: the chunk table was read off the real volume, not guessed.  In userdata-root.img the exact fork the panel reports (223318 bytes, data 256 / 223012) reads: +256 u32 BE 223012, +260 u32 LE 9, +264 9x(u32 LE off, u32 LE len) with offsets relative to +260, first stream at +336, blocks exactly back to back.
+# Root device on the internal UFS. Applied to every build of this board:
+# without it XNU reaches bsd_init and then idles forever waiting for a root device.
+sweet-ufs-root.patch
+# Board-started SHNGROOT window publisher. Must come after sweet-ufs-root.patch
+# so the exported UFS read/geometry primitives are present.
+zzz-rmx1901-window-personality.patch
+# Fine-grained boot_progress_stage probes around bsd_init()'s VFS_ROOT path.
+zzza-rmx1901-vfsroot-probes.patch
+# Trust-cache runtime bring-up, ported from 57UU/UniXNU-sirius (same SDM710).
+# The ARM64/BCM2837 profile compiles trust_cache_runtime_init() out unless
+# XNU_NATIVE_TRUST_CACHE is passed; without the call the bundle in the payload
+# is never loaded and /sbin/launchd exec fails with errno 8 (ENOEXEC).
+rmx1901-trust-cache-guard.patch
+rmx1901-trust-cache-init.patch
+# Synchronous execve trace. The boot panel's console region is an early
+# snapshot (sirius HANDOFF) and freezes when the timer IRQ stops, so printf
+# alone never reaches the photo. rmx1901-exec-panel.patch mirrors each exec
+# step into boot_progress_stage(), which paints row 5 synchronously, so the
+# exact step where pid1 stops is visible on the next boot photo.
+# NOTE: XNU_BOOT_PROGRESS=1 makes boot_progress_stage a real function; the file
+# explicitly #undef's any empty-macro definition from the stripped export header.
+rmx1901-exec-panel.patch
+# AMFI exec-policy bypass, ported from 57UU/UniXNU-sirius (same SDM710). The
+# unmodified AMFI refuses every image (no trust cache it accepts) and kills
+# launchd with EXEC_EXIT_REASON_SECURITY_POLICY; amfi boot args are ignored.
+# With rmx1901-skip-cs=1 this records the answer and lets the image run, which
+# is exactly how sirius reached "execve activate 0" and userland.
+rmx1901-skip-exec-policy.patch
+# Post-exec userland fix, ported from 57UU/UniXNU-sirius (same SDM710). After
+# pid 1's exec writes argv into the init map, vm_fault installs the PTE but the
+# retried copyout faults again because a stale translation fault is cached in
+# the TLB and the invalidation never reaches that address. copyio has no restart
+# path, so flush the fault page before returning from the recoverable abort.
+# Touches only osfmk/arm64/sleh.c (no overlap with the other board patches).
+rmx1901-post-exec-tlb-flush.patch
+# Diagnostic: after exec_activate_image() reads /sbin/launchd, paint the first
+# four header bytes plus resid onto the on-screen stage panel. One build tells
+# us whether errno 8 (ENOEXEC) is an all-zero/short read, a valid Mach-O magic
+# that a later gate rejects, or an encrypted/corrupt image. No behavior change.
+rmx1901-launchd-magic-probe.patch
+# The first magic probe showed magic=00000000 resid=0: the read finished with a
+# full page but the bytes were zero. Pin down whether the zero comes from the
+# vnode's data (second read also zero) or from the first buffer / TLB (second
+# read valid), and print the resolved path and file size so a wrong vnode is
+# excluded. One more build, then no more guessing at this layer.
+rmx1901-launchd-read-probe.patch
+# 12ai: the chunk table was read off the real volume, not guessed. In userdata-root.img the exact fork the panel reports (223318 bytes, data 256 / 223012) reads: +256 u32 BE 223012, +260 u32 LE 9, +264 9x(u32 LE off, u32 LE len) with offsets relative to +260, first stream at +336, blocks exactly back to back.
 # The nine lengths sum to 223012 and the nine blocks inflate to 561856 bytes starting cf fa ed fe -- a 64 bit Mach-O.  So the payload is plain per-block zlib and nothing has to be discovered at runtime: walk the table, hand inflate exactly len bytes per block, append.
 # 12ah got ck1 tot65536 oz-3: the first block at 336 decoded to a full 64 KiB and the stream chaining after it failed, which is why the table is used instead.  New probe row: rmxP tb<count> ok<blocks> tot<bytes> bad<first failing block>.
 zzzzzzzzz-rmx1901-12ai-chunk-table.patch
@@ -31,44 +55,6 @@ zzzzzzzzzzz-rmx1901-12ak-one-row.patch
 # 12ak boot decoded dyld 15/15 chunks to exactly 937056 bytes (e0), so launchd and dyld both come out of the type-4 path now, yet the panel still stops after a dyld fetch, reports lost=4 and never shows an exec verdict.
 # 12al prints a fetch row only when it fails and has kern_exec call rmx1901_note_exec(error), so the panel should end with one rmxZ e<err> last <file> usz<n> row.
 zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
-# chain28: the device-local read driver is switched OFF here, not deleted.  It defines
-# native_ufs_root_step / native_ufs_probe_calls / native_ufs_blocks_published, the same
-# globals the official ShengUfs kit (component:NativeUfs) owns, so the two cannot be
-# linked into one kernel.  The official stack replaces it; uncomment only if the board
-# returns to the device-local driver.
-# sweet-ufs-root.patch
-# The SHNGROOT window publisher is the board's stand-in for the root IOMedia ShengUfs
-# publishes itself. With NativeUfs in the link it is redundant, and its bundled driver
-# bindings belong to the switched-off driver above.
-# zzz-rmx1901-window-personality.patch
-# Fine-grained boot_progress_stage probes around bsd_init()'s VFS_ROOT path.
-zzza-rmx1901-vfsroot-probes.patch
-# Trust-cache runtime bring-up, ported from 57UU/UniXNU-sirius (same SDM710).
-# The ARM64/BCM2837 profile compiles trust_cache_runtime_init() out unless
-# XNU_NATIVE_TRUST_CACHE is passed; without the call the bundle in the payload
-# is never loaded and /sbin/launchd exec fails with errno 8 (ENOEXEC).
-rmx1901-trust-cache-guard.patch
-rmx1901-trust-cache-init.patch
-# Synchronous execve trace, mirrored into the boot panel's row 5.
-rmx1901-exec-panel.patch
-# AMFI exec-policy bypass, ported from 57UU/UniXNU-sirius (same SDM710).
-rmx1901-skip-exec-policy.patch
-# Post-exec userland TLB fix, ported from 57UU/UniXNU-sirius.
-rmx1901-post-exec-tlb-flush.patch
-# Diagnostic: paint the first four header bytes of /sbin/launchd after exec.
-rmx1901-launchd-magic-probe.patch
-# Diagnostic: is the zero in the vnode data or in the read buffer.
-rmx1901-launchd-read-probe.patch
-# Diagnostic: which layer turns /sbin/launchd into zeros (vnode flags + xattr size).
-rmx1901-decmpfs-state-probe.patch
-# Round 10: runtime kmod load stays disabled; the prelinked registration stands.
-rmx1901-decmpfs-result-probe.patch
-# Round 12ac: the 12z boot printed no decmpfs row at all and the launchd read
-# returned EIO, so this prints, from validate() -- the first of our functions the
-# decmpfs layer calls -- the header it was handed and the com.apple.decmpfs size
-# the same vnode reports. A rmxV row proves the type 4 path is alive; no row proves
-# the read never reaches decmpfs.
-zzzz-rmx1901-12ac-validate.patch
 # 12al landed too early: its kern_exec hunk expects the file after rmx1901-exec-panel has already put the enter/OK lines in, so the 12al kernel run died at "error: patch failed: bsd/kern/kern_exec.c:7141".
 # The zlib half is harmless there and stays where it is; this one carries only the kern_exec half and lands after exec-panel, which is the only position where that context exists.
 zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch

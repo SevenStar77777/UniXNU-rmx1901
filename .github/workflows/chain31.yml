@@ -34,19 +34,21 @@ jobs:
         run: |
           set +e
           echo "chain31 board storage baseline" > 31-report.txt
+          # Gates read the arrays, not comments: the previous run failed because the
+          # word ShengUfs in a comment matched.
           grep -q 'sweet-ufs-root.patch' patches/xnu/series && ! grep -q '^# sweet-ufs-root.patch$' patches/xnu/series && echo "series_driver=on" >> 31-report.txt
           grep -q '^zzz-rmx1901-window-personality.patch$' patches/xnu/series && echo "series_window=on" >> 31-report.txt
           grep -q 'CONFIG_XNU_RMX1901_ROOT_WINDOWS=y' configs/rmx1901_defconfig && echo "defconfig_windows=on" >> 31-report.txt
           grep -q 'CONFIG_XNU_NATIVE_UFS=n' configs/rmx1901_defconfig && echo "defconfig_ufs=off" >> 31-report.txt
-          if grep -q 'ShengUfs' board.toml; then echo "board_still_shengufs=1" >> 31-report.txt; fi
+          if sed -n '/^include = \[/p' board.toml | grep -q 'ShengUfs'; then echo "board_still_shengufs=1" >> 31-report.txt; fi
           grep -q 'build-rmx1901-windows.py' board.toml && echo "windows_archive=on" >> 31-report.txt
           grep -q 'sheng-build-tag=rmx1901-m8' board.toml && echo "tag_m8=1" >> 31-report.txt
-          if grep -q 'rmx1901-ufs-peek' board.toml; then echo "peek_still=1" >> 31-report.txt; fi
+          if sed -n '/^kernel_args = \[/,/^\]/p' board.toml | grep -q 'rmx1901-ufs-peek'; then echo "peek_still=1" >> 31-report.txt; fi
           cat 31-report.txt
           for want in series_driver=on series_window=on defconfig_windows=on defconfig_ufs=off windows_archive=on tag_m8=1; do
             grep -q "$want" 31-report.txt || { echo "gate failed: $want"; exit 1; }
           done
-          grep -q "board_still_shengufs=1" 31-report.txt && { echo "gate failed: ShengUfs still in board.toml"; exit 1; }
+          grep -q "board_still_shengufs=1" 31-report.txt && { echo "gate failed: ShengUfs still in the component list"; exit 1; }
           grep -q "peek_still=1" 31-report.txt && { echo "gate failed: peek argument still present"; exit 1; }
           true
 

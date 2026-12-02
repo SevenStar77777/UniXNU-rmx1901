@@ -1,0 +1,284 @@
+# chain28 failure log, run 46834482175
+# failed-log bytes: 23406
+build	Build kernel	﻿2026-12-02T07:40:58.2288040Z ##[group]Run ./unixnu build kernel
+build	Build kernel	2026-12-02T07:40:58.2288770Z ^[[36;1m./unixnu build kernel^[[0m
+build	Build kernel	2026-12-02T07:40:58.2353550Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+build	Build kernel	2026-12-02T07:40:58.2354230Z env:
+build	Build kernel	2026-12-02T07:40:58.2354670Z   HOMEBREW_NO_AUTO_UPDATE: 1
+build	Build kernel	2026-12-02T07:40:58.2355180Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
+build	Build kernel	2026-12-02T07:40:58.2355700Z   HOMEBREW_NO_ENV_HINTS: 1
+build	Build kernel	2026-12-02T07:40:58.2356350Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+build	Build kernel	2026-12-02T07:40:58.2357290Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+build	Build kernel	2026-12-02T07:40:58.2358080Z   UNIXNU_IPSW: 
+build	Build kernel	2026-12-02T07:40:58.2358490Z   DEFCONFIG: rmx1901_defconfig
+build	Build kernel	2026-12-02T07:40:58.2359070Z   STEPS: kernel payload
+build	Build kernel	2026-12-02T07:40:58.2359730Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+build	Build kernel	2026-12-02T07:40:58.2360780Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.15/x64/lib/pkgconfig
+build	Build kernel	2026-12-02T07:40:58.2361860Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+build	Build kernel	2026-12-02T07:40:58.2362880Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+build	Build kernel	2026-12-02T07:40:58.2363830Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+build	Build kernel	2026-12-02T07:40:58.2370110Z   GITHUB_TOKEN: ***
+build	Build kernel	2026-12-02T07:40:58.2370590Z ##[endgroup]
+build	Build kernel	2026-12-02T07:40:58.4099290Z == submodules /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901
+build	Build kernel	2026-12-02T07:41:11.6763190Z == fetch https://github.com/apple-oss-distributions/xnu.git d8b80295118e
+build	Build kernel	2026-12-02T07:41:11.7638090Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/xnu-b7545ced fetch -q --depth 1 origin d8b80295118ef25ac3a784134bcf95cd8e88109f
+build	Build kernel	2026-12-02T07:41:17.4448270Z == fetch https://github.com/apple-oss-distributions/libplatform.git a00a4cc36da2
+build	Build kernel	2026-12-02T07:41:17.5007410Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/libplatform-0f31118b fetch -q --depth 1 origin a00a4cc36da2110578bcf3b8eeeeb93dcc7f4e11
+build	Build kernel	2026-12-02T07:41:18.1264990Z == fetch https://github.com/apple-oss-distributions/libdispatch.git 30fe6a7d9453
+build	Build kernel	2026-12-02T07:41:18.2135740Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/libdispatch-d8f167ce fetch -q --depth 1 origin 30fe6a7d945340ce69cef121132f049e810089a5
+build	Build kernel	2026-12-02T07:41:19.0519330Z == fetch https://github.com/apple-oss-distributions/AvailabilityVersions.git 933f9360f1b7
+build	Build kernel	2026-12-02T07:41:19.1065340Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a fetch -q --depth 1 origin 933f9360f1b70dfbda5548386a3d65e0358b4f7d
+build	Build kernel	2026-12-02T07:41:19.7554420Z == fetch https://github.com/apple-oss-distributions/libpthread.git c0e60fb5ecfc
+build	Build kernel	2026-12-02T07:41:19.8344850Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/libpthread-9e5201bd fetch -q --depth 1 origin c0e60fb5ecfc54cf379c261d3f9572cc22ded891
+build	Build kernel	2026-12-02T07:41:20.6536500Z == fetch https://github.com/ONLYA/corecrypto-2023.git 11fba65b12d8
+build	Build kernel	2026-12-02T07:41:20.7366670Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/corecrypto-2023-c0651bae fetch -q --depth 1 origin 11fba65b12d8830630e248dfa8344caf8b065f26
+build	Build kernel	2026-12-02T07:41:24.3442250Z == fetch https://github.com/apple-oss-distributions/IOStorageFamily.git e45fbe30a787
+build	Build kernel	2026-12-02T07:41:24.3506080Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/IOStorageFamily-67f9003c fetch -q --depth 1 origin e45fbe30a7879e0b16e26dddb78538f1b00e0bff
+build	Build kernel	2026-12-02T07:41:25.1036640Z == fetch https://github.com/UniXNU/ShengUfs.git 02a67a796f0c
+build	Build kernel	2026-12-02T07:41:25.1862990Z + git -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/ShengUfs-a0744c42 fetch -q --depth 1 origin 02a67a796f0ce193e48ad7a6de286db0ac256793
+build	Build kernel	2026-12-02T07:41:25.7601400Z == tree /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree
+build	Build kernel	2026-12-02T07:41:26.5732660Z == kernel preflight: 8 selected components - archive inputs present
+build	Build kernel	2026-12-02T07:41:26.5761850Z == kernel: XNU
+build	Build kernel	2026-12-02T07:41:26.6037120Z == kernel: prepare XNU d8b80295118e
+build	Build kernel	2026-12-02T07:41:26.6052270Z + git clone --quiet --shared --no-checkout /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/xnu-b7545ced /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work
+build	Build kernel	2026-12-02T07:41:29.2834560Z == kernel: patch apple-only-cpu-tunables.patch
+build	Build kernel	2026-12-02T07:41:29.2940920Z == kernel: patch architectural-timer-entry.patch
+build	Build kernel	2026-12-02T07:41:29.3116560Z == kernel: patch armvirt-platform-personality.patch
+build	Build kernel	2026-12-02T07:41:29.3265150Z == kernel: patch cxx-flag-dependencies.patch
+build	Build kernel	2026-12-02T07:41:29.3436840Z == kernel: patch disabled-deferred-reclaim.patch
+build	Build kernel	2026-12-02T07:41:29.3662080Z == kernel: patch external-archive-dependencies.patch
+build	Build kernel	2026-12-02T07:41:29.3806410Z == kernel: patch kernel-sdk-root.patch
+build	Build kernel	2026-12-02T07:41:29.3997470Z == kernel: patch local-availability.patch
+build	Build kernel	2026-12-02T07:41:29.4415520Z == kernel: patch mockfs-intermediate-lookup.patch
+build	Build kernel	2026-12-02T07:41:29.4495060Z == kernel: patch mockfs-memory-device-width.patch
+build	Build kernel	2026-12-02T07:41:29.4659960Z == kernel: patch mockfs-statfs.patch
+build	Build kernel	2026-12-02T07:41:29.4817840Z == kernel: patch mockfs-test-file.patch
+build	Build kernel	2026-12-02T07:41:29.4975130Z == kernel: patch mockfs-typed-allocation.patch
+build	Build kernel	2026-12-02T07:41:29.5111850Z == kernel: patch native-4k-bootstrap-capacity.patch
+build	Build kernel	2026-12-02T07:41:29.5276470Z == kernel: patch native-4k-signature-hash-cache.patch
+build	Build kernel	2026-12-02T07:41:29.5435870Z == kernel: patch native-4k-user-abi.patch
+build	Build kernel	2026-12-02T07:41:29.5611160Z == kernel: patch native-aes-personality.patch
+build	Build kernel	2026-12-02T07:41:29.5775830Z == kernel: patch native-arm-pan.patch
+build	Build kernel	2026-12-02T07:41:29.5942870Z == kernel: patch native-dt-panic-region.patch
+build	Build kernel	2026-12-02T07:41:29.6098920Z == kernel: patch native-lookup-trace.patch
+build	Build kernel	2026-12-02T07:41:29.6253030Z == kernel: patch native-priv-work-interval.patch
+build	Build kernel	2026-12-02T07:41:29.6400740Z == kernel: patch native-quiet-managed-page-report.patch
+build	Build kernel	2026-12-02T07:41:29.6554160Z == kernel: patch native-text-fixup.patch
+build	Build kernel	2026-12-02T07:41:29.6725870Z == kernel: patch native-trust-cache-runtime.patch
+build	Build kernel	2026-12-02T07:41:29.6902380Z == kernel: patch native-union-getattrlistbulk.patch
+build	Build kernel	2026-12-02T07:41:29.7044890Z == kernel: patch native-union-lower-directory.patch
+build	Build kernel	2026-12-02T07:41:29.7202550Z == kernel: patch native-work-interval-soft-fail.patch
+build	Build kernel	2026-12-02T07:41:29.7354160Z == kernel: patch native-work-interval-trace.patch
+build	Build kernel	2026-12-02T07:41:29.7503580Z == kernel: patch native-work-interval-instance.patch
+build	Build kernel	2026-12-02T07:41:29.7639780Z == kernel: patch non-apple-cache-monitor.patch
+build	Build kernel	2026-12-02T07:41:29.7899190Z == kernel: patch non-apple-iommu-bootstrap.patch
+build	Build kernel	2026-12-02T07:41:29.8057940Z == kernel: patch non-apple-pmap-field.patch
+build	Build kernel	2026-12-02T07:41:29.8220700Z == kernel: patch null-root-media.patch
+build	Build kernel	2026-12-02T07:41:29.8401390Z == kernel: patch offline-component-load-probes.patch
+build	Build kernel	2026-12-02T07:41:29.8562960Z == kernel: patch offline-legacy-start.patch
+build	Build kernel	2026-12-02T07:41:29.8701260Z == kernel: patch offline-native-gpu-broker.patch
+build	Build kernel	2026-12-02T07:41:29.8916160Z == kernel: patch offline-owner-boot-manifest.patch
+build	Build kernel	2026-12-02T07:41:29.9195070Z == kernel: patch offline-owner-cache-carrier.patch
+build	Build kernel	2026-12-02T07:41:29.9975580Z == kernel: patch offline-owner-root-binding-audit.patch
+build	Build kernel	2026-12-02T07:41:29.9977360Z == kernel: patch offline-owner-root-crypto-probe.patch
+build	Build kernel	2026-12-02T07:41:29.9979030Z == kernel: patch offline-owner-systemos-mount.patch
+build	Build kernel	2026-12-02T07:41:30.0057070Z == kernel: patch offline-owner-z-air-init.patch
+build	Build kernel	2026-12-02T07:41:30.0982570Z == kernel: patch offline-pgz-alignment-probe.patch
+build	Build kernel	2026-12-02T07:41:30.1009750Z == kernel: patch pgz-aligned-validation.patch
+build	Build kernel	2026-12-02T07:41:30.1045800Z == kernel: patch public-entitlements-header.patch
+build	Build kernel	2026-12-02T07:41:30.1059080Z == kernel: patch published-freezer-condition.patch
+build	Build kernel	2026-12-02T07:41:30.1248630Z == kernel: patch source-corecrypto14-bootstrap.patch
+build	Build kernel	2026-12-02T07:41:30.1419030Z == kernel: patch source-machine-layer.patch
+build	Build kernel	2026-12-02T07:41:30.1653170Z == kernel: patch source-pthread-bootstrap.patch
+build	Build kernel	2026-12-02T07:41:30.1906390Z == kernel: patch zzw-native-adreno-sandbox-grant.patch
+build	Build kernel	2026-12-02T07:41:30.2074050Z == kernel: patch zzwb-native-sandbox-grant-set-properties.patch
+build	Build kernel	2026-12-02T07:41:30.2308920Z == kernel: patch zzx-pmap-sync-64bit-pa.patch
+build	Build kernel	2026-12-02T07:41:30.2538660Z == kernel: patch zzy-native-gpu-addon-mount.patch
+build	Build kernel	2026-12-02T07:41:30.2742350Z == kernel: patch zzy-staged-system-apps.patch
+build	Build kernel	2026-12-02T07:41:30.3399160Z == kernel: patch zzyb-native-cryptex-os-view.patch
+build	Build kernel	2026-12-02T07:41:30.3941150Z == kernel: patch zzyc-owner-skip-launch-constraints.patch
+build	Build kernel	2026-12-02T07:41:30.4070720Z == kernel: patch native-smp-secondary.patch
+build	Build kernel	2026-12-02T07:41:30.4104740Z == kernel: patch sheng-platform-power.patch
+build	Build kernel	2026-12-02T07:41:30.4107920Z == kernel: patch zzz-boot-progress.patch
+build	Build kernel	2026-12-02T07:41:30.4215930Z == kernel: patch xnu-10063.141.1-security-init.patch
+build	Build kernel	2026-12-02T07:41:30.4420270Z == kernel: patch xnu-10063.141.1-sparse-index.patch
+build	Build kernel	2026-12-02T07:41:30.4641050Z == kernel: patch rmx1901-decmpfs-type4-zlib.patch
+build	Build kernel	2026-12-02T07:41:30.4853610Z == kernel: patch zzzzz-rmx1901-12ae-fetch.patch
+build	Build kernel	2026-12-02T07:41:30.5003040Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
+build	Build kernel	2026-12-02T07:41:30.5148860Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
+build	Build kernel	2026-12-02T07:41:30.5335380Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+build	Build kernel	2026-12-02T07:41:30.5494660Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+build	Build kernel	2026-12-02T07:41:30.5642170Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+build	Build kernel	2026-12-02T07:41:30.5783470Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+build	Build kernel	2026-12-02T07:41:30.5942640Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+build	Build kernel	2026-12-02T07:41:30.6092710Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
+build	Build kernel	2026-12-02T07:41:30.6234930Z == kernel: patch rmx1901-trust-cache-guard.patch
+build	Build kernel	2026-12-02T07:41:30.6378350Z == kernel: patch rmx1901-trust-cache-init.patch
+build	Build kernel	2026-12-02T07:41:30.6523300Z == kernel: patch rmx1901-exec-panel.patch
+build	Build kernel	2026-12-02T07:41:30.6681450Z == kernel: patch rmx1901-skip-exec-policy.patch
+build	Build kernel	2026-12-02T07:41:30.6834050Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
+build	Build kernel	2026-12-02T07:41:30.6977200Z == kernel: patch rmx1901-launchd-magic-probe.patch
+build	Build kernel	2026-12-02T07:41:30.7133930Z == kernel: patch rmx1901-launchd-read-probe.patch
+build	Build kernel	2026-12-02T07:41:30.7286200Z == kernel: patch rmx1901-decmpfs-state-probe.patch
+build	Build kernel	2026-12-02T07:41:30.7430980Z == kernel: patch rmx1901-decmpfs-result-probe.patch
+build	Build kernel	2026-12-02T07:41:30.7574550Z == kernel: patch zzzz-rmx1901-12ac-validate.patch
+build	Build kernel	2026-12-02T07:41:30.7731080Z == kernel: patch zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
+build	Build kernel	2026-12-02T07:41:30.7910380Z == kernel: patch zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
+build	Build kernel	2026-12-02T07:41:30.8055500Z == kernel: patch zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+build	Build kernel	2026-12-02T07:41:30.8242910Z == kernel: patch zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
+build	Build kernel	2026-12-02T07:41:30.8389030Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-xnu-source.py
+build	Build kernel	2026-12-02T07:41:32.9852230Z Restored 26 omitted public headers from Apple; blob hashes verified
+build	Build kernel	2026-12-02T07:41:33.5334340Z == kernel: bootstrap pass for compile records and kernel headers
+build	Build kernel	2026-12-02T07:41:33.5421200Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
+build	Build kernel	2026-12-02T07:44:30.9101210Z     /bin/ln -sfh ../../../../.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/sym/Release-iphoneos/liblibfirehose_kernel.a
+build	Build kernel	2026-12-02T07:44:30.9103530Z 
+build	Build kernel	2026-12-02T07:44:30.9106260Z Unifdef /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/include/kernel/os/firehose_buffer_private.h /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work/os/firehose_buffer_private.h (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9111500Z     cd /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work
+build	Build kernel	2026-12-02T07:44:30.9116300Z     /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/unifdef -x 2 -DKERNEL\=1 -DOS_FIREHOSE_SPI\=1 -DOS_VOUCHER_ACTIVITY_SPI_TYPES\=1 -UOS_VOUCHER_ACTIVITY_SPI -o /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/include/kernel/os/firehose_buffer_private.h /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work/os/firehose_buffer_private.h
+build	Build kernel	2026-12-02T07:44:30.9120420Z 
+build	Build kernel	2026-12-02T07:44:30.9124090Z CompileC /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/firehose_buffer.o /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work/src/firehose/firehose_buffer.c normal arm64 c com.apple.compilers.llvm.clang.1_0.compiler (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9128640Z     cd /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work
+build	Build kernel	2026-12-02T07:44:30.9129930Z     
+build	Build kernel	2026-12-02T07:44:30.9132030Z     Using response file: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp
+build	Build kernel	2026-12-02T07:44:30.9134490Z     
+build	Build kernel	2026-12-02T07:44:30.9155440Z     /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x c -ivfsstatcache /var/folders/fq/bhsbs5bd52791c8x2z6s3dh40000gn/C/com.apple.DeveloperTools/26.6-17F113/Xcode/SDKStatCaches.noindex/iphoneos26.5-23F81a-ee66e23052a0157c865c76b268046726.sdkstatcache -target arm64-apple-ios17.0 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Wno-return-type -Wno-missing-braces -Wparentheses -Wswitch -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable -Wunused-value -Wno-empty-body -Wno-uninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wno-constant-conversion -Wno-int-conversion -Wno-bool-conversion -Wno-enum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-implicit-fallthrough -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -fstrict-aliasing -Wdeprecated-declarations -Wno-sign-conversion -Wno-infinite-recursion -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-semicolon-before-method-body -Wno-packed @/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp -MMD -MT dependencies -MF /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/firehose_buffer.d --serialize-diagnostics /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/firehose_buffer.dia -c /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work/src/firehose/firehose_buffer.c -o /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/firehose_buffer.o
+build	Build kernel	2026-12-02T07:44:30.9179250Z 
+build	Build kernel	2026-12-02T07:44:30.9181080Z Libtool /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a normal (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9184050Z     cd /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work
+build	Build kernel	2026-12-02T07:44:30.9194990Z     /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/libtool -static -arch_only arm64 -D -syslibroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -L/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/sym/Release-iphoneos -filelist /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/libfirehose_kernel.LinkFileList -dependency_info /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/libfirehose_kernel_libtool_dependency_info.dat -o /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a
+build	Build kernel	2026-12-02T07:44:30.9205330Z 
+build	Build kernel	2026-12-02T07:44:30.9207400Z SetOwnerAndGroup runner:staff /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9210800Z     cd /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work
+build	Build kernel	2026-12-02T07:44:30.9213430Z     /usr/sbin/chown -RH runner:staff /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a
+build	Build kernel	2026-12-02T07:44:30.9215190Z 
+build	Build kernel	2026-12-02T07:44:30.9217220Z SetMode u+w,go-w,a+rX /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9220580Z     cd /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work
+build	Build kernel	2026-12-02T07:44:30.9224310Z     /bin/chmod -RH u+w,go-w,a+rX /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a
+build	Build kernel	2026-12-02T07:44:30.9226200Z 
+build	Build kernel	2026-12-02T07:44:30.9228090Z warning: Traditional headermap style is no longer supported; please migrate to using separate headermaps and set 'ALWAYS_SEARCH_USER_PATHS' to NO. (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9230200Z ** INSTALL SUCCEEDED **
+build	Build kernel	2026-12-02T07:44:30.9230710Z 
+build	Build kernel	2026-12-02T07:44:30.9231370Z Non-fat file: .cache/fakeroot/usr/local/lib/kernel/libfirehose_kernel.a is architecture: arm64
+build	Build kernel	2026-12-02T07:44:30.9233120Z NativeVirtioBlock currently requires the qualified NativeAES/original-storage prelink baseline
+build	Build kernel	2026-12-02T07:44:30.9235130Z unixnu: bash failed (1); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel-bootstrap.log
+build	Build kernel	2026-12-02T07:44:30.9346870Z ##[error]Process completed with exit code 1.
+build	Build kernel	2026-12-02T07:41:29.2940920Z == kernel: patch architectural-timer-entry.patch
+build	Build kernel	2026-12-02T07:41:29.3116560Z == kernel: patch armvirt-platform-personality.patch
+build	Build kernel	2026-12-02T07:41:29.3265150Z == kernel: patch cxx-flag-dependencies.patch
+build	Build kernel	2026-12-02T07:41:29.3436840Z == kernel: patch disabled-deferred-reclaim.patch
+build	Build kernel	2026-12-02T07:41:29.3662080Z == kernel: patch external-archive-dependencies.patch
+build	Build kernel	2026-12-02T07:41:29.3806410Z == kernel: patch kernel-sdk-root.patch
+build	Build kernel	2026-12-02T07:41:29.3997470Z == kernel: patch local-availability.patch
+build	Build kernel	2026-12-02T07:41:29.4415520Z == kernel: patch mockfs-intermediate-lookup.patch
+build	Build kernel	2026-12-02T07:41:29.4495060Z == kernel: patch mockfs-memory-device-width.patch
+build	Build kernel	2026-12-02T07:41:29.4659960Z == kernel: patch mockfs-statfs.patch
+build	Build kernel	2026-12-02T07:41:29.4817840Z == kernel: patch mockfs-test-file.patch
+build	Build kernel	2026-12-02T07:41:29.4975130Z == kernel: patch mockfs-typed-allocation.patch
+build	Build kernel	2026-12-02T07:41:29.5111850Z == kernel: patch native-4k-bootstrap-capacity.patch
+build	Build kernel	2026-12-02T07:41:29.5276470Z == kernel: patch native-4k-signature-hash-cache.patch
+build	Build kernel	2026-12-02T07:41:29.5435870Z == kernel: patch native-4k-user-abi.patch
+build	Build kernel	2026-12-02T07:41:29.5611160Z == kernel: patch native-aes-personality.patch
+build	Build kernel	2026-12-02T07:41:29.5775830Z == kernel: patch native-arm-pan.patch
+build	Build kernel	2026-12-02T07:41:29.5942870Z == kernel: patch native-dt-panic-region.patch
+build	Build kernel	2026-12-02T07:41:29.6098920Z == kernel: patch native-lookup-trace.patch
+build	Build kernel	2026-12-02T07:41:29.6253030Z == kernel: patch native-priv-work-interval.patch
+build	Build kernel	2026-12-02T07:41:29.6400740Z == kernel: patch native-quiet-managed-page-report.patch
+build	Build kernel	2026-12-02T07:41:29.6554160Z == kernel: patch native-text-fixup.patch
+build	Build kernel	2026-12-02T07:41:29.6725870Z == kernel: patch native-trust-cache-runtime.patch
+build	Build kernel	2026-12-02T07:41:29.6902380Z == kernel: patch native-union-getattrlistbulk.patch
+build	Build kernel	2026-12-02T07:41:29.7044890Z == kernel: patch native-union-lower-directory.patch
+build	Build kernel	2026-12-02T07:41:29.7202550Z == kernel: patch native-work-interval-soft-fail.patch
+build	Build kernel	2026-12-02T07:41:29.7354160Z == kernel: patch native-work-interval-trace.patch
+build	Build kernel	2026-12-02T07:41:29.7503580Z == kernel: patch native-work-interval-instance.patch
+build	Build kernel	2026-12-02T07:41:29.7639780Z == kernel: patch non-apple-cache-monitor.patch
+build	Build kernel	2026-12-02T07:41:29.7899190Z == kernel: patch non-apple-iommu-bootstrap.patch
+build	Build kernel	2026-12-02T07:41:29.8057940Z == kernel: patch non-apple-pmap-field.patch
+build	Build kernel	2026-12-02T07:41:29.8220700Z == kernel: patch null-root-media.patch
+build	Build kernel	2026-12-02T07:41:29.8401390Z == kernel: patch offline-component-load-probes.patch
+build	Build kernel	2026-12-02T07:41:29.8562960Z == kernel: patch offline-legacy-start.patch
+build	Build kernel	2026-12-02T07:41:29.8701260Z == kernel: patch offline-native-gpu-broker.patch
+build	Build kernel	2026-12-02T07:41:29.8916160Z == kernel: patch offline-owner-boot-manifest.patch
+build	Build kernel	2026-12-02T07:41:29.9195070Z == kernel: patch offline-owner-cache-carrier.patch
+build	Build kernel	2026-12-02T07:41:29.9975580Z == kernel: patch offline-owner-root-binding-audit.patch
+build	Build kernel	2026-12-02T07:41:29.9977360Z == kernel: patch offline-owner-root-crypto-probe.patch
+build	Build kernel	2026-12-02T07:41:29.9979030Z == kernel: patch offline-owner-systemos-mount.patch
+build	Build kernel	2026-12-02T07:41:30.0057070Z == kernel: patch offline-owner-z-air-init.patch
+build	Build kernel	2026-12-02T07:41:30.0982570Z == kernel: patch offline-pgz-alignment-probe.patch
+build	Build kernel	2026-12-02T07:41:30.1009750Z == kernel: patch pgz-aligned-validation.patch
+build	Build kernel	2026-12-02T07:41:30.1045800Z == kernel: patch public-entitlements-header.patch
+build	Build kernel	2026-12-02T07:41:30.1059080Z == kernel: patch published-freezer-condition.patch
+build	Build kernel	2026-12-02T07:41:30.1248630Z == kernel: patch source-corecrypto14-bootstrap.patch
+build	Build kernel	2026-12-02T07:41:30.1419030Z == kernel: patch source-machine-layer.patch
+build	Build kernel	2026-12-02T07:41:30.1653170Z == kernel: patch source-pthread-bootstrap.patch
+build	Build kernel	2026-12-02T07:41:30.1906390Z == kernel: patch zzw-native-adreno-sandbox-grant.patch
+build	Build kernel	2026-12-02T07:41:30.2074050Z == kernel: patch zzwb-native-sandbox-grant-set-properties.patch
+build	Build kernel	2026-12-02T07:41:30.2308920Z == kernel: patch zzx-pmap-sync-64bit-pa.patch
+build	Build kernel	2026-12-02T07:41:30.2538660Z == kernel: patch zzy-native-gpu-addon-mount.patch
+build	Build kernel	2026-12-02T07:41:30.2742350Z == kernel: patch zzy-staged-system-apps.patch
+build	Build kernel	2026-12-02T07:41:30.3399160Z == kernel: patch zzyb-native-cryptex-os-view.patch
+build	Build kernel	2026-12-02T07:41:30.3941150Z == kernel: patch zzyc-owner-skip-launch-constraints.patch
+build	Build kernel	2026-12-02T07:41:30.4070720Z == kernel: patch native-smp-secondary.patch
+build	Build kernel	2026-12-02T07:41:30.4104740Z == kernel: patch sheng-platform-power.patch
+build	Build kernel	2026-12-02T07:41:30.4107920Z == kernel: patch zzz-boot-progress.patch
+build	Build kernel	2026-12-02T07:41:30.4215930Z == kernel: patch xnu-10063.141.1-security-init.patch
+build	Build kernel	2026-12-02T07:41:30.4420270Z == kernel: patch xnu-10063.141.1-sparse-index.patch
+build	Build kernel	2026-12-02T07:41:30.4641050Z == kernel: patch rmx1901-decmpfs-type4-zlib.patch
+build	Build kernel	2026-12-02T07:41:30.4853610Z == kernel: patch zzzzz-rmx1901-12ae-fetch.patch
+build	Build kernel	2026-12-02T07:41:30.5003040Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
+build	Build kernel	2026-12-02T07:41:30.5148860Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
+build	Build kernel	2026-12-02T07:41:30.5335380Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+build	Build kernel	2026-12-02T07:41:30.5494660Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+build	Build kernel	2026-12-02T07:41:30.5642170Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+build	Build kernel	2026-12-02T07:41:30.5783470Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+build	Build kernel	2026-12-02T07:41:30.5942640Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+build	Build kernel	2026-12-02T07:41:30.6092710Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
+build	Build kernel	2026-12-02T07:41:30.6234930Z == kernel: patch rmx1901-trust-cache-guard.patch
+build	Build kernel	2026-12-02T07:41:30.6378350Z == kernel: patch rmx1901-trust-cache-init.patch
+build	Build kernel	2026-12-02T07:41:30.6523300Z == kernel: patch rmx1901-exec-panel.patch
+build	Build kernel	2026-12-02T07:41:30.6681450Z == kernel: patch rmx1901-skip-exec-policy.patch
+build	Build kernel	2026-12-02T07:41:30.6834050Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
+build	Build kernel	2026-12-02T07:41:30.6977200Z == kernel: patch rmx1901-launchd-magic-probe.patch
+build	Build kernel	2026-12-02T07:41:30.7133930Z == kernel: patch rmx1901-launchd-read-probe.patch
+build	Build kernel	2026-12-02T07:41:30.7286200Z == kernel: patch rmx1901-decmpfs-state-probe.patch
+build	Build kernel	2026-12-02T07:41:30.7430980Z == kernel: patch rmx1901-decmpfs-result-probe.patch
+build	Build kernel	2026-12-02T07:41:30.7574550Z == kernel: patch zzzz-rmx1901-12ac-validate.patch
+build	Build kernel	2026-12-02T07:41:30.7731080Z == kernel: patch zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
+build	Build kernel	2026-12-02T07:41:30.7910380Z == kernel: patch zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
+build	Build kernel	2026-12-02T07:41:30.8055500Z == kernel: patch zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+build	Build kernel	2026-12-02T07:41:30.8242910Z == kernel: patch zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
+build	Build kernel	2026-12-02T07:41:30.8389030Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-xnu-source.py
+build	Build kernel	2026-12-02T07:41:32.9852230Z Restored 26 omitted public headers from Apple; blob hashes verified
+build	Build kernel	2026-12-02T07:41:33.5334340Z == kernel: bootstrap pass for compile records and kernel headers
+build	Build kernel	2026-12-02T07:41:33.5421200Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
+build	Build kernel	2026-12-02T07:44:30.9101210Z     /bin/ln -sfh ../../../../.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/sym/Release-iphoneos/liblibfirehose_kernel.a
+build	Build kernel	2026-12-02T07:44:30.9103530Z 
+build	Build kernel	2026-12-02T07:44:30.9106260Z Unifdef /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/include/kernel/os/firehose_buffer_private.h /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work/os/firehose_buffer_private.h (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9111500Z     cd /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work
+build	Build kernel	2026-12-02T07:44:30.9116300Z     /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/unifdef -x 2 -DKERNEL\=1 -DOS_FIREHOSE_SPI\=1 -DOS_VOUCHER_ACTIVITY_SPI_TYPES\=1 -UOS_VOUCHER_ACTIVITY_SPI -o /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/include/kernel/os/firehose_buffer_private.h /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work/os/firehose_buffer_private.h
+build	Build kernel	2026-12-02T07:44:30.9120420Z 
+build	Build kernel	2026-12-02T07:44:30.9124090Z CompileC /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/firehose_buffer.o /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work/src/firehose/firehose_buffer.c normal arm64 c com.apple.compilers.llvm.clang.1_0.compiler (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9128640Z     cd /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work
+build	Build kernel	2026-12-02T07:44:30.9129930Z     
+build	Build kernel	2026-12-02T07:44:30.9132030Z     Using response file: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp
+build	Build kernel	2026-12-02T07:44:30.9134490Z     
+build	Build kernel	2026-12-02T07:44:30.9155440Z     /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x c -ivfsstatcache /var/folders/fq/bhsbs5bd52791c8x2z6s3dh40000gn/C/com.apple.DeveloperTools/26.6-17F113/Xcode/SDKStatCaches.noindex/iphoneos26.5-23F81a-ee66e23052a0157c865c76b268046726.sdkstatcache -target arm64-apple-ios17.0 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Wno-return-type -Wno-missing-braces -Wparentheses -Wswitch -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable -Wunused-value -Wno-empty-body -Wno-uninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wno-constant-conversion -Wno-int-conversion -Wno-bool-conversion -Wno-enum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-implicit-fallthrough -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -fstrict-aliasing -Wdeprecated-declarations -Wno-sign-conversion -Wno-infinite-recursion -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-semicolon-before-method-body -Wno-packed @/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp -MMD -MT dependencies -MF /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/firehose_buffer.d --serialize-diagnostics /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/firehose_buffer.dia -c /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work/src/firehose/firehose_buffer.c -o /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/firehose_buffer.o
+build	Build kernel	2026-12-02T07:44:30.9179250Z 
+build	Build kernel	2026-12-02T07:44:30.9181080Z Libtool /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a normal (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9184050Z     cd /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work
+build	Build kernel	2026-12-02T07:44:30.9194990Z     /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/libtool -static -arch_only arm64 -D -syslibroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -L/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/sym/Release-iphoneos -filelist /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/libfirehose_kernel.LinkFileList -dependency_info /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj/libdispatch.build/Release-iphoneos/libfirehose_kernel.build/Objects-normal/arm64/libfirehose_kernel_libtool_dependency_info.dat -o /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a
+build	Build kernel	2026-12-02T07:44:30.9205330Z 
+build	Build kernel	2026-12-02T07:44:30.9207400Z SetOwnerAndGroup runner:staff /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9210800Z     cd /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work
+build	Build kernel	2026-12-02T07:44:30.9213430Z     /usr/sbin/chown -RH runner:staff /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a
+build	Build kernel	2026-12-02T07:44:30.9215190Z 
+build	Build kernel	2026-12-02T07:44:30.9217220Z SetMode u+w,go-w,a+rX /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9220580Z     cd /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libdispatch-work
+build	Build kernel	2026-12-02T07:44:30.9224310Z     /bin/chmod -RH u+w,go-w,a+rX /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/liblibfirehose_kernel.a
+build	Build kernel	2026-12-02T07:44:30.9226200Z 
+build	Build kernel	2026-12-02T07:44:30.9228090Z warning: Traditional headermap style is no longer supported; please migrate to using separate headermaps and set 'ALWAYS_SEARCH_USER_PATHS' to NO. (in target 'libfirehose_kernel' from project 'libdispatch')
+build	Build kernel	2026-12-02T07:44:30.9230200Z ** INSTALL SUCCEEDED **
+build	Build kernel	2026-12-02T07:44:30.9230710Z 
+build	Build kernel	2026-12-02T07:44:30.9231370Z Non-fat file: .cache/fakeroot/usr/local/lib/kernel/libfirehose_kernel.a is architecture: arm64
+build	Build kernel	2026-12-02T07:44:30.9233120Z NativeVirtioBlock currently requires the qualified NativeAES/original-storage prelink baseline
+build	Build kernel	2026-12-02T07:44:30.9235130Z unixnu: bash failed (1); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel-bootstrap.log
+build	Build kernel	2026-12-02T07:44:30.9346870Z ##[error]Process completed with exit code 1.

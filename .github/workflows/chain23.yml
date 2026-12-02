@@ -1,0 +1,102 @@
+name: chain23 - bake the msgbuf panel into BootProgress.c, then build
+# chain22's kernel had no pager: pre_build ran the panel tool, the build stayed
+# green, yet strings showed no MSGBUF. So stop patching at build time: apply the
+# panel patch here, commit the resulting package/BootProgress.c, then dispatch a
+# build with no pre_build at all.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain23.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: apply the panel patch and commit it
+        run: |
+          set +e
+          openssl base64 -d -in tools/chain19_panel.b64 -out tools/chain19_panel.py
+          wc -c tools/chain19_panel.py
+          cp package/BootProgress.c /tmp/BP.before
+          DEVICE_DIR="$PWD" python3 tools/chain19_panel.py
+          echo "rc=$?"
+          if grep -q "KERNEL MSGBUF" package/BootProgress.c; then
+            echo "panel present"
+          else
+            echo "panel missing, aborting"
+            cp /tmp/BP.before package/BootProgress.c
+            printf 'chain23 v1\npanel=missing\n' > 23-report.txt
+            exit 0
+          fi
+          diff -u /tmp/BP.before package/BootProgress.c > panel23.diff
+          wc -l panel23.diff
+          printf 'chain23 v1\npanel=present\n' > 23-report.txt
+          head -5 panel23.diff >> 23-report.txt
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add package/BootProgress.c 23-report.txt panel23.diff
+          git commit -m "chain23: bake the msgbuf panel into BootProgress.c" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done
+          echo "head=$(git rev-parse --short HEAD)"
+
+      - name: dispatch the kernel build and watch it
+        run: |
+          set +e
+          grep -q "panel=present" 23-report.txt || { echo "no panel, nothing dispatched"; exit 0; }
+          python3 tools/dispatch23.py > body.json
+          head -c 400 body.json
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch failed" >> 23-report.txt
+          echo "dispatched"
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=8" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 23-report.txt
+          CONC=""
+          for i in $(seq 1 100); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 30
+          done
+          echo "conclusion=$CONC" >> 23-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | "job " + .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 23-report.txt 2>&1
+          if [ "$CONC" != "success" ]; then
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw.log 2>&1
+            echo "--- diagnostics ---" >> 23-report.txt
+            grep -n -i "error" raw.log | head -40 >> 23-report.txt
+          fi
+          cat 23-report.txt
+
+      - name: commit the report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 23-report.txt 2>/dev/null || true
+          git commit -m "chain23 report" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

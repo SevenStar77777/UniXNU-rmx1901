@@ -1,6 +1,8 @@
-chain28 v4
+chain28 v4b
 archive=ok
 aes_component=ok
+virtio_bindings=ok
+ram_bindings=ok
 bindings_recipe=ok
 recorded_bindings=ok
 aes_cfg=ok
@@ -8,3 +10,56 @@ ufs_cfg=ok
 crypto_bootstrap=ok
 old_driver_off=ok
 probe_arg=ok
+run_id=46840004261
+conclusion=failure
+build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=failure | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
+--- failing lines ---
+138:build	Build kernel	2026-12-02T08:29:01.6211040Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
+139:build	Build kernel	2026-12-02T08:29:01.6213020Z Undefined symbols for architecture arm64:
+154:build	Build kernel	2026-12-02T08:29:01.6223090Z ld: symbol(s) not found for architecture arm64
+155:build	Build kernel	2026-12-02T08:29:01.6223960Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+160:build	Build kernel	2026-12-02T08:29:01.6238310Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+217:build	Build kernel	2026-12-02T08:36:08.4990260Z ld: symbol(s) not found for architecture arm64
+218:build	Build kernel	2026-12-02T08:36:08.4991680Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+223:build	Build kernel	2026-12-02T08:36:08.5005970Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+--- raw tail ---
+build	Build kernel	2026-12-02T08:30:06.5615740Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-libpthread-kernel.py
+build	Build kernel	2026-12-02T08:30:09.9060470Z == kernel: archive-13-build-rmx1901-probes
+build	Build kernel	2026-12-02T08:30:09.9061830Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-probes.py
+build	Build kernel	2026-12-02T08:30:10.3430030Z == kernel: archive-14-build-boot-progress
+build	Build kernel	2026-12-02T08:30:10.3431590Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-boot-progress.py
+build	Build kernel	2026-12-02T08:30:13.8209760Z == kernel: archive-15-build-rmx1901-pmgr
+build	Build kernel	2026-12-02T08:30:13.8218190Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-pmgr.py
+build	Build kernel	2026-12-02T08:30:14.9273190Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
+build	Build kernel	2026-12-02T08:36:08.4900420Z   "_rmx1901_window_start_bail", referenced from:
+build	Build kernel	2026-12-02T08:36:08.4901870Z       _draw in libBootProgress.a[2](BootProgress.o)
+build	Build kernel	2026-12-02T08:36:08.4902820Z   "_rmx1901_window_start_calls", referenced from:
+build	Build kernel	2026-12-02T08:36:08.4903630Z       _draw in libBootProgress.a[2](BootProgress.o)
+build	Build kernel	2026-12-02T08:36:08.4904390Z   "_verified_root_key", referenced from:
+build	Build kernel	2026-12-02T08:36:08.4911240Z       NativeUfsBlock::configureVerification() in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4913310Z       NativeUfsBlock::configureCachedTable(unsigned char const*, unsigned long long) in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4915660Z   "_verified_root_policies", referenced from:
+build	Build kernel	2026-12-02T08:36:08.4917700Z       NativeUfsBlock::configureVerification() in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4919520Z   "_verified_root_policy_count", referenced from:
+build	Build kernel	2026-12-02T08:36:08.4923350Z       NativeUfsBlock::configureVerification() in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4925360Z   "_vr_open", referenced from:
+build	Build kernel	2026-12-02T08:36:08.4927190Z       NativeUfsBlock::configureVerification() in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4931110Z   "_vr_open_header", referenced from:
+build	Build kernel	2026-12-02T08:36:08.4933310Z       NativeUfsBlock::configureCachedTable(unsigned char const*, unsigned long long) in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4935180Z   "_vr_verify_block", referenced from:
+build	Build kernel	2026-12-02T08:36:08.4943730Z       (anonymous namespace)::UfsWindowResult (anonymous namespace)::ufsReadWindow<NativeUfsBlock::doAsyncReadWrite(IOMemoryDescriptor*, unsigned long long, unsigned long long, IOStorageAttributes*, IOStorageCompletion*)::Operations>(NativeUfsBlock::doAsyncReadWrite(IOMemoryDescriptor*, unsigned long long, unsigned long long, IOStorageAttributes*, IOStorageCompletion*)::Operations&, unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned char*) in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4951560Z   "_vr_xnu_crypto", referenced from:
+build	Build kernel	2026-12-02T08:36:08.4952920Z       NativeUfsBlock::configureVerification() in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4955280Z       NativeUfsBlock::configureCachedTable(unsigned char const*, unsigned long long) in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4958990Z       hashPolicyTable(unsigned long long, unsigned long long, unsigned char*, unsigned char*, unsigned char const*, unsigned char*, unsigned char*) in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4968360Z       (anonymous namespace)::UfsWindowResult (anonymous namespace)::ufsReadWindow<NativeUfsBlock::doAsyncReadWrite(IOMemoryDescriptor*, unsigned long long, unsigned long long, IOStorageAttributes*, IOStorageCompletion*)::Operations>(NativeUfsBlock::doAsyncReadWrite(IOMemoryDescriptor*, unsigned long long, unsigned long long, IOStorageAttributes*, IOStorageCompletion*)::Operations&, unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned char*) in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4982670Z       (anonymous namespace)::UfsWindowResult (anonymous namespace)::ufsReadWindow<NativeUfsBlock::doAsyncReadWrite(IOMemoryDescriptor*, unsigned long long, unsigned long long, IOStorageAttributes*, IOStorageCompletion*)::Operations>(NativeUfsBlock::doAsyncReadWrite(IOMemoryDescriptor*, unsigned long long, unsigned long long, IOStorageAttributes*, IOStorageCompletion*)::Operations&, unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned char*) in libShengUfs.a[2](NativeUfs.o)
+build	Build kernel	2026-12-02T08:36:08.4990260Z ld: symbol(s) not found for architecture arm64
+build	Build kernel	2026-12-02T08:36:08.4991680Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+build	Build kernel	2026-12-02T08:36:08.4994350Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+build	Build kernel	2026-12-02T08:36:08.4996710Z make[2]: *** [build_all] Error 2
+build	Build kernel	2026-12-02T08:36:08.4997720Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+build	Build kernel	2026-12-02T08:36:08.4998520Z make: *** [build] Error 2
+build	Build kernel	2026-12-02T08:36:08.5005970Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+build	Build kernel	2026-12-02T08:36:08.5014870Z unixnu: bash failed (2); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel.log
+build	Build kernel	2026-12-02T08:36:08.5732270Z ##[error]Process completed with exit code 1.

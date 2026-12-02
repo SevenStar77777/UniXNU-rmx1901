@@ -24,38 +24,51 @@ jobs:
         run: |
           set +e
           R=33-report.txt
+          P=patches/xnu/rmx1901-post-exec-tlb-flush.patch
+          INC=patches/xnu/rmx1901-ka-probe.inc
           {
             echo "chain33 m13 KA probe at the kernel abort entry"
             echo "head=$(git rev-parse --short HEAD)"
           } > $R
-          P=patches/xnu/rmx1901-post-exec-tlb-flush.patch
-          grep -q 'RMX_KA_DEC(rmx_ka_n)' "$P" && echo "ka_panel_call=on" >> $R
-          grep -q 'KA n=' "$P" && echo "ka_line=on" >> $R
-          echo "patch_sha=$(sha256sum "$P" | cut -d' ' -f1) patch_bytes=$(stat -c%s "$P")" >> $R
-          rm -rf /tmp/shape && mkdir -p /tmp/shape/osfmk/arm64
-          cd /tmp/shape
-          CODE=$(curl -sS -o osfmk/arm64/sleh.c -w '%{http_code}' --retry 3 --retry-delay 2 "$SLEH")
-          echo "curl_code=$CODE sleh_bytes=$(stat -c%s osfmk/arm64/sleh.c 2>/dev/null || echo 0) sleh_sha=$(sha256sum osfmk/arm64/sleh.c | cut -d' ' -f1)" >> "$GITHUB_WORKSPACE/$R"
-          echo "sleh_anchor_hits=$(grep -c 'Unexpected fault in kernel static region' osfmk/arm64/sleh.c 2>/dev/null || echo 0)" >> "$GITHUB_WORKSPACE/$R"
+          rm -rf /tmp/base /tmp/w /tmp/v
+          mkdir -p /tmp/base/osfmk/arm64
+          CODE=$(curl -sS -o /tmp/base/osfmk/arm64/sleh.c -w '%{http_code}' --retry 3 --retry-delay 2 "$SLEH")
+          echo "curl_code=$CODE sleh_bytes=$(stat -c%s /tmp/base/osfmk/arm64/sleh.c 2>/dev/null || echo 0) sleh_sha=$(sha256sum /tmp/base/osfmk/arm64/sleh.c | cut -d' ' -f1)" >> $R
+          echo "inc_bytes=$(stat -c%s "$INC") inc_tabs=$(grep -c $'^\t' "$INC")" >> $R
+          mkdir -p /tmp/w && cp -r /tmp/base/osfmk /tmp/w/
+          cd /tmp/w
+          git init -q .
+          git add -A
+          git -c user.email=ci@users.noreply.github.com -c user.name=rmx1901-ci commit -qm base
+          python3 - "$GITHUB_WORKSPACE/$INC" >> "$GITHUB_WORKSPACE/$R" 2>&1 <<'PY'
+          import sys
+          inc = open(sys.argv[1]).read()
+          path = 'osfmk/arm64/sleh.c'
+          s = open(path).read()
+          a = '\t\t\tpanic_with_thread_kernel_state("Unexpected fault in kernel static region", state);\n'
+          n = s.count(a)
+          print('anchor_hits', n)
+          if n != 1:
+              raise SystemExit(1)
+          i = s.index(a) + len(a)
+          print('after_anchor', repr(s[i:i + 6]))
+          if s[i:i + 4] != '\t\t}\n':
+              raise SystemExit(2)
+          s = s[:i + 4] + inc + s[i + 4:]
+          open(path, 'w').write(s)
+          print('inserted_lines', inc.count('\n'))
+          PY
+          git diff > "$GITHUB_WORKSPACE/$P"
+          echo "patch_sha=$(sha256sum "$GITHUB_WORKSPACE/$P" | cut -d' ' -f1) patch_bytes=$(stat -c%s "$GITHUB_WORKSPACE/$P")" >> "$GITHUB_WORKSPACE/$R"
+          head -6 "$GITHUB_WORKSPACE/$P" >> "$GITHUB_WORKSPACE/$R"
+          mkdir -p /tmp/v && cp -r /tmp/base/osfmk /tmp/v/
+          cd /tmp/v
           git init -q .
           git apply --check -v "$GITHUB_WORKSPACE/$P" > /tmp/apply.txt 2>&1
           ARC=$?
           echo "apply_rc=$ARC" >> "$GITHUB_WORKSPACE/$R"
           head -20 /tmp/apply.txt >> "$GITHUB_WORKSPACE/$R"
           echo "patch_applies_to_real_sleh=$([ $ARC -eq 0 ] && echo 1 || echo 0)" >> "$GITHUB_WORKSPACE/$R"
-          echo "--- diag ---" >> "$GITHUB_WORKSPACE/$R"
-          sed -n '2646,2650p' osfmk/arm64/sleh.c | cat -A >> "$GITHUB_WORKSPACE/$R"
-          python3 - "$GITHUB_WORKSPACE/$P" osfmk/arm64/sleh.c >> "$GITHUB_WORKSPACE/$R" 2>&1 <<'PY'
-          import sys
-          p = open(sys.argv[1], 'rb').read().split(b'\n')
-          print('HUNK', p[2].decode())
-          for i in range(3, 6):
-              print('PL', i, repr(p[i]))
-          s = open(sys.argv[2], 'rb').read().split(b'\n')
-          for i in range(2643, 2651):
-              print('FL', i + 1, repr(s[i]))
-          print('EQ1', s[2646][1:] == p[3][1:])
-          PY
           cat "$GITHUB_WORKSPACE/$R"
       - name: dispatch the kernel build and watch
         env:
@@ -96,8 +109,8 @@ jobs:
           set +e
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"
-          git add -A 33-report.txt
-          git commit -m "chain33 report (m13)" || true
+          git add -A 33-report.txt patches/xnu/rmx1901-post-exec-tlb-flush.patch
+          git commit -m "chain33 report and git-generated KA patch (m13)" || true
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || git rebase --abort || true

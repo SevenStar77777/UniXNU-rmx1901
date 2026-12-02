@@ -1,0 +1,90 @@
+name: chain22 - ship the decmpfs quiet patch through the series
+# The build applies patches/xnu/series inside its own clone, so a pre_build edit
+# of the checkout is discarded. This job writes the patch file and appends it to
+# the series, pushes, then dispatches the kernel build.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain22.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: write the patch and append it to the series
+        run: |
+          set +e
+          python3 tools/series22.py
+          echo "series_tail:"
+          tail -8 patches/xnu/series
+          ls -l patches/xnu/zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
+          printf 'chain22 v2\n' > 22-report.txt
+          tail -3 patches/xnu/series >> 22-report.txt
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add patches/xnu/zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch patches/xnu/series 22-report.txt
+          git commit -m "chain22: ship decmpfs quiet patch through the series" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done
+          echo "head=$(git rev-parse --short HEAD)"
+
+      - name: dispatch the kernel build and watch it
+        run: |
+          set +e
+          python3 tools/dispatch22.py > body.json
+          head -c 600 body.json
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch failed" >> 22-report.txt
+          echo "dispatched"
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=8" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 22-report.txt
+          CONC=""
+          for i in $(seq 1 100); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 30
+          done
+          echo "conclusion=$CONC" >> 22-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | "job " + .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 22-report.txt 2>&1
+          if [ "$CONC" != "success" ]; then
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw.log 2>&1
+            echo "--- diagnostics ---" >> 22-report.txt
+            grep -n -i "error\|patch failed\|does not apply" raw.log | head -60 >> 22-report.txt
+            grep -n "kernel: patch\|decmpfs" raw.log | head -40 >> 22-report.txt
+          fi
+          cat 22-report.txt
+
+      - name: commit the report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 22-report.txt 2>/dev/null || true
+          git commit -m "chain22 report" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

@@ -1,0 +1,23 @@
+diff --git a/bsd/kern/decmpfs.c b/bsd/kern/decmpfs.c
+index 2a93601..0b7bafa 100644
+--- a/bsd/kern/decmpfs.c
++++ b/bsd/kern/decmpfs.c
+@@ -1138,7 +1138,7 @@ register_decmpfs_decompressor(uint32_t compression_type, const decmpfs_registrat
+ 
+ 	/* make sure the registration for this type is zero */
+ 	if (decompressors[compression_type] != NULL) {
+-		ret = EEXIST;
++		ret = 0;
+ 		goto out;
+ 	}
+ 	decompressors[compression_type] = registration;
+@@ -1201,8 +1201,7 @@ rmx1901_decmpfs_override_type4(void)
+ 	lck_rw_lock_exclusive(&decompressorsLock);
+ 	decompressors[4 /* CMP_Type4: zlib stream in the resource fork */] = reg;
+ 	lck_rw_unlock_exclusive(&decompressorsLock);
+-	IOServicePublishResource("com.apple.AppleFSCompression.Type4", TRUE);
+-	printf("[rmx1901-zlib] type4 decompressor installed (rmxZ1)\n");
++	printf("[rmx1901-zlib] type4 decompressor installed (rmxZ1q22)\n");
+ }
+ 
+ static int

@@ -1,0 +1,4 @@
+chain22 v2
+# success here and the type-4 resource publish is gone, so the kext is never
+# pulled back in. The tag reads rmxZ1q22.
+zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch

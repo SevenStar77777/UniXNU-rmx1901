@@ -80,3 +80,9 @@ zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
 # 12am asks one question the 12al2 panel could not: has pid 1 ever been interrupted in EL0 (user mode)? The panel now counts pid 1 IRQ samples by privilege on row 24 (u=EL0, k=EL1, lastu=the last EL0 pc) and this patch tags the rmxZ row with v12am so a photograph names its own image.
 zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
 zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+# chain22: the prelinked AppleFSCompression kext re-registers type 4 on every
+# resource match and its caller printed CMP_Type4 failed 17 about two thousand
+# times per second, which flushed msgbuf. An already-installed type counts as
+# success here and the type-4 resource publish is gone, so the kext is never
+# pulled back in. The tag reads rmxZ1q22.
+zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch

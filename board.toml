@@ -13,14 +13,15 @@ kit = "rmx1901"
 
 # chain28: the official storage stack replaces the device-local read driver, the same
 # selection zeroninevibedslop/UniXNU-sweet (SM7150, iOS 16.7.16 to launchd and
-# SpringBoard) runs. The catalog id is ShengUfs (NativeUfs is its runtime class name;
-# the tokenizer has no aliases, so the component line must spell ShengUfs). VirtioMmioBlock
-# and RamBlock are its declared dependencies, VerifiedRoot owns the root policy tables.
-# The board's own SHNGROOT window publisher is no longer linked: it duplicated what this
-# stack publishes itself, and its driver and ShengUfs define the same native_ufs_* globals.
+# SpringBoard) runs. The catalog id is ShengUfs (NativeUfs is its runtime class name).
+# VirtioMmioBlock and RamBlock are its declared dependencies, VerifiedRoot owns the root
+# policy tables, and SoftwareAES is not optional: build-xnu-4k-baseline.sh refuses
+# NativeVirtioBlock and NativeRamBlock unless XNU_NATIVE_AES=1, and NativeAES in turn
+# requires the prelinked crypto bootstrap plus SOURCE_CORECRYPTO14, which this board
+# already selects. The board's own SHNGROOT window publisher is no longer linked.
 [components]
 include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot",
-           "ShengUfs", "VirtioMmioBlock", "RamBlock", "VerifiedRoot"]
+           "SoftwareAES", "ShengUfs", "VirtioMmioBlock", "RamBlock", "VerifiedRoot"]
 
 [ipsw]
 url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
@@ -41,6 +42,8 @@ archives = [
   "build-corecrypto-14.py --namespace",
   "component:ArmDTPlatform",
   "component:ArmCpu",
+  "component:SoftwareAES",
+  "build-software-aes-bindings.py",
   "component:ShengUfs",
   "component:VirtioMmioBlock",
   "component:RamBlock",
@@ -90,8 +93,6 @@ kernel_args = [
   # chain28: read-only register probe of the official driver. Nothing is taken over and
   # nothing is published, so this boot only answers one question: does the SDM710
   # controller answer at 0x1d84000 with the clock and link state ShengUfs expects?
-  # ufsroot / rmx1901-root-windows / rmx1901-allow-unverified / offline-apfs-load are
-  # gone with the device-local driver; they named a path that no longer exists.
   "native-ufs-probe=1",
   # From the sirius (SDM710) bring-up: load /sbin/launchd directly in DEVELOPMENT
   # and report its errno instead of silently falling back to the shared cache path.

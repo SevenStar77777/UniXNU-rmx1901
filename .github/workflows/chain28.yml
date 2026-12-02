@@ -1,6 +1,8 @@
-name: chain28 - official ShengUfs stack, read-only probe build (v2)
-# v1 died at "unixnu: unknown component: NativeUfs" -- the catalog id is ShengUfs and the
-# tokenizer has no aliases. v2 spells the canonical id and rebuilds.
+name: chain28 - official ShengUfs stack, read-only probe build (v3)
+# v2 died at "NativeVirtioBlock currently requires the qualified NativeAES/original-storage
+# prelink baseline". v3 adds SoftwareAES and XNU_NATIVE_AES=1, the same pairing the SM7150
+# iOS 16 port builds with, and the AES gate is already satisfied by the prelinked crypto
+# bootstrap plus SOURCE_CORECRYPTO14.
 
 on:
   push:
@@ -29,14 +31,13 @@ jobs:
       - name: verify the switch
         run: |
           set +e
-          { echo "chain28 v2"; } > 28-report.txt
+          { echo "chain28 v3"; } > 28-report.txt
           grep -q 'component:ShengUfs' board.toml && echo "archive=ok" >> 28-report.txt
-          grep -q 'component:NativeUfs' board.toml && echo "alias_STILL_USED" >> 28-report.txt
-          grep -q '"NativeUfs"' board.toml && echo "include_alias_STILL_USED" >> 28-report.txt
+          grep -q 'component:SoftwareAES' board.toml && echo "aes_component=ok" >> 28-report.txt
+          grep -q '^CONFIG_XNU_NATIVE_AES=y' configs/rmx1901_defconfig && echo "aes_cfg=ok" >> 28-report.txt
           grep -q '^CONFIG_XNU_NATIVE_UFS=y' configs/rmx1901_defconfig && echo "ufs_cfg=ok" >> 28-report.txt
-          grep -q '^CONFIG_XNU_RMX1901_ROOT_WINDOWS=n' configs/rmx1901_defconfig && echo "windows_off=ok" >> 28-report.txt
+          grep -q '^CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"' configs/rmx1901_defconfig && echo "crypto_bootstrap=ok" >> 28-report.txt
           grep -q '^# sweet-ufs-root.patch' patches/xnu/series && echo "old_driver_off=ok" >> 28-report.txt
-          grep -q '^sweet-ufs-root.patch' patches/xnu/series && echo "old_driver_STILL_ON" >> 28-report.txt
           grep -q 'native-ufs-probe=1' board.toml && echo "probe_arg=ok" >> 28-report.txt
           cat 28-report.txt
 
@@ -66,12 +67,12 @@ jobs:
               echo "probe_arg_in_kernel=$(strings -a "$F" | grep -c 'native-ufs-probe')" >> 28-report.txt
               echo "shenguufs_in_kernel=$(strings -a "$F" | grep -c 'NativeUfs')" >> 28-report.txt
               echo "old_driver_in_kernel=$(strings -a "$F" | grep -c 'RMX1971 UFS: driver init')" >> 28-report.txt
-              echo "window_kit_in_kernel=$(strings -a "$F" | grep -c 'Rmx1901WindowPublisher')" >> 28-report.txt
               gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain28 official ShengUfs, read-only probe" >> 28-report.txt 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw28.txt 2>&1
-            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|unknown component|not found" raw28.txt | head -40; } >> 28-report.txt
+            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component" raw28.txt | head -40; } >> 28-report.txt
+            { echo "--- raw tail ---"; tail -40 raw28.txt; } >> 28-report.txt
           fi
           cat 28-report.txt
 

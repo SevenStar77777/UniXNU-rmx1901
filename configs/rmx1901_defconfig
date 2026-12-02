@@ -13,12 +13,14 @@ CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
 CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a"
 CONFIG_XNU_RMX1901_ROOT_WINDOWS=n
 # The official storage stack: ShengUfs as NativeUfs, with the two block transports it
-# declares as dependencies. This is the selection the SM7150 iOS 16.7.16 port boots to
-# SpringBoard with.
+# declares as dependencies. NativeAES is mandatory here, not optional: the baseline
+# script refuses NativeVirtioBlock and NativeRamBlock unless XNU_NATIVE_AES=1, and the
+# AES side is already satisfied (CRYPTO_BOOTSTRAP=prelinked, SOURCE_CORECRYPTO14).
+# SoftwareAES supplies the qualified AES personalities this board never had.
 CONFIG_XNU_NATIVE_UFS=y
+CONFIG_XNU_NATIVE_AES=y
 CONFIG_XNU_NATIVE_VIRTIO_BLOCK=y
 CONFIG_XNU_NATIVE_RAM_BLOCK=y
-CONFIG_XNU_NATIVE_AES=n
 CONFIG_XNU_NATIVE_MOBILE_DISPLAY=n
 CONFIG_XNU_NATIVE_LEGACY_DISPLAY=n
 CONFIG_XNU_ARMVIRT_PLATFORM=n

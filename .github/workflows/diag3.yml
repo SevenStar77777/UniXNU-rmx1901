@@ -1,0 +1,49 @@
+name: diag3 - run conclusions and job names
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diag3.yml"
+permissions:
+  contents: write
+  actions: read
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: list runs and jobs
+        run: |
+          set +e
+          {
+          echo "--- recent runs ---"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=25" \
+            --jq '.workflow_runs[] | "\(.id) \(.name) \(.conclusion) \(.created_at) \(.head_sha[0:7])"'
+          for ID in 46907942493 46919375450 46922634695; do
+            echo "===== run $ID ====="
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '"conclusion=\(.conclusion) status=\(.status) sha=\(.head_sha) name=\(.name)"'
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" \
+              --jq '.jobs[] | "job \(.id) [\(.conclusion)] \(.name) | steps: " + ([.steps[] | "\(.name)=\(.conclusion)"] | join(", "))'
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts" --jq '.artifacts[] | "artifact \(.name) \(.size_in_bytes)"'
+          done
+          } > diag3-report.txt 2>&1
+          wc -l diag3-report.txt
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A diag3-report.txt 2>/dev/null || true
+          git commit -m "diag3 run conclusions" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

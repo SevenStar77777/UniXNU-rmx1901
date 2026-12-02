@@ -1,0 +1,92 @@
+name: chain27 - window personality without IOBSD gate, build and publish
+# p27 counters proved probe() was never entered: win=0/0/0/0 with _probe_gated=0.
+# The personality waited on IOResourceMatch=IOBSD, which this port never publishes
+# (root never mounts). chain27 drops that gate so the publisher matches directly
+# off IOResources and can bring UFS up itself.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain27.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: verify personality patch
+        run: |
+          set +e
+          P=patches/xnu/zzz-rmx1901-window-personality.patch
+          { echo "chain27 v1"; } > 27-report.txt
+          test -f "$P" || { echo "patch missing" >> 27-report.txt; cat 27-report.txt; exit 0; }
+          grep -q "IOResourceMatch" "$P" && { echo "gate still present" >> 27-report.txt; }
+          grep -q "Rmx1901WindowPublisher" "$P" || { echo "class missing" >> 27-report.txt; }
+          grep -q "+105,11" "$P" || { echo "hunk header not 11" >> 27-report.txt; }
+          grep -q "IOResourceMatch" "$P" || echo "gate=removed" >> 27-report.txt
+          grep -q "IOProbeScore'    = 1000:32;" "$P" && echo "probescore=ok" >> 27-report.txt
+          sed -n '1,25p' "$P" >> 27-report.txt
+          cat 27-report.txt
+
+      - name: dispatch build and watch
+        run: |
+          set +e
+          grep -q "gate=removed" 27-report.txt || { echo "gate not removed, not building"; exit 0; }
+          python3 tools/dispatch27.py > body.json
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch=failed" >> 27-report.txt
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 27-report.txt
+          CONC=""
+          for i in $(seq 1 150); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 40
+          done
+          echo "conclusion=$CONC" >> 27-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 27-report.txt 2>&1
+          if [ "$CONC" = "success" ]; then
+            gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> 27-report.txt 2>&1
+            F=$(find out -name "*.macho" | head -1)
+            if [ -n "$F" ]; then
+              echo "kernel=$F bytes=$(stat -c%s "$F")" >> 27-report.txt
+              echo "win_marker=$(strings -a "$F" | grep -c 'rmx1901_window_start_bail')" >> 27-report.txt
+              echo "pager_marker=$(strings -a "$F" | grep -c 'KERNEL CONSOLE page')" >> 27-report.txt
+              echo "gate_in_kernel=$(strings -a "$F" | grep -c "'IOResourceMatch' = IOBSD")" >> 27-report.txt
+              echo "personality_in_kernel=$(strings -a "$F" | grep -c "IOClass'         = Rmx1901WindowPublisher")" >> 27-report.txt
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain27 window personality without IOBSD gate" >> 27-report.txt 2>&1
+            fi
+          else
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw27.txt 2>&1
+            { echo "--- failing lines ---"; grep -n -i -E "error:|Undefined symbols|patch" raw27.txt | head -30; } >> 27-report.txt
+          fi
+          cat 27-report.txt
+
+      - name: commit report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 27-report.txt 2>/dev/null || true
+          git commit -m "chain27 report" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

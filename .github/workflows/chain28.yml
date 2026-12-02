@@ -1,8 +1,14 @@
-name: chain28 - official ShengUfs stack, read-only probe build (v3)
+name: chain28 - official ShengUfs stack, read-only probe build (v4)
 # v2 died at "NativeVirtioBlock currently requires the qualified NativeAES/original-storage
-# prelink baseline". v3 adds SoftwareAES and XNU_NATIVE_AES=1, the same pairing the SM7150
-# iOS 16 port builds with, and the AES gate is already satisfied by the prelinked crypto
-# bootstrap plus SOURCE_CORECRYPTO14.
+# prelink baseline" (fixed in v3 with SoftwareAES + XNU_NATIVE_AES=1).
+# v3 then built all nine components and stopped in the link's bindings re-audit:
+#   FileNotFoundError: build/virtio-mmio-block/bindings.json
+# The upstream record for exactly this failure says build-virtio-mmio-bindings.py needs
+# build/storage-abi/interface-audit.json, which only the image4 ignition qualification
+# generates, and that the recipe which works without it is the one that falls back to
+# scripts/data/native-storage-original-bindings.S. v4 adds that fallback recipe for both
+# transports (scripts/build-rmx1901-storage-bindings.py), written into the tree by the
+# device repository itself, right after the two component recipes.
 
 on:
   push:
@@ -31,9 +37,13 @@ jobs:
       - name: verify the switch
         run: |
           set +e
-          { echo "chain28 v3"; } > 28-report.txt
+          { echo "chain28 v4"; } > 28-report.txt
           grep -q 'component:ShengUfs' board.toml && echo "archive=ok" >> 28-report.txt
           grep -q 'component:SoftwareAES' board.toml && echo "aes_component=ok" >> 28-report.txt
+          grep -q 'build-rmx1901-storage-bindings.py --component VirtioMmioBlock' board.toml && echo "virtio_bindings=ok" >> 28-report.txt
+          grep -q 'build-rmx1901-storage-bindings.py --component RamBlock' board.toml && echo "ram_bindings=ok" >> 28-report.txt
+          test -f scripts/build-rmx1901-storage-bindings.py && echo "bindings_recipe=ok" >> 28-report.txt
+          test -f scripts/data/native-storage-original-bindings.S && echo "recorded_bindings=ok" >> 28-report.txt
           grep -q '^CONFIG_XNU_NATIVE_AES=y' configs/rmx1901_defconfig && echo "aes_cfg=ok" >> 28-report.txt
           grep -q '^CONFIG_XNU_NATIVE_UFS=y' configs/rmx1901_defconfig && echo "ufs_cfg=ok" >> 28-report.txt
           grep -q '^CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"' configs/rmx1901_defconfig && echo "crypto_bootstrap=ok" >> 28-report.txt
@@ -44,7 +54,7 @@ jobs:
       - name: dispatch build and watch
         run: |
           set +e
-          grep -q "archive=ok" 28-report.txt || { echo "switch incomplete, not building"; exit 0; }
+          grep -q "virtio_bindings=ok" 28-report.txt || { echo "switch incomplete, not building"; exit 0; }
           python3 tools/dispatch28.py > body.json
           gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch=failed" >> 28-report.txt
           sleep 25
@@ -65,13 +75,14 @@ jobs:
             if [ -n "$F" ]; then
               echo "kernel=$F bytes=$(stat -c%s "$F")" >> 28-report.txt
               echo "probe_arg_in_kernel=$(strings -a "$F" | grep -c 'native-ufs-probe')" >> 28-report.txt
-              echo "shenguufs_in_kernel=$(strings -a "$F" | grep -c 'NativeUfs')" >> 28-report.txt
+              echo "shengufs_in_kernel=$(strings -a "$F" | grep -c 'NativeUfs')" >> 28-report.txt
+              echo "virtioblock_in_kernel=$(strings -a "$F" | grep -c 'NativeVirtioBlock')" >> 28-report.txt
               echo "old_driver_in_kernel=$(strings -a "$F" | grep -c 'RMX1971 UFS: driver init')" >> 28-report.txt
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain28 official ShengUfs, read-only probe" >> 28-report.txt 2>&1
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain28 v4 official ShengUfs, read-only probe" >> 28-report.txt 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw28.txt 2>&1
-            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component" raw28.txt | head -40; } >> 28-report.txt
+            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component|FileNotFoundError|does not cover" raw28.txt | head -60; } >> 28-report.txt
             { echo "--- raw tail ---"; tail -40 raw28.txt; } >> 28-report.txt
           fi
           cat 28-report.txt

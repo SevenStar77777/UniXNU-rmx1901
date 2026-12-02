@@ -1,0 +1,61 @@
+name: diag - pull the build log of a failed kernel run
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diag-logs.yml"
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: kernel run id to inspect
+        required: true
+        default: "46922634695"
+permissions:
+  contents: write
+  actions: read
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: download artifacts of the run and print every diagnostic
+        run: |
+          set +e
+          ID="${{ github.event.inputs.run_id }}"
+          if [ -z "$ID" ]; then ID=46922634695; fi
+          {
+          echo "run=$ID"
+          echo "--- artifacts ---"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts" --jq '.artifacts[] | .name + " " + (.size_in_bytes|tostring)'
+          rm -rf art
+          gh run download "$ID" --repo "$GITHUB_REPOSITORY" -D art
+          echo "--- files ---"
+          find art -type f | head -40
+          echo "--- all error-ish lines across logs ---"
+          grep -rn -i -E "error|fatal|killed|signal|exhausted|no space|undefined|ld: " art --include='*.log' --include='*.txt' 2>/dev/null | head -60
+          for F in $(find art -name '*.log' | head -6); do
+            echo "--- tail of $F ---"
+            tail -60 "$F"
+          done
+          } > diag-report.txt 2>&1
+          wc -l diag-report.txt
+          cat diag-report.txt
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A diag-report.txt 2>/dev/null || true
+          git commit -m "diag log for kernel run" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

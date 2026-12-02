@@ -137,6 +137,11 @@ extern volatile uint64_t native_ufs_block_failures;
 extern volatile uint32_t native_ufs_integrity_failures, native_ufs_blocks_published;
 extern volatile uint32_t native_ufs_probe_calls __attribute__((weak_import)), native_ufs_matched __attribute__((weak_import));
 extern volatile uint32_t native_ufs_root_step __attribute__((weak_import));
+extern volatile uint32_t rmx1901_window_probe_entered __attribute__((weak_import));
+extern volatile uint32_t rmx1901_window_probe_gated __attribute__((weak_import));
+extern volatile uint32_t rmx1901_window_start_calls __attribute__((weak_import));
+extern volatile uint32_t rmx1901_window_start_bail __attribute__((weak_import));
+#define BP_WIN(sym) (&sym ? (unsigned)sym : 0u)
 extern const char *volatile native_ufs_root_failure __attribute__((weak_import));
 extern volatile uint32_t native_ufs_host_hce __attribute__((weak_import)), native_ufs_host_hcs __attribute__((weak_import));
 extern volatile uint32_t native_ufs_rootdev_value __attribute__((weak_import));
@@ -300,8 +305,10 @@ static void draw(unsigned now) {
     // Nothing published yet: how far the root start got (probe calls, match, step, last soft-failure reason).
     // Row 47, not row 2: the topology block below also writes row 2, and it won, so this line never appeared
     // in a photographed boot. Row 47 is unused and sits right under the UFS TIME row.
-    snprintf(b,sizeof(b),"UFS step=%u apfs=%d/%u vfs=%.44s",
+    snprintf(b,sizeof(b),"UFS step=%u apfs=%d/%u win=%u/%u/%u/%u vfs=%.20s",
       native_ufs_root_step,native_apfs_load_status,native_apfs_registered,
+      BP_WIN(rmx1901_window_probe_entered),BP_WIN(rmx1901_window_probe_gated),
+      BP_WIN(rmx1901_window_start_calls),BP_WIN(rmx1901_window_start_bail),
       (&native_vfs_names[0] && native_vfs_names[0]) ? native_vfs_names : "(unset)");
     line(47,b,0xffffffff);
   }

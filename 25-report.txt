@@ -1,0 +1,6 @@
+chain25 v1
+panel_rc=0
+markers=ok
+ package/BootProgress.c             |  9 ++++++++-
+ package/Rmx1901WindowPublisher.cpp | 19 ++++++++++++++-----
+ 2 files changed, 22 insertions(+), 6 deletions(-)

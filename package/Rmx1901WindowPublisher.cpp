@@ -47,6 +47,12 @@ extern "C" int rmx1901_ufs_read(uint64_t lba, uint32_t count, void *out);
 extern "C" void rmx1901_ufs_geometry(uint64_t *first, uint64_t *nblocks,
     uint32_t *block_bytes);
 extern "C" volatile uint32_t native_ufs_blocks_published;
+extern "C" {
+volatile uint32_t rmx1901_window_probe_entered;
+volatile uint32_t rmx1901_window_probe_gated;
+volatile uint32_t rmx1901_window_start_calls;
+volatile uint32_t rmx1901_window_start_bail;
+}
 
 namespace {
 constexpr uint32_t kSectorBytes = 512;
@@ -214,9 +220,11 @@ OSDefineMetaClassAndStructors(Rmx1901WindowPublisher, IOService)
 OSDefineMetaClassAndStructors(Rmx1901WindowBlock, IOBlockStorageDevice)
 
 IOService *Rmx1901WindowPublisher::probe(IOService *provider, SInt32 *score) {
+  rmx1901_window_probe_entered++;
   unsigned enable = 0;
   if (!PE_parse_boot_argn("rmx1901-root-windows", &enable, sizeof(enable)) ||
       enable != 1) {
+    rmx1901_window_probe_gated++;
     return nullptr;
   }
   // The personality matches every IOPlatformExpertDevice candidate. Only the
@@ -288,18 +296,19 @@ static void rmx1901_publish_windows(void *argument, wait_result_t) {
 }
 
 bool Rmx1901WindowPublisher::start(IOService *provider) {
-  if (!IOService::start(provider)) return false;
+  rmx1901_window_start_calls++;
+  if (!IOService::start(provider)) { rmx1901_window_start_bail = 1; return false; }
 
   // The IOKit personality can start before the BSD root probe. Bring the UFS
   // transport up here; sweet_ufs_rootdev() is idempotent and the later
   // vfs_mountroot hook reuses the same state.
   dev_t ignored = NODEV;
-  if (sweet_ufs_rootdev(&ignored)) return false;
+  if (sweet_ufs_rootdev(&ignored)) { rmx1901_window_start_bail = 2; return false; }
 
   uint64_t first = 0, nblocks = 0;
   uint32_t blockBytes = 0;
   rmx1901_ufs_geometry(&first, &nblocks, &blockBytes);
-  if (!first || !nblocks || blockBytes != kBlockBytes) return false;
+  if (!first || !nblocks || blockBytes != kBlockBytes) { rmx1901_window_start_bail = 3; return false; }
   userdataFirstBlock = first;
   userdataBlocks = nblocks;
 
@@ -307,9 +316,9 @@ bool Rmx1901WindowPublisher::start(IOService *provider) {
       static_cast<IOOptionBits>(kIODirectionIn), kTransferBytes + kBlockBytes,
       0x1000);
   gate = IOLockAlloc();
-  if (!transfer || !gate) return false;
+  if (!transfer || !gate) { rmx1901_window_start_bail = 4; return false; }
   bytes = static_cast<uint8_t *>(transfer->getBytesNoCopy());
-  if (!bytes || !readManifest()) return false;
+  if (!bytes || !readManifest()) { rmx1901_window_start_bail = 5; return false; }
 
   registerService();
   // Child start() is deferred to a kernel thread, the same ownership order

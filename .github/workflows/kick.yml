@@ -1,6 +1,5 @@
 name: kick chain33
-# chain33 carries the actual gate and build; this file only starts it, because a
-# push that edits a workflow file does not always start that same workflow.
+# chain33 carries the actual gate and build; this file only starts it.
 on:
   push:
     branches: [main]

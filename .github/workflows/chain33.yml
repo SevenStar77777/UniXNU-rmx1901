@@ -1,8 +1,4 @@
 name: chain33 - m12 KA probe gate build publish
-# m12 moved the probe to the kernel abort entry. The m10/m11 anchor only existed
-# inside an earlier patch's inline block and never in the real sleh.c, so those
-# "successful" builds contained no probe at all (32-report.txt: ka_line_in_kernel=0).
-# This workflow proves the patch applies to the real file BEFORE spending 20 minutes.
 on:
   push:
     branches: [main]
@@ -23,40 +19,44 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
-      - name: gate - the patch must apply with zero fuzz
-        run: |
-          set -e
-          rm -rf /tmp/shape && mkdir -p /tmp/shape/osfmk/arm64
-          for i in 1 2 3 4 5; do
-            if curl -fsSL --retry 3 "$SLEH" -o /tmp/shape/osfmk/arm64/sleh.c && [ -s /tmp/shape/osfmk/arm64/sleh.c ]; then break; fi
-            sleep 5
-          done
-          test -s /tmp/shape/osfmk/arm64/sleh.c || { echo "gate failed sleh not fetched"; exit 1; }
-          wc -c /tmp/shape/osfmk/arm64/sleh.c
-          cd /tmp/shape
-          git init -q .
-          git apply --check -v "$GITHUB_WORKSPACE/patches/xnu/rmx1901-post-exec-tlb-flush.patch"
-          echo "patch_applies_to_real_sleh=1"
-      - name: report the switch
+      - name: gate and report
         run: |
           set +e
-          { echo "chain33 m12 KA probe at the kernel abort entry"
+          R=33-report.txt
+          {
+            echo "chain33 m12 KA probe at the kernel abort entry"
             echo "head=$(git rev-parse --short HEAD)"
-            grep -q 'boot_progress_stage(ka_msg)' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_panel_call=on"
-            grep -q 'KA n=' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_line=on"
-            grep -q 'Unexpected fault in kernel static region' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "anchor_kernel_abort=on"
-          } | tee 33-report.txt
+          } > $R
+          P=patches/xnu/rmx1901-post-exec-tlb-flush.patch
+          grep -q 'boot_progress_stage(ka_msg)' "$P" && echo "ka_panel_call=on" >> $R
+          grep -q 'KA n=' "$P" && echo "ka_line=on" >> $R
+          grep -q 'Unexpected fault in kernel static region' "$P" && echo "anchor_kernel_abort=on" >> $R
+          echo "patch_sha=$(sha256sum "$P" | cut -d' ' -f1) patch_bytes=$(stat -c%s "$P")" >> $R
+          echo "patch_tab_lines=$(grep -c $'^\t\t' "$P")" >> $R
+          rm -rf /tmp/shape && mkdir -p /tmp/shape/osfmk/arm64
+          cd /tmp/shape
+          CODE=$(curl -sS -o osfmk/arm64/sleh.c -w '%{http_code}' --retry 3 --retry-delay 2 "$SLEH")
+          echo "curl_code=$CODE sleh_bytes=$(stat -c%s osfmk/arm64/sleh.c 2>/dev/null || echo 0)" >> "$GITHUB_WORKSPACE/$R"
+          echo "sleh_anchor_hits=$(grep -c 'Unexpected fault in kernel static region' osfmk/arm64/sleh.c 2>/dev/null || echo 0)" >> "$GITHUB_WORKSPACE/$R"
+          git init -q .
+          git apply --check -v "$GITHUB_WORKSPACE/$P" > /tmp/apply.txt 2>&1
+          ARC=$?
+          echo "apply_rc=$ARC" >> "$GITHUB_WORKSPACE/$R"
+          head -20 /tmp/apply.txt >> "$GITHUB_WORKSPACE/$R"
+          echo "patch_applies_to_real_sleh=$([ $ARC -eq 0 ] && echo 1 || echo 0)" >> "$GITHUB_WORKSPACE/$R"
+          cat "$GITHUB_WORKSPACE/$R"
       - name: dispatch the kernel build and watch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
+          R=33-report.txt
+          grep -q 'patch_applies_to_real_sleh=1' $R || { echo "build_skipped=patch_does_not_apply" >> $R; exit 0; }
           python3 tools/dispatch28.py > body.json
-          cat body.json
-          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json || echo "dispatch=failed" >> 33-report.txt
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json || echo "dispatch=failed" >> $R
           sleep 25
           ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
-          echo "run_id=$ID" >> 33-report.txt
+          echo "run_id=$ID" >> $R
           CONC=""
           for i in $(seq 1 200); do
             read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
@@ -64,18 +64,18 @@ jobs:
             if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
             sleep 40
           done
-          echo "conclusion=$CONC" >> 33-report.txt
+          echo "conclusion=$CONC" >> $R
           if [ "$CONC" = "success" ]; then
-            gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> 33-report.txt 2>&1
+            gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> $R 2>&1
             F=$(find out -name "*.macho" | head -1)
             if [ -n "$F" ]; then
-              echo "kernel=$F bytes=$(stat -c%s "$F")" >> 33-report.txt
-              echo "ka_line_in_kernel=$(strings -a "$F" | grep -c 'KA n=')" >> 33-report.txt
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain33 m12 KA at the abort entry" >> 33-report.txt 2>&1
+              echo "kernel=$F bytes=$(stat -c%s "$F")" >> $R
+              echo "ka_line_in_kernel=$(strings -a "$F" | grep -c 'KA n=')" >> $R
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain33 m12 KA at the abort entry" >> $R 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw33.txt 2>&1
-            { echo "--- errors ---"; grep -n -i -E "error:|patch failed|does not apply|undefined|ld: " raw33.txt | head -60; echo "--- tail ---"; tail -40 raw33.txt; } >> 33-report.txt
+            { echo "--- errors ---"; grep -n -i -E "error:|patch failed|does not apply|undefined|ld: " raw33.txt | head -60; echo "--- tail ---"; tail -40 raw33.txt; } >> $R
           fi
           true
       - name: commit the report

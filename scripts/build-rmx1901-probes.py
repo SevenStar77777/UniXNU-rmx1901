@@ -50,23 +50,39 @@ for _ in range(count):
 if deployment != (2, 0x110000):
     raise SystemExit(f'Unexpected platform deployment {deployment}')
 
-# chain28 v5: package/BootProgress.c reads the two window-publisher counters through
-# __attribute__((weak_import)). A static kernel link cannot leave even a weak import
-# undefined, so the publisher's own counters come from here now (zero until a window
-# publisher is linked again).
-COUNTERS = (
-    '/* Zero until a window publisher is linked back in. */\n'
+# chain28: the static kernel link cannot leave weak imports undefined, and this board
+# defers three things the SM7150 tree does not carry:
+#   * the two window-publisher counters package/BootProgress.c still reads (and the two
+#     probe counters added with them), zero until a publisher is linked back in;
+#   * armcpu_spi_mask(uint32_t, bool): ShengUfs's completion-IRQ path probes for the
+#     core SPI mask helper that only the SM8550 ArmCpu defines. Reporting unsupported
+#     keeps the driver on its polling wait path, which is what a probe boot wants;
+#   * ml_static_mfree_prepare(): NativeRamBlock's optional release of loader memory.
+#     Refusing keeps that memory wired instead of handing it back to the allocator.
+STUBS = (
+    '/* rmx1901: deferred window publisher counters and two optional hooks. */\n'
+    '#include <stdint.h>\n'
+    '#include <stddef.h>\n'
+    '\n'
     'volatile unsigned int rmx1901_window_start_calls = 0;\n'
     'volatile unsigned int rmx1901_window_start_bail = 0;\n'
+    'volatile unsigned int rmx1901_window_probe_entered = 0;\n'
+    'volatile unsigned int rmx1901_window_probe_gated = 0;\n'
+    '\n'
+    '/* kIOReturnUnsupported: ShengUfs falls back to polling. */\n'
+    'int armcpu_spi_mask(unsigned int irq, _Bool mask) { (void)irq; (void)mask; return 0xe00002c7; }\n'
+    '\n'
+    '/* false: keep the loader memory wired. */\n'
+    '_Bool ml_static_mfree_prepare(uintptr_t address, size_t size) { (void)address; (void)size; return 0; }\n'
 )
-counters = OUT / 'WindowCounters.c'
-counters.write_text(COUNTERS)
-counters_obj = OUT / 'WindowCounters.o'
+stubs = OUT / 'Rmx1901LinkStubs.c'
+stubs.write_text(STUBS)
+stubs_obj = OUT / 'Rmx1901LinkStubs.o'
 subprocess.run(['xcrun', 'clang', '-target', 'arm64-apple-ios17.0', '-Werror',
-                '-Wno-incompatible-sysroot', '-ffreestanding', '-c', str(counters),
-                '-o', str(counters_obj)], check=True)
+                '-Wno-incompatible-sysroot', '-ffreestanding', '-c', str(stubs),
+                '-o', str(stubs_obj)], check=True)
 
 archive = OUT / 'libRmx1901Probes.a'
 archive.unlink(missing_ok=True)
-subprocess.run(['xcrun', 'ar', 'rcs', archive, obj, counters_obj], check=True)
+subprocess.run(['xcrun', 'ar', 'rcs', archive, obj, stubs_obj], check=True)
 print('rmx1901 probes: -Werror build and actual ARM64/iOS 17 object audit passed')

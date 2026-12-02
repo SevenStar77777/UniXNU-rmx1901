@@ -1,7 +1,10 @@
-name: chain28 - official ShengUfs stack, read-only probe build (v5c)
-# v5b got archive-12 (VerifiedRoot) through. archive-14 then died on a Python syntax
-# error in the counter block of build-rmx1901-probes.py; v5c carries the fixed file,
-# checked with python -m py_compile before it was committed.
+name: chain28 - official ShengUfs stack, read-only probe build (v6)
+# v5c built every archive and failed only in the final link on five symbols:
+#   _armcpu_spi_mask, _ml_static_mfree_prepare, _native_verified_root_probe,
+#   _rmx1901_window_probe_entered, _rmx1901_window_probe_gated
+# v6 answers each one: the counters plus the two optional hooks become weak stubs in the
+# probe archive (the same shape other UniXNU boards use), and the VerifiedRoot archive
+# moves to EXTRA_LD_ARCHIVES so bsd_init no longer references native_verified_root_probe.
 
 on:
   push:
@@ -30,14 +33,15 @@ jobs:
       - name: verify the switch
         run: |
           set +e
-          { echo "chain28 v5c"; } > 28-report.txt
+          { echo "chain28 v6"; } > 28-report.txt
           python3 -m py_compile scripts/build-rmx1901-probes.py scripts/build-rmx1901-verified-root.py scripts/build-rmx1901-storage-bindings.py && echo "recipes_compile=ok" >> 28-report.txt
           grep -q 'component:ShengUfs' board.toml && echo "archive=ok" >> 28-report.txt
           grep -q 'component:SoftwareAES' board.toml && echo "aes_component=ok" >> 28-report.txt
           grep -q 'storage-bindings.py --component VirtioMmioBlock' board.toml && echo "virtio_bindings=ok" >> 28-report.txt
           grep -q 'storage-bindings.py --component RamBlock' board.toml && echo "ram_bindings=ok" >> 28-report.txt
           grep -q 'build-rmx1901-verified-root.py' board.toml && echo "verified_root_archive=ok" >> 28-report.txt
-          grep -q '^CONFIG_XNU_VERIFIED_ROOT_PROBE=y' configs/rmx1901_defconfig && echo "verified_root_cfg=ok" >> 28-report.txt
+          grep -q 'verified-root-xnu/libVerifiedRootProbe.a' configs/rmx1901_defconfig && echo "verified_root_link=ok" >> 28-report.txt
+          grep -q '^CONFIG_XNU_VERIFIED_ROOT_PROBE=n' configs/rmx1901_defconfig && echo "probe_define_off=ok" >> 28-report.txt
           grep -q '^CONFIG_XNU_NATIVE_AES=y' configs/rmx1901_defconfig && echo "aes_cfg=ok" >> 28-report.txt
           grep -q '^CONFIG_XNU_NATIVE_UFS=y' configs/rmx1901_defconfig && echo "ufs_cfg=ok" >> 28-report.txt
           grep -q '^# sweet-ufs-root.patch' patches/xnu/series && echo "old_driver_off=ok" >> 28-report.txt
@@ -47,7 +51,7 @@ jobs:
       - name: dispatch build and watch
         run: |
           set +e
-          grep -q "recipes_compile=ok" 28-report.txt || { echo "recipe syntax error, not building"; exit 0; }
+          grep -q "verified_root_link=ok" 28-report.txt || { echo "switch incomplete, not building"; exit 0; }
           python3 tools/dispatch28.py > body.json
           gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch=failed" >> 28-report.txt
           sleep 25
@@ -72,7 +76,7 @@ jobs:
               echo "virtioblock_in_kernel=$(strings -a "$F" | grep -c 'NativeVirtioBlock')" >> 28-report.txt
               echo "vr_in_kernel=$(strings -a "$F" | grep -c 'vr_verify_block')" >> 28-report.txt
               echo "old_driver_in_kernel=$(strings -a "$F" | grep -c 'RMX1971 UFS: driver init')" >> 28-report.txt
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain28 v5 official ShengUfs, read-only probe" >> 28-report.txt 2>&1
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain28 v6 official ShengUfs, read-only probe" >> 28-report.txt 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw28.txt 2>&1

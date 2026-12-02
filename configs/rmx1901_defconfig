@@ -9,9 +9,15 @@ CONFIG_XNU_BOOT_PROGRESS=y
 CONFIG_XNU_DT_PANIC_REGION=y
 CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
 # chain28: the SHNGROOT window kit is out of the link (it collides with ShengUfs on the
-# native_ufs_* globals), so only the probe kit is force-loaded here. The probe kit also
-# carries the two zero window counters that libBootProgress.a still reads.
-CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a"
+# native_ufs_* globals). What is force-loaded instead:
+#   rmx1901-probes     - the platform probe + the deferred counters and the two optional
+#                        ShengUfs/RamBlock hooks this SoC does not carry;
+#   verified-root-xnu  - ShengUfs always links vr_open / vr_verify_block / vr_xnu_crypto,
+#                        so the real verifier plus the explicitly empty anchor (zero key,
+#                        zero signed policies) is linked here rather than through
+#                        XNU_VERIFIED_ROOT_PROBE, whose bsd_init call site would also drag
+#                        in native_verified_root_probe.
+CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a -Wl,-force_load,{tree}/build/verified-root-xnu/libVerifiedRootProbe.a"
 CONFIG_XNU_RMX1901_ROOT_WINDOWS=n
 # The official storage stack: ShengUfs as NativeUfs, with the two block transports it
 # declares as dependencies. NativeAES is mandatory here, not optional: the baseline
@@ -22,10 +28,9 @@ CONFIG_XNU_NATIVE_UFS=y
 CONFIG_XNU_NATIVE_AES=y
 CONFIG_XNU_NATIVE_VIRTIO_BLOCK=y
 CONFIG_XNU_NATIVE_RAM_BLOCK=y
-# ShengUfs always links its verification calls. The archive this selects compiles the
-# real VerifiedRoot verifier and ships an explicitly empty anchor (zero key, zero signed
-# policies), so root mounts fail closed at VR_KEY until a real policy bundle exists.
-CONFIG_XNU_VERIFIED_ROOT_PROBE=y
+# Left off deliberately: this define adds a bsd_init call to native_verified_root_probe,
+# a separate package probe this image does not need for a register read.
+CONFIG_XNU_VERIFIED_ROOT_PROBE=n
 CONFIG_XNU_NATIVE_MOBILE_DISPLAY=n
 CONFIG_XNU_NATIVE_LEGACY_DISPLAY=n
 CONFIG_XNU_ARMVIRT_PLATFORM=n

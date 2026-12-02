@@ -1,2 +1,3 @@
-chain23 v1
+chain23 v2
 panel=missing
+rc=$RC bytes=$BYTES

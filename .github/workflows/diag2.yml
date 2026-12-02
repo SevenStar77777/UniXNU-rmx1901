@@ -1,0 +1,53 @@
+name: diag2 - compare bootstrap log of a good and a bad run
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diag2.yml"
+permissions:
+  contents: write
+  actions: read
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: dump tail context of both runs
+        run: |
+          set +e
+          {
+          for ID in 46907942493 46922634695; do
+            echo "===== run $ID ====="
+            rm -rf art
+            gh run download "$ID" --repo "$GITHUB_REPOSITORY" -D art
+            F=$(find art -name 'kernel-bootstrap.log' | head -1)
+            echo "file=$F"
+            wc -l "$F"
+            echo "--- last line numbers of key markers ---"
+            grep -n -E "LDFILELIST|LINK |Error|error:|CTFMERGE|KEXTSYMBOL|LIPO|install" "$F" | tail -25
+            echo "--- last 30 lines ---"
+            tail -30 "$F"
+            echo "--- grep killed/oom/memory ---"
+            grep -n -i -E "killed|out of memory|exhausted|signal |terminated" "$F" | tail -10
+          done
+          } > diag2-report.txt 2>&1
+          wc -l diag2-report.txt
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A diag2-report.txt 2>/dev/null || true
+          git commit -m "diag2 compare bootstrap logs" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

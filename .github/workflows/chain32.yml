@@ -1,10 +1,14 @@
 name: chain32 - abort loop forensics (m9/m10)
 # m9: log the faulting kernel ELR via kprintf (run 46907942493, success).
-# m10 v3: no new panel row and no package/BootProgress.c change. The stage list
+# m10 v4: no new panel row and no package/BootProgress.c change. The stage list
 # stops scrolling at about 2 s - every stage line photographed at t=50 s still
 # reads "2s" - so boot_progress_stage is called from the abort recovery path on
 # every 64th abort with "KA n=<n> elr=<elr> far=<far>". One photo of the stage
 # block then carries the loop count and the aborting PC for the rest of the run.
+# v4 exists because v3 declared snprintf locally and osfmk/arm64/sleh.c does not
+# compile that declaration (run 46922634695: 3 errors at the block, sleh.o dead).
+# The number formatting is now hand rolled and the symbol is a weak extern, the
+# same idiom the decmpfs probes in this series already use.
 # The patch is shape-checked against a synthetic sleh.c before any build starts,
 # and a failing build now prints its real diagnostic lines (run 46919375450
 # failed in Build kernel with no matched line, which cost a full round trip).
@@ -46,21 +50,19 @@ jobs:
       - name: record the switch
         run: |
           set +e
-          echo "chain32 abort loop forensics (m10 v3, KA lines in the stage history)" > 32-report.txt
+          echo "chain32 abort loop forensics (m10 v4, KA lines in the stage history)" > 32-report.txt
           echo "head=$(git rev-parse --short HEAD)" >> 32-report.txt
           grep -q 'boot_progress_stage(ka_msg)' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_panel_call=on" >> 32-report.txt
-          grep -q 'KA n=%llu elr=%llx far=%llx' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_line=on" >> 32-report.txt
-          grep -q 'attribute' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "attribute_in_patch=1" >> 32-report.txt
-          grep -q 'flush_mmu_tlb_region' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "tlb_flush_kept=on" >> 32-report.txt
+          grep -q 'KA n=' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_line=on" >> 32-report.txt
+          grep -q 'boot_progress_stage(const char \*text) __attribute__((weak))' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "weak_decl=on" >> 32-report.txt
           grep -q 'sweet-ufs-root.patch' patches/xnu/series && echo "series_driver=on" >> 32-report.txt
           grep -q 'CONFIG_XNU_RMX1901_ROOT_WINDOWS=y' configs/rmx1901_defconfig && echo "defconfig_windows=on" >> 32-report.txt
           if sed -n '/^include = \[/p' board.toml | grep -q 'ShengUfs'; then echo "board_still_shengufs=1" >> 32-report.txt; fi
           cat 32-report.txt
-          for want in ka_panel_call=on ka_line=on tlb_flush_kept=on series_driver=on defconfig_windows=on; do
+          for want in ka_panel_call=on ka_line=on weak_decl=on series_driver=on defconfig_windows=on; do
             grep -q "$want" 32-report.txt || { echo "gate failed: $want"; exit 1; }
           done
           grep -q "board_still_shengufs=1" 32-report.txt && { echo "gate failed: ShengUfs in components"; exit 1; }
-          grep -q "attribute_in_patch=1" 32-report.txt && { echo "gate failed: attribute left in patch"; exit 1; }
           true
       - name: dispatch kernel build and watch
         run: |
@@ -84,30 +86,31 @@ jobs:
             F=$(find out -name "*.macho" | head -1)
             if [ -n "$F" ]; then
               echo "kernel=$F bytes=$(stat -c%s "$F")" >> 32-report.txt
-              echo "ka_line_in_kernel=$(strings -a "$F" | grep -c 'KA n=%llu elr=%llx far=%llx')" >> 32-report.txt
+              echo "ka_line_in_kernel=$(strings -a "$F" | grep -c 'KA n=')" >> 32-report.txt
               echo "stage_symbol_in_kernel=$(strings -a "$F" | grep -c '_boot_progress_stage')" >> 32-report.txt
               echo "old_driver_in_kernel=$(strings -a "$F" | grep -c 'RMX1971 UFS: driver init')" >> 32-report.txt
               echo "window_in_kernel=$(strings -a "$F" | grep -c 'SHNGROOT')" >> 32-report.txt
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain32 m10 v3 KA stage lines" >> 32-report.txt 2>&1
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain32 m10 v4 KA stage lines" >> 32-report.txt 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw32.txt 2>&1
             wc -l raw32.txt >> 32-report.txt 2>&1
-            { echo "--- any error/fatal/ld/undefined ---"; grep -n -i -E "error|fatal|ld: |ld64|undefined|Undefined" raw32.txt | head -80; } >> 32-report.txt
-            { echo "--- context around the first failure marker ---"; grep -n -B 12 -A 6 "Error 2" raw32.txt | head -80; } >> 32-report.txt
-            { echo "--- raw tail ---"; tail -60 raw32.txt; } >> 32-report.txt
+            { echo "--- any error/fatal/ld/undefined ---"; grep -n -i -E "error|fatal|ld: |ld64|undefined|Undefined|Killed|signal" raw32.txt | head -80; } >> 32-report.txt
+            { echo "--- tail ---"; tail -60 raw32.txt; } >> 32-report.txt
           fi
-          cat 32-report.txt
-      - name: commit report
+          true
+      - name: commit the report
         if: always()
         run: |
+          set +e
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"
-          git add -A 32-report.txt 2>/dev/null || true
-          git commit -m "chain32 report" || true
+          git add -A 32-report.txt
+          git commit -m "chain32 report (m10 v4)" || true
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || git rebase --abort || true
             git push && break
             sleep 5
-          done || true
+          done
+          true

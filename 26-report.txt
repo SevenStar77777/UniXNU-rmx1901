@@ -3,3 +3,11 @@ panel_rc=0
 markers=ok
  package/Rmx1901WindowPublisher.cpp | 6 +++---
  1 file changed, 3 insertions(+), 3 deletions(-)
+head=ab1d5c2
+run_id=46827578122
+conclusion=success
+build success : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=success | Build userdata=skipped | Build payload=success | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
+kernel=out/kernel/kernel.macho bytes=52539392
+win_marker=1
+pager_marker=1
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-46827578122

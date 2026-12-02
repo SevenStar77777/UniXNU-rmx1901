@@ -1,69 +1,19 @@
-chain31 board storage baseline
-head=ed029b7
+chain31 board storage baseline (build 2)
+head=8ac2f59
 series_driver=on
 series_window=on
 defconfig_windows=on
 defconfig_ufs=off
 windows_archive=on
 binder_archive=on
-binder_source=on
+stubs_weak=on
 tag_m8=1
-run_id=46894602544
-conclusion=failure
-build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=failure | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
---- failing lines ---
-138:build	Build kernel	2026-12-02T13:51:55.6802620Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-139:build	Build kernel	2026-12-02T13:51:55.6805790Z Undefined symbols for architecture arm64:
-154:build	Build kernel	2026-12-02T13:51:55.6814330Z ld: symbol(s) not found for architecture arm64
-155:build	Build kernel	2026-12-02T13:51:55.6815070Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-160:build	Build kernel	2026-12-02T13:51:55.6826310Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-186:build	Build kernel	2026-12-02T13:56:33.2508410Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/libsa/lastkernelconstructor.c:31:13: warning: declaration requires a global constructor [-Wglobal-constructors]
-194:build	Build kernel	2026-12-02T13:56:33.3221230Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-195:build	Build kernel	2026-12-02T13:56:33.3223880Z duplicate symbol '_rmx1901_window_start_calls' in:
-198:build	Build kernel	2026-12-02T13:56:33.3365090Z duplicate symbol '_rmx1901_window_probe_gated' in:
-201:build	Build kernel	2026-12-02T13:56:33.3529920Z duplicate symbol '_rmx1901_window_start_bail' in:
-204:build	Build kernel	2026-12-02T13:56:33.3794890Z duplicate symbol '_rmx1901_window_probe_entered' in:
-207:build	Build kernel	2026-12-02T13:56:33.3952030Z ld: 4 duplicate symbols
-208:build	Build kernel	2026-12-02T13:56:33.4005150Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-213:build	Build kernel	2026-12-02T13:56:33.4340290Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
---- raw tail ---
-build	Build kernel	2026-12-02T13:52:50.8020590Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-boot-progress.py
-build	Build kernel	2026-12-02T13:52:53.5021180Z == kernel: archive-08-build-rmx1901-pmgr
-build	Build kernel	2026-12-02T13:52:53.5022540Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-pmgr.py
-build	Build kernel	2026-12-02T13:52:54.0184660Z == kernel: archive-09-build-rmx1901-windows
-build	Build kernel	2026-12-02T13:52:54.0185900Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-windows.py
-build	Build kernel	2026-12-02T13:52:54.6788310Z == kernel: archive-10-build-rmx1901-window-bindings
-build	Build kernel	2026-12-02T13:52:54.6824760Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-window-bindings.py
-build	Build kernel	2026-12-02T13:52:56.1112530Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
-build	Build kernel	2026-12-02T13:56:33.2349060Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-build	Build kernel	2026-12-02T13:56:33.2419400Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-build	Build kernel	2026-12-02T13:56:33.2508410Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/libsa/lastkernelconstructor.c:31:13: warning: declaration requires a global constructor [-Wglobal-constructors]
-build	Build kernel	2026-12-02T13:56:33.2593370Z    31 | static void last_kernel_constructor(void) __attribute__ ((constructor));
-build	Build kernel	2026-12-02T13:56:33.2640640Z       | ~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
-build	Build kernel	2026-12-02T13:56:33.2667870Z              CC version.o
-build	Build kernel	2026-12-02T13:56:33.2700450Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-build	Build kernel	2026-12-02T13:56:33.3192000Z 1 warning generated.
-build	Build kernel	2026-12-02T13:56:33.3216970Z              LD mach.development.bcm2837.unstripped.noctf
-build	Build kernel	2026-12-02T13:56:33.3218680Z ld: warning: -new_linker is obsolete
-build	Build kernel	2026-12-02T13:56:33.3221230Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-build	Build kernel	2026-12-02T13:56:33.3223880Z duplicate symbol '_rmx1901_window_start_calls' in:
-build	Build kernel	2026-12-02T13:56:33.3226480Z     /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/rmx1901-probes/libRmx1901Probes.a[3](Rmx1901LinkStubs.o)
-build	Build kernel	2026-12-02T13:56:33.3319680Z     /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/rmx1901-windows/libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
-build	Build kernel	2026-12-02T13:56:33.3365090Z duplicate symbol '_rmx1901_window_probe_gated' in:
-build	Build kernel	2026-12-02T13:56:33.3392750Z     /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/rmx1901-probes/libRmx1901Probes.a[3](Rmx1901LinkStubs.o)
-build	Build kernel	2026-12-02T13:56:33.3399340Z     /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/rmx1901-windows/libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
-build	Build kernel	2026-12-02T13:56:33.3529920Z duplicate symbol '_rmx1901_window_start_bail' in:
-build	Build kernel	2026-12-02T13:56:33.3643120Z     /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/rmx1901-probes/libRmx1901Probes.a[3](Rmx1901LinkStubs.o)
-build	Build kernel	2026-12-02T13:56:33.3683380Z     /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/rmx1901-windows/libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
-build	Build kernel	2026-12-02T13:56:33.3794890Z duplicate symbol '_rmx1901_window_probe_entered' in:
-build	Build kernel	2026-12-02T13:56:33.3876680Z     /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/rmx1901-probes/libRmx1901Probes.a[3](Rmx1901LinkStubs.o)
-build	Build kernel	2026-12-02T13:56:33.3919530Z     /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/rmx1901-windows/libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
-build	Build kernel	2026-12-02T13:56:33.3952030Z ld: 4 duplicate symbols
-build	Build kernel	2026-12-02T13:56:33.4005150Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-build	Build kernel	2026-12-02T13:56:33.4037970Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-build	Build kernel	2026-12-02T13:56:33.4221990Z make[2]: *** [build_all] Error 2
-build	Build kernel	2026-12-02T13:56:33.4298870Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-build	Build kernel	2026-12-02T13:56:33.4311130Z make: *** [build] Error 2
-build	Build kernel	2026-12-02T13:56:33.4340290Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-build	Build kernel	2026-12-02T13:56:33.4364800Z unixnu: bash failed (2); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel.log
-build	Build kernel	2026-12-02T13:56:33.4793170Z ##[error]Process completed with exit code 1.
+run_id=46897728604
+conclusion=success
+build success : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=success | Build userdata=skipped | Build payload=success | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
+kernel=out/kernel/kernel.macho bytes=52539392
+old_driver_in_kernel=1
+window_in_kernel=4
+shengufs_in_kernel=0
+tag_m8_in_kernel=0
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-46897728604

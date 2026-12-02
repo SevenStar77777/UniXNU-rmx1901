@@ -5,6 +5,10 @@ name: chain31 - back to the board storage path (device-local UFS driver + SHNGRO
 # removed ran on to the bsd_init mountroot verdict at t=50..62s (p34). The sdm710 SoC layer
 # carries no UFS transport at all. This restores the pre-chain28 four-component board path and
 # the 1127 kernel arguments, tag rmx1901-m8, keeping every round-12/13 XNU patch.
+#
+# Run 46890989117 died in the kernel link: the SHNGROOT publisher subclass IOBlockStorageDevice
+# and needs its recorded absolute bindings, which chain28 had dropped along with the old
+# storage-bindings recipe. scripts/build-rmx1901-window-bindings.py restores it.
 
 on:
   push:
@@ -34,18 +38,21 @@ jobs:
         run: |
           set +e
           echo "chain31 board storage baseline" > 31-report.txt
-          # Gates read the arrays, not comments: the previous run failed because the
-          # word ShengUfs in a comment matched.
+          echo "head=$(git rev-parse --short HEAD)" >> 31-report.txt
+          # Gates read the arrays, not comments: an earlier run failed because the
+          # word ShengUfs in a comment matched a plain grep.
           grep -q 'sweet-ufs-root.patch' patches/xnu/series && ! grep -q '^# sweet-ufs-root.patch$' patches/xnu/series && echo "series_driver=on" >> 31-report.txt
           grep -q '^zzz-rmx1901-window-personality.patch$' patches/xnu/series && echo "series_window=on" >> 31-report.txt
           grep -q 'CONFIG_XNU_RMX1901_ROOT_WINDOWS=y' configs/rmx1901_defconfig && echo "defconfig_windows=on" >> 31-report.txt
           grep -q 'CONFIG_XNU_NATIVE_UFS=n' configs/rmx1901_defconfig && echo "defconfig_ufs=off" >> 31-report.txt
           if sed -n '/^include = \[/p' board.toml | grep -q 'ShengUfs'; then echo "board_still_shengufs=1" >> 31-report.txt; fi
           grep -q 'build-rmx1901-windows.py' board.toml && echo "windows_archive=on" >> 31-report.txt
+          grep -q 'build-rmx1901-window-bindings.py' board.toml && echo "binder_archive=on" >> 31-report.txt
+          test -f scripts/build-rmx1901-window-bindings.py && echo "binder_source=on" >> 31-report.txt
           grep -q 'sheng-build-tag=rmx1901-m8' board.toml && echo "tag_m8=1" >> 31-report.txt
           if sed -n '/^kernel_args = \[/,/^\]/p' board.toml | grep -q 'rmx1901-ufs-peek'; then echo "peek_still=1" >> 31-report.txt; fi
           cat 31-report.txt
-          for want in series_driver=on series_window=on defconfig_windows=on defconfig_ufs=off windows_archive=on tag_m8=1; do
+          for want in series_driver=on series_window=on defconfig_windows=on defconfig_ufs=off windows_archive=on binder_archive=on binder_source=on tag_m8=1; do
             grep -q "$want" 31-report.txt || { echo "gate failed: $want"; exit 1; }
           done
           grep -q "board_still_shengufs=1" 31-report.txt && { echo "gate failed: ShengUfs still in the component list"; exit 1; }

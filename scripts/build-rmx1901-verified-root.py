@@ -15,9 +15,11 @@ record set (count 0). That is a truthful declaration - "this image ships no sign
 root policy" - so every root mount attempt fails closed at VR_KEY instead of being
 waved through. Register probing (native-ufs-probe=1) never reaches that path.
 
-Shipping a real anchor later means replacing this archive with one built from
-build/verified-root-<build>/ (manifest.bin + trusted-key.bin), exactly as
-scripts/build-verified-root-probe.py expects; nothing else in the link changes.
+The compile line is borrowed from bsd_init.o.json, which is exactly the ABI these
+two files need. That record also carries build-time-only include paths such as
+EXPORT_HDRS/libsa, which do not exist until the bootstrap pass has exported
+headers, so missing -I directories are dropped and the matching warning is
+downgraded instead of failing -Werror.
 """
 import json
 import struct
@@ -35,10 +37,19 @@ for source in SOURCES:
 record = json.loads((ROOT / 'build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/bsd/DEVELOPMENT/bsd_init.o.json')
                     .read_text().strip().rstrip(','))
 
+def usable(argument, following):
+    """Keep every flag, but drop -I directories that do not exist yet."""
+    if argument == '-I':
+        return Path(following).is_dir()
+    if argument.startswith('-I') and len(argument) > 2:
+        return Path(argument[2:]).is_dir()
+    return True
+
 objects = []
 for source in SOURCES:
     destination = OUT / (source.stem + '.o')
     command, index = [], 0
+    raw = []
     arguments = record['arguments']
     while index < len(arguments):
         value = arguments[index]
@@ -50,11 +61,21 @@ for source in SOURCES:
         elif value in ('-MF', '-MJ'):
             index += 1
         elif value not in ('-MD', '-MP'):
-            command.append(value)
+            if value == '-I' and index + 1 < len(arguments):
+                following = arguments[index + 1]
+                if Path(following).is_dir():
+                    command.extend(['-I', following])
+                index += 1
+                index += 1
+                continue
+            if usable(value, arguments[index + 1] if index + 1 < len(arguments) else ''):
+                command.append(value)
         index += 1
-    command.extend(['-I' + str(ROOT / 'kits/VerifiedRoot/include'), '-Werror'])
+    command.extend(['-I' + str(ROOT / 'kits/VerifiedRoot/include'), '-Werror',
+                    '-Wno-missing-include-dirs'])
     result = subprocess.run(command, cwd=record['directory'], capture_output=True, text=True)
     (OUT / (source.stem + '.log')).write_text(result.stdout + result.stderr)
+    (OUT / (source.stem + '.command.json')).write_text(json.dumps(command, indent=2) + '\n')
     if result.returncode:
         raise SystemExit((result.stdout + result.stderr)[-3500:])
     data = destination.read_bytes()
@@ -64,21 +85,34 @@ for source in SOURCES:
     objects.append(destination)
 
 anchor = OUT / 'verified-root-anchor.S'
-anchor.write_text('''// The honest empty anchor: no trusted key, no signed policy records.
-.section __DATA_CONST,__const
-.balign 8
-.globl _verified_root_key
-_verified_root_key:
-.space 395
-.balign 8
-.globl _verified_root_policies
-_verified_root_policies:
-.quad 0
-.quad 0
-.balign 8
-.globl _verified_root_policy_count
-_verified_root_policy_count:
-.quad 0
+anchor.write_text('''// The honest empty anchor: no trusted key, no signed policy records.\n'
+                   '.section __DATA_CONST,__const
+'
+                   '.balign 8
+'
+                   '.globl _verified_root_key
+'
+                   '_verified_root_key:
+'
+                   '.space 395
+'
+                   '.balign 8
+'
+                   '.globl _verified_root_policies
+'
+                   '_verified_root_policies:
+'
+                   '.quad 0
+'
+                   '.quad 0
+'
+                   '.balign 8
+'
+                   '.globl _verified_root_policy_count
+'
+                   '_verified_root_policy_count:
+'
+                   '.quad 0
 ''')
 anchor_obj = OUT / 'verified-root-anchor.o'
 subprocess.run(['xcrun', 'clang', '-target', 'arm64-apple-ios17.0', '-Werror',

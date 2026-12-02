@@ -31,12 +31,16 @@ zzzzzzzzzzz-rmx1901-12ak-one-row.patch
 # 12ak boot decoded dyld 15/15 chunks to exactly 937056 bytes (e0), so launchd and dyld both come out of the type-4 path now, yet the panel still stops after a dyld fetch, reports lost=4 and never shows an exec verdict.
 # 12al prints a fetch row only when it fails and has kern_exec call rmx1901_note_exec(error), so the panel should end with one rmxZ e<err> last <file> usz<n> row.
 zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
-# Root device on the internal UFS. Applied to every build of this board:
-# without it XNU reaches bsd_init and then idles forever waiting for a root device.
-sweet-ufs-root.patch
-# Board-started SHNGROOT window publisher. Must come after sweet-ufs-root.patch
-# so the exported UFS read/geometry primitives are present.
-zzz-rmx1901-window-personality.patch
+# chain28: the device-local read driver is switched OFF here, not deleted.  It defines
+# native_ufs_root_step / native_ufs_probe_calls / native_ufs_blocks_published, the same
+# globals the official ShengUfs kit (component:NativeUfs) owns, so the two cannot be
+# linked into one kernel.  The official stack replaces it; uncomment only if the board
+# returns to the device-local driver.
+# sweet-ufs-root.patch
+# The SHNGROOT window publisher is the board's stand-in for the root IOMedia ShengUfs
+# publishes itself. With NativeUfs in the link it is redundant, and its bundled driver
+# bindings belong to the switched-off driver above.
+# zzz-rmx1901-window-personality.patch
 # Fine-grained boot_progress_stage probes around bsd_init()'s VFS_ROOT path.
 zzza-rmx1901-vfsroot-probes.patch
 # Trust-cache runtime bring-up, ported from 57UU/UniXNU-sirius (same SDM710).
@@ -59,15 +63,6 @@ rmx1901-launchd-read-probe.patch
 rmx1901-decmpfs-state-probe.patch
 # Round 10: runtime kmod load stays disabled; the prelinked registration stands.
 rmx1901-decmpfs-result-probe.patch
-# Round 12ad: 12y (tz-rmx1901-12y-fork-paths.patch) and 12z (zzz-rmx1901-12z-cap.patch)
-# are PULLED OUT of the series, not deleted.  Fact from the panels: 12x entered
-# decmpfs (rmxI ty=4 usz=561856), 12z and 12ac never did (no decmpfs row at all,
-# only rmxR e=5 EIO).  12z only adds a cap flag and printing, so the read semantics
-# change is 12y's and it is the prime suspect for the EIO.  Dropping both restores
-# the 12x read path; 12ac stays so validate() still reports whether it is entered.
-# Re-add a line here to bisect back in.
-# tz-rmx1901-12y-fork-paths.patch
-# zzz-rmx1901-12z-cap.patch
 # Round 12ac: the 12z boot printed no decmpfs row at all and the launchd read
 # returned EIO, so this prints, from validate() -- the first of our functions the
 # decmpfs layer calls -- the header it was handed and the com.apple.decmpfs size

@@ -1,5 +1,4 @@
 # Kernel configuration of the rmx1901 image.
-# Byte-identical to rmx1971_defconfig except for archive paths.
 
 CONFIG_XNU_BUILD_ARCHIVES=y
 CONFIG_XNU_SOURCE_CORECRYPTO14=y
@@ -9,12 +8,17 @@ CONFIG_XNU_ARMCPU=y
 CONFIG_XNU_BOOT_PROGRESS=y
 CONFIG_XNU_DT_PANIC_REGION=y
 CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
-CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a -Wl,-force_load,{tree}/build/rmx1901-windows/libRmx1901Windows.a"
-CONFIG_XNU_RMX1901_ROOT_WINDOWS=y
-CONFIG_XNU_NATIVE_UFS=n
+# chain28: the SHNGROOT window kit is out of the link (it collides with ShengUfs on the
+# native_ufs_* globals), so only the probe kit is force-loaded here.
+CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a"
+CONFIG_XNU_RMX1901_ROOT_WINDOWS=n
+# The official storage stack: ShengUfs as NativeUfs, with the two block transports it
+# declares as dependencies. This is the selection the SM7150 iOS 16.7.16 port boots to
+# SpringBoard with.
+CONFIG_XNU_NATIVE_UFS=y
+CONFIG_XNU_NATIVE_VIRTIO_BLOCK=y
+CONFIG_XNU_NATIVE_RAM_BLOCK=y
 CONFIG_XNU_NATIVE_AES=n
-CONFIG_XNU_NATIVE_VIRTIO_BLOCK=n
-CONFIG_XNU_NATIVE_RAM_BLOCK=n
 CONFIG_XNU_NATIVE_MOBILE_DISPLAY=n
 CONFIG_XNU_NATIVE_LEGACY_DISPLAY=n
 CONFIG_XNU_ARMVIRT_PLATFORM=n

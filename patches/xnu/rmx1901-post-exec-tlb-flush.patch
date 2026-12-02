@@ -1,7 +1,7 @@
 diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
-@@ -1848,6 +1848,40 @@
+@@ -1848,6 +1848,32 @@
  		}
  
  		if (result == KERN_SUCCESS) {
@@ -16,27 +16,19 @@ diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 +				flush_mmu_tlb_region(fault_addr & ~(vm_offset_t)(PAGE_SIZE - 1),
 +				    (unsigned)PAGE_SIZE);
 +			}
-+			/* m10 forensics: put the aborting kernel ELR on the live panel, not
-+			 * only in msgbuf. The panel samples pid 1 in EL1 on every IRQ and never
-+			 * in EL0 (u=0); this recovery path is the loop. Rate-limited (first 3,
-+			 * then every 256th) so the stage row is not overwritten too fast to read.
++			/* m10: record the faulting kernel ELR on every recovered abort. The
++			 * panel samples pid 1 in EL1 on every IRQ and never in EL0 (u=0), so
++			 * this recovery path is the loop it sits in. rmx1901_note_ka is a weak
++			 * import (defined in package/BootProgress.c); when it is present the
++			 * live panel shows n/elr/far/esr and a 4-deep ELR ring on rows 27/28.
 +			 */
 +			{
-+				static unsigned rmx_ka_n, rmx_ka_slot;
-+				static uint64_t rmx_ka_ring[4];
-+				uint64_t rmx_ka_elr = (uint64_t)get_saved_state_pc(state);
-+				rmx_ka_ring[rmx_ka_slot++ & 3] = rmx_ka_elr;
-+				rmx_ka_n++;
-+				if (rmx_ka_n < 4 || (rmx_ka_n % 256) == 0) {
-+					char rmx_buf[128];
-+					extern void boot_progress_stage(const char *text) __attribute__((weak));
-+					snprintf(rmx_buf, sizeof(rmx_buf),
-+					    "rmxKA n=%u elr=%llx far=%llx esr=%x",
-+					    rmx_ka_n, rmx_ka_elr, (uint64_t)fault_addr, esr);
-+					if (boot_progress_stage != NULL) boot_progress_stage(rmx_buf);
-+					kprintf("rmxKA n=%u elr=%llx far=%llx esr=%x res=%x ring=%llx/%llx/%llx/%llx\n",
-+					    rmx_ka_n, rmx_ka_elr, (uint64_t)fault_addr, esr, result,
-+					    rmx_ka_ring[0], rmx_ka_ring[1], rmx_ka_ring[2], rmx_ka_ring[3]);
++				extern void rmx1901_note_ka(unsigned long long elr,
++				    unsigned long long far, unsigned long long esr)
++				    __attribute__((weak));
++				if (rmx1901_note_ka != NULL) {
++					rmx1901_note_ka((unsigned long long)get_saved_state_pc(state),
++					    (unsigned long long)fault_addr, (unsigned long long)esr);
 +				}
 +			}
  			return;

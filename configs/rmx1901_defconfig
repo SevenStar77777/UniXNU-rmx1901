@@ -1,4 +1,5 @@
 # Kernel configuration of the rmx1901 image.
+# Byte-identical to rmx1971_defconfig except for archive paths.
 
 CONFIG_XNU_BUILD_ARCHIVES=y
 CONFIG_XNU_SOURCE_CORECRYPTO14=y
@@ -8,29 +9,12 @@ CONFIG_XNU_ARMCPU=y
 CONFIG_XNU_BOOT_PROGRESS=y
 CONFIG_XNU_DT_PANIC_REGION=y
 CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
-# chain28: the SHNGROOT window kit is out of the link (it collides with ShengUfs on the
-# native_ufs_* globals). What is force-loaded instead:
-#   rmx1901-probes     - the platform probe + the deferred counters and the two optional
-#                        ShengUfs/RamBlock hooks this SoC does not carry;
-#   verified-root-xnu  - ShengUfs always links vr_open / vr_verify_block / vr_xnu_crypto,
-#                        so the real verifier plus the explicitly empty anchor (zero key,
-#                        zero signed policies) is linked here rather than through
-#                        XNU_VERIFIED_ROOT_PROBE, whose bsd_init call site would also drag
-#                        in native_verified_root_probe.
-CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a -Wl,-force_load,{tree}/build/verified-root-xnu/libVerifiedRootProbe.a"
-CONFIG_XNU_RMX1901_ROOT_WINDOWS=n
-# The official storage stack: ShengUfs as NativeUfs, with the two block transports it
-# declares as dependencies. NativeAES is mandatory here, not optional: the baseline
-# script refuses NativeVirtioBlock and NativeRamBlock unless XNU_NATIVE_AES=1, and the
-# AES side is already satisfied (CRYPTO_BOOTSTRAP=prelinked, SOURCE_CORECRYPTO14).
-# SoftwareAES supplies the qualified AES personalities this board never had.
-CONFIG_XNU_NATIVE_UFS=y
-CONFIG_XNU_NATIVE_AES=y
-CONFIG_XNU_NATIVE_VIRTIO_BLOCK=y
-CONFIG_XNU_NATIVE_RAM_BLOCK=y
-# Left off deliberately: this define adds a bsd_init call to native_verified_root_probe,
-# a separate package probe this image does not need for a register read.
-CONFIG_XNU_VERIFIED_ROOT_PROBE=n
+CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a -Wl,-force_load,{tree}/build/rmx1901-windows/libRmx1901Windows.a"
+CONFIG_XNU_RMX1901_ROOT_WINDOWS=y
+CONFIG_XNU_NATIVE_UFS=n
+CONFIG_XNU_NATIVE_AES=n
+CONFIG_XNU_NATIVE_VIRTIO_BLOCK=n
+CONFIG_XNU_NATIVE_RAM_BLOCK=n
 CONFIG_XNU_NATIVE_MOBILE_DISPLAY=n
 CONFIG_XNU_NATIVE_LEGACY_DISPLAY=n
 CONFIG_XNU_ARMVIRT_PLATFORM=n

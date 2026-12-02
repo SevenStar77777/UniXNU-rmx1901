@@ -1,0 +1,98 @@
+name: chain30 - non-fatal UFS GCC/host peek (rmx1901-ufs-peek)
+# Why this run: native-ufs-probe=2 (NativeUfs inspect) reports through panic(), and this board
+# boots with panic_screen off, so the probe's numbers never reached a photograph: the device
+# showed the one-second frame and reset. The peek now lives in our own package/Rmx1971Pmgr.cpp,
+# reached from sheng_pmgr_run() (sheng-pmgr=2) inside bsd_init before AMFI's configuration
+# settings: same GCC 0x100000+0x77000/+0x9e000 windows, same GDSCR/AXI/AHB gating before
+# 0x1d84000, but it logs through IOLog and the boot-progress stage list and returns.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain30.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: record the switch
+        run: |
+          set +e
+          echo "chain30 non-fatal ufs peek" > 30-report.txt
+          grep -q '"rmx1901-ufs-peek=1"' board.toml && echo "peek_arg=1" >> 30-report.txt
+          if grep -q '"native-ufs-probe=2"' board.toml; then echo "probe_arg_still=2" >> 30-report.txt; fi
+          grep -q 'rmx1901-ufs-peek' package/Rmx1971Pmgr.cpp && echo "peek_source=ok" >> 30-report.txt
+          grep -q 'boot_progress_stage' package/Rmx1971Pmgr.cpp && echo "stage_hook=ok" >> 30-report.txt
+          grep -q '0x1d84000ULL' package/Rmx1971Pmgr.cpp && echo "host_window=ok" >> 30-report.txt
+          grep -q 'build-rmx1901-pmgr.py' board.toml && echo "pmgr_archive=ok" >> 30-report.txt
+          cat 30-report.txt
+          for want in peek_arg=1 peek_source=ok stage_hook=ok host_window=ok pmgr_archive=ok; do
+            grep -q "$want" 30-report.txt || { echo "gate failed: $want"; exit 1; }
+          done
+
+      - name: dispatch kernel build and watch
+        run: |
+          set +e
+          python3 tools/dispatch28.py > body.json
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch=failed" >> 30-report.txt
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 30-report.txt
+          CONC=""
+          for i in $(seq 1 200); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 40
+          done
+          echo "conclusion=$CONC" >> 30-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 30-report.txt 2>&1
+          if [ "$CONC" = "success" ]; then
+            gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> 30-report.txt 2>&1
+            F=$(find out -name "*.macho" | head -1)
+            if [ -n "$F" ]; then
+              echo "kernel=$F bytes=$(stat -c%s "$F")" >> 30-report.txt
+              echo "peek_arg_in_kernel=$(strings -a "$F" | grep -c 'rmx1901-ufs-peek')" >> 30-report.txt
+              echo "peek_first_in_kernel=$(strings -a "$F" | grep -c 'ufs-peek g=%08x')" >> 30-report.txt
+              echo "peek_second_in_kernel=$(strings -a "$F" | grep -c 'ufs-peek2 hc=%u')" >> 30-report.txt
+              echo "pmgr_in_kernel=$(strings -a "$F" | grep -c 'rmx1971-pmgr: ApplePMGRNub size=')" >> 30-report.txt
+              echo "probe_arg_in_kernel=$(strings -a "$F" | grep -c 'native-ufs-probe')" >> 30-report.txt
+              echo "shengufs_in_kernel=$(strings -a "$F" | grep -c 'NativeUfs')" >> 30-report.txt
+              echo "old_driver_in_kernel=$(strings -a "$F" | grep -c 'RMX1971 UFS: driver init')" >> 30-report.txt
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain30 non-fatal ufs peek" >> 30-report.txt 2>&1
+            fi
+          else
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw30.txt 2>&1
+            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component|FileNotFoundError|SyntaxError" raw30.txt | head -60; } >> 30-report.txt
+            { echo "--- raw tail ---"; tail -40 raw30.txt; } >> 30-report.txt
+          fi
+          cat 30-report.txt
+
+      - name: commit report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 30-report.txt 2>/dev/null || true
+          git commit -m "chain30 report" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

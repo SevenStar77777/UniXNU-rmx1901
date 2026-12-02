@@ -1,0 +1,39 @@
+--- recent runs ---
+46926021340 diag3 - run conclusions and job names null 2026-12-02T16:29:52Z 57910ee
+46925761635 diag2 - compare bootstrap log of a good and a bad run success 2026-12-02T16:28:01Z 6f0b2c4
+46925596235 diag - pull the build log of a failed kernel run success 2026-12-02T16:26:30Z aa836d4
+46922634695 UniXNU kernel for rmx1901 failure 2026-12-02T16:07:28Z 0024cff
+46922614195 chain32 - abort loop forensics (m9/m10) success 2026-12-02T16:07:20Z 0024cff
+46922614182 U-Boot for rmx1901 success 2026-12-02T16:07:20Z 0024cff
+46919375450 UniXNU kernel for rmx1901 failure 2026-12-02T15:49:53Z f43ed1c
+46919348953 chain32 - abort loop forensics (m9/m10) success 2026-12-02T15:49:45Z f43ed1c
+46919188839 U-Boot for rmx1901 success 2026-12-02T15:48:57Z e7c4429
+46915888949 chain32 - abort loop forensics (m9/m10) failure 2026-12-02T15:32:44Z 8a28567
+46915741081 U-Boot for rmx1901 success 2026-12-02T15:32:00Z c523fed
+46913647880 UniXNU kernel for rmx1901 failure 2026-12-02T15:21:50Z b7b95ee
+46913625353 chain32 - abort loop forensics (m9/m10) success 2026-12-02T15:21:43Z b7b95ee
+46913470722 U-Boot for rmx1901 success 2026-12-02T15:20:57Z 39362d8
+46907942493 UniXNU kernel for rmx1901 success 2026-12-02T14:53:38Z 14f273a
+46907921626 chain32 - abort loop forensics (m9) success 2026-12-02T14:53:31Z 14f273a
+46907837125 U-Boot for rmx1901 success 2026-12-02T14:53:06Z d174fac
+46907733341 U-Boot for rmx1901 success 2026-12-02T14:52:35Z a9fe616
+46905971829 UniXNU kernel for rmx1901 failure 2026-12-02T14:43:42Z 0936038
+46905953834 chain32 - abort loop forensics (m9) success 2026-12-02T14:43:36Z 0936038
+46905875415 U-Boot for rmx1901 success 2026-12-02T14:43:12Z 12207fd
+46897728604 UniXNU kernel for rmx1901 success 2026-12-02T14:00:47Z 8ac2f59
+46897703914 chain31 - board storage path (sweet-ufs + SHNGROOT), build 2 success 2026-12-02T14:00:39Z 8ac2f59
+46894602544 UniXNU kernel for rmx1901 failure 2026-12-02T13:43:46Z ed029b7
+46894554461 chain31 - back to the board storage path (device-local UFS driver + SHNGROOT) success 2026-12-02T13:43:30Z ed029b7
+===== run 46907942493 =====
+conclusion=success status=completed sha=14f273a3a2edf6062b65c5a7579553df58fbe697 name=UniXNU kernel for rmx1901
+job 143555197077 [success] build | steps: Set up job=success, Check out UniXNU=success, Check out the device repository=success, Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success, Check the inputs=success, Install host tools=success, Report the runner toolchain=success, Prepare inputs=success, Run pre-build steps=skipped, Build kernel=success, Build userdata=skipped, Build payload=success, Upload the kernel and payload=success, Collect the text logs=success, Upload the build logs=success, Summary=success, Remove proprietary inputs=success, Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success, Post Check out the device repository=success, Post Check out UniXNU=success, Complete job=success
+artifact unixnu-rmx1901-logs-1 3765530
+artifact rmx1971-xnu-1 21523646
+===== run 46919375450 =====
+conclusion=failure status=completed sha=f43ed1ca66cc1534a0cb32cbec882dd595b69f5e name=UniXNU kernel for rmx1901
+job 143596252147 [failure] build | steps: Set up job=success, Check out UniXNU=success, Check out the device repository=success, Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success, Check the inputs=success, Install host tools=success, Report the runner toolchain=success, Prepare inputs=success, Run pre-build steps=skipped, Build kernel=failure, Build userdata=skipped, Build payload=skipped, Upload the kernel and payload=success, Collect the text logs=success, Upload the build logs=success, Summary=success, Remove proprietary inputs=success, Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped, Post Check out the device repository=success, Post Check out UniXNU=success, Complete job=success
+artifact unixnu-rmx1901-logs-1 1440545
+===== run 46922634695 =====
+conclusion=failure status=completed sha=0024cff5fb57a979b339e6ca068a58d40d06ee24 name=UniXNU kernel for rmx1901
+job 143608239481 [failure] build | steps: Set up job=success, Check out UniXNU=success, Check out the device repository=success, Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success, Check the inputs=success, Install host tools=success, Report the runner toolchain=success, Prepare inputs=success, Run pre-build steps=skipped, Build kernel=failure, Build userdata=skipped, Build payload=skipped, Upload the kernel and payload=success, Collect the text logs=success, Upload the build logs=success, Summary=success, Remove proprietary inputs=success, Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped, Post Check out the device repository=success, Post Check out UniXNU=success, Complete job=success
+artifact unixnu-rmx1901-logs-1 1558344

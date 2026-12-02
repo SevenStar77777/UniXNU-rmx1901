@@ -1,0 +1,6 @@
+chain24 v1
+panel_rc=0
+markers=ok
+ package/BootProgress.c     | 22 ++++++++++++++++++----
+ package/BootProgressCore.h |  2 +-
+ 2 files changed, 19 insertions(+), 5 deletions(-)

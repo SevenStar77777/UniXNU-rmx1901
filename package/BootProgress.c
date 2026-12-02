@@ -331,12 +331,26 @@ static void draw(unsigned now) {
     snprintf(b,sizeof(b),"PC %us p%d %.10s %llx/%x | %us p%d %.10s %llx/%x",a->second,a->pid,a->name,a->pc,(unsigned)a->psr,c->second,c->pid,c->name,c->pc,(unsigned)c->psr);
     line(12+i,b,0xffaaaaaa);
   }
-  bar(16," Kernel console (latest lines; an IRQ-off hard lock stops refresh)",0xffffff00,BP_BAR_SECTION);
+  bar(16," KERNEL CONSOLE ring, paged - an IRQ-off hard lock freezes the page",0xffffff00,BP_BAR_SECTION);
   {
-    unsigned last=visible->logs[visible->log_row][0] ? visible->log_row : (visible->log_row+BP_LOGS-1)%BP_LOGS;
-    for (unsigned i=0;i<7;++i) line(17+i,visible->logs[(last+BP_LOGS-6+i)%BP_LOGS],0xffffffff);
+    /* chain24: absolute index of every ring line is its own number: line k lives
+       at logs[k % BP_LOGS] because log_row advances with log_lines. Page 0 is the
+       newest 7 lines, later pages walk back in time, and the page changes every
+       6 s so a photograph can reach text older than the newest screenful. */
+    const unsigned newest=visible->log_lines;
+    const unsigned have=newest+1<BP_LOGS?newest+1:(unsigned)BP_LOGS;
+    unsigned pages=(have+6)/7; if(!pages)pages=1;
+    const unsigned page=(now/6)%pages;
+    const unsigned off=page*7;
+    const unsigned span=have>off?(have-off<7?have-off:7):0;
+    const unsigned abs0=newest+1-have+(have-span-off);
+    snprintf(b,sizeof(b),"KERNEL CONSOLE page %u/%u rows %u..%u of %u (ring %u lines)",
+      page+1,pages,abs0,abs0+span,have,(unsigned)BP_LOGS);
+    bar(16,b,0xffffff00,BP_BAR_SECTION);
+    for(unsigned i=0;i<7;++i)
+      line(17+i,i<span?visible->logs[(abs0+i)%BP_LOGS]:"",0xffffffff);
   }
-  if(exit_snapshot.total) {
+  if(exit_snapshot.total && (((now/6)&1)==0)) {
     snprintf(b,sizeof(b)," Process exits: total=%u nonzero-status-or-reason=%u dropped=%u; FAIL rows persist across normal exits",
       exit_snapshot.total,exit_snapshot.failed,__atomic_load_n(&exit_dropped,__ATOMIC_RELAXED));
     bar(16,b,0xffffff00,BP_BAR_SECTION);

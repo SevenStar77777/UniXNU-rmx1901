@@ -1,0 +1,13 @@
+chain29 probe stage 2
+probe_arg=2
+shengufs=ok
+ufs_cfg=ok
+run_id=46867818533
+conclusion=success
+build success : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=success | Build userdata=skipped | Build payload=success | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
+kernel=out/kernel/kernel.macho bytes=52699136
+probe_arg_in_kernel=1
+shengufs_in_kernel=121
+inspect_string_in_kernel=2
+old_driver_in_kernel=0
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-46867818533

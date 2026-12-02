@@ -104,14 +104,13 @@ kernel_args = [
   "armcpu-timer-intid=19",
   "sheng-pmgr=2",
   "amfi_get_out_of_my_way=1",
-  # chain29: NativeUfs reads native-ufs-probe as a probe STAGE, not a switch. The value 1
-  # matched no branch in NativeUfs::start, so the v6 image only incremented the call
-  # counter: the panel showed CMD n=0, UFS requests=0 and no NativeUfs output at all.
-  # Stage 2 is inspect(): it maps GCC +0x77000 and +0x9e000, reads the GDSC power state
-  # and the AXI/AHB gate bits, and only if those say the controller is powered does it
-  # read CAP/VER/IS/HCS/HCE/UTRLBA at 0x1d84000. Nothing is written, and the values are
-  # reported through panic() so they land on the panel ring.
-  "native-ufs-probe=2",
+  # chain30: probe=2 (NativeUfs inspect) answered its question by panicking, and this board
+  # has panic_screen off, so the probe's numbers never reached a photograph: the device
+  # showed the one-second frame and reset. The read-only peek now lives in our own
+  # Rmx1971Pmgr.cpp (rmx1901-ufs-peek=1): same GCC +0x77000/+0x9e000 windows, same
+  # GDSC/AXI/AHB gating before 0x1d84000, but it reports through IOLog and the panel stage
+  # list, so the machine keeps booting and the values stay on screen.
+  "rmx1901-ufs-peek=1",
   # From the sirius (SDM710) bring-up: load /sbin/launchd directly in DEVELOPMENT
   # and report its errno instead of silently falling back to the shared cache path.
   "launchdsuffix=release",
@@ -120,7 +119,7 @@ kernel_args = [
   # errno 8 on the launchdsuffix=release path). rmx1901-skip-exec-policy.patch
   # records the answer and lets the image run when this arg is set.
   "rmx1901-skip-cs=1",
-  "sheng-build-tag=rmx1901-m3",
+  "sheng-build-tag=rmx1901-m4",
 ]
 
 [payload.adt]

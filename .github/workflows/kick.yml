@@ -2,8 +2,9 @@ name: kick - re-run chain32 with the current patch
 # chain32 only listens to pushes on its own file; this one-liner exists so a patch
 # change can be verified without re-typing chain32. chain32 does the gate check,
 # dispatches the kernel build and writes 32-report.txt.
-# m11: the probe moved in front of the KERN_SUCCESS check, so it fires whenever the
-# arm_fast_fault branch runs, not only when that fast fault actually succeeded.
+# m12: the probe is anchored at the kernel abort entry (unique panic string), because
+# the previous anchor sat in a branch this kernel never takes.
+# m12b: trigger after re-anchoring.
 on:
   push:
     branches: [main]

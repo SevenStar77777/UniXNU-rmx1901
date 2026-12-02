@@ -1,10 +1,11 @@
 diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
-@@ -1848,3 +1848,47 @@
+@@ -2671,5 +2671,43 @@
+ 		if (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {
+ 			panic_with_thread_kernel_state("Unexpected fault in kernel static region", state);
  		}
- 
-+		/* rmx1901 m11: what arm_fast_fault returned for abort n (one line per 64). */
++		/* rmx1901 m12: KA line from the kernel abort entry, not the recovered branch. */
 +		{
 +			#undef boot_progress_stage
 +			extern void boot_progress_stage(const char *text) __attribute__((weak));
@@ -13,39 +14,33 @@ diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 +			char ka_tmp[24];
 +			char *ka_p;
 +			unsigned long long ka_v;
-+			unsigned ka_d;
-+			int ka_i, ka_n2;
++			int ka_n2;
 +
 +			if (boot_progress_stage != NULL) {
 +				ka_n++;
-+				if ((ka_n & 63) == 1) {
++				if ((ka_n & 7) == 1) {
 +					#define RMX_KA_CPY(dst, lit) do { const char *rmx_ka_l = (lit); \
 +						while (*rmx_ka_l != '\0') { *(dst)++ = *rmx_ka_l++; } } while (0)
++					#define RMX_KA_HEX(dst, val, digits) do { unsigned long long rmx_h_ = (val); int rmx_i_; \
++						for (rmx_i_ = (digits) - 1; rmx_i_ >= 0; rmx_i_--) { unsigned rmx_d_ = (unsigned)((rmx_h_ >> (rmx_i_ * 4)) & 0xfU); \
++						*(dst)++ = (char)(rmx_d_ < 10U ? ('0' + (int)rmx_d_) : ('a' + (int)rmx_d_ - 10)); } } while (0)
 +					ka_p = ka_msg;
 +					RMX_KA_CPY(ka_p, "KA n=");
 +					ka_v = ka_n; ka_n2 = 0;
-+					do { ka_tmp[ka_n2++] = (char)('0' + (int)(ka_v % 10U)); ka_v /= 10U; } while (ka_v != 0);
-+					while (ka_n2 > 0) { *ka_p++ = ka_tmp[--ka_n2]; }
-+					RMX_KA_CPY(ka_p, " elr=");
-+					ka_v = ((unsigned long long)get_saved_state_pc(state)) & 0xFFFFFFFFFFULL;
-+					for (ka_i = 9; ka_i >= 0; ka_i--) {
-+						ka_d = (unsigned)((ka_v >> (ka_i * 4)) & 0xfU);
-+						*ka_p++ = (char)(ka_d < 10U ? ('0' + (int)ka_d) : ('a' + (int)ka_d - 10));
-+					}
-+					RMX_KA_CPY(ka_p, " far=");
-+					ka_v = ((unsigned long long)fault_addr) & 0xFFFFFFFFFFULL;
-+					for (ka_i = 9; ka_i >= 0; ka_i--) {
-+						ka_d = (unsigned)((ka_v >> (ka_i * 4)) & 0xfU);
-+						*ka_p++ = (char)(ka_d < 10U ? ('0' + (int)ka_d) : ('a' + (int)ka_d - 10));
-+					}
-+					RMX_KA_CPY(ka_p, " r=");
-+					ka_v = (unsigned long long)(unsigned)result; ka_n2 = 0;
 +					do { ka_tmp[ka_n2++] = (char)('0' + (int)(ka_v % 10U)); ka_v /= 10U; } while (ka_v != 0 && ka_n2 < 20);
 +					while (ka_n2 > 0) { *ka_p++ = ka_tmp[--ka_n2]; }
++					RMX_KA_CPY(ka_p, " pc=");
++					RMX_KA_HEX(ka_p, (unsigned long long)get_saved_state_pc(state), 10);
++					RMX_KA_CPY(ka_p, " far=");
++					RMX_KA_HEX(ka_p, (unsigned long long)fault_addr, 10);
++					RMX_KA_CPY(ka_p, " esr=");
++					RMX_KA_HEX(ka_p, (unsigned long long)esr, 8);
 +					*ka_p = '\0';
 +					boot_progress_stage(ka_msg);
++					#undef RMX_KA_HEX
 +					#undef RMX_KA_CPY
 +				}
 +			}
 +		}
- 		if (result == KERN_SUCCESS) {
+ 
+ 		/* check to see if it is just a pmap ref/modify fault */

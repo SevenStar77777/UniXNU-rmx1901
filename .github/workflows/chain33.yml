@@ -1,5 +1,5 @@
-name: chain33 - m12 KA probe gate build publish
-# Gate diagnostics land in 33-report.txt, which the last step commits even on failure.
+name: chain33 - KA probe gate build publish
+# Gate: prove the probe patch still applies to the pinned xnu base, then build.
 on:
   push:
     branches: [main]
@@ -13,8 +13,7 @@ defaults:
   run:
     shell: bash --noprofile --norc {0}
 env:
-  SLEH: https://raw.githubusercontent.com/apple-oss-distributions/xnu/xnu-12377.121.6/osfmk/arm64/sleh.c
-  ZBP: https://raw.githubusercontent.com/UniXNU/UniXNU/main/patches/xnu/zzz-boot-progress.patch
+  SLEH: https://raw.githubusercontent.com/apple-oss-distributions/xnu/xnu-10063.141.1/osfmk/arm64/sleh.c
 jobs:
   go:
     runs-on: ubuntu-latest
@@ -26,69 +25,22 @@ jobs:
           set +e
           R=33-report.txt
           P=patches/xnu/rmx1901-post-exec-tlb-flush.patch
-          INC=patches/xnu/rmx1901-ka-probe.inc
           {
-            echo "chain33 m13 KA probe at the kernel abort entry"
+            echo "chain33 m13 KA probe at handle_kernel_abort entry"
             echo "head=$(git rev-parse --short HEAD)"
           } > $R
-          rm -rf /tmp/base /tmp/w /tmp/v
-          mkdir -p /tmp/base/osfmk/arm64
-          CODE=$(curl -sS -o /tmp/base/osfmk/arm64/sleh.c -w '%{http_code}' --retry 3 --retry-delay 2 "$SLEH")
-          echo "curl_code=$CODE sleh_bytes=$(stat -c%s /tmp/base/osfmk/arm64/sleh.c 2>/dev/null || echo 0) sleh_sha=$(sha256sum /tmp/base/osfmk/arm64/sleh.c | cut -d' ' -f1)" >> $R
-          ZCODE=$(curl -sS -o /tmp/zbp.patch -w '%{http_code}' --retry 3 --retry-delay 2 "$ZBP")
-          echo "zbp_code=$ZCODE zbp_bytes=$(stat -c%s /tmp/zbp.patch 2>/dev/null || echo 0)" >> $R
-          mkdir -p /tmp/w && cp -r /tmp/base/osfmk /tmp/w/
-          cd /tmp/w
-          git init -q .
-          git add -A
-          git -c user.email=ci@users.noreply.github.com -c user.name=rmx1901-ci commit -qm apple
-          git apply /tmp/zbp.patch
-          echo "zbp_apply_rc=$?" >> "$GITHUB_WORKSPACE/$R"
-          echo "anchor_line_after_boot_progress=$(grep -n 'Unexpected fault in kernel static region' osfmk/arm64/sleh.c | cut -d: -f1)" >> "$GITHUB_WORKSPACE/$R"
-          git add -A
-          git -c user.email=ci@users.noreply.github.com -c user.name=rmx1901-ci commit -qm boot-progress
-          python3 - "$GITHUB_WORKSPACE/$INC" >> "$GITHUB_WORKSPACE/$R" 2>&1 <<'PY'
-          import sys
-          inc = open(sys.argv[1]).read()
-          path = 'osfmk/arm64/sleh.c'
-          s = open(path).read()
-          a = '\t\t\tpanic_with_thread_kernel_state("Unexpected fault in kernel static region", state);\n'
-          n = s.count(a)
-          print('anchor_hits', n)
-          if n != 1:
-              raise SystemExit(1)
-          i = s.index(a) + len(a)
-          print('after_anchor', repr(s[i:i + 6]))
-          if s[i:i + 4] != '\t\t}\n':
-              raise SystemExit(2)
-          s = s[:i + 4] + inc + s[i + 4:]
-          open(path, 'w').write(s)
-          print('inserted_lines', inc.count('\n'))
-          PY
-          git diff > "$GITHUB_WORKSPACE/$P"
-          echo "patch_sha=$(sha256sum "$GITHUB_WORKSPACE/$P" | cut -d' ' -f1) patch_bytes=$(stat -c%s "$GITHUB_WORKSPACE/$P")" >> "$GITHUB_WORKSPACE/$R"
-          head -6 "$GITHUB_WORKSPACE/$P" >> "$GITHUB_WORKSPACE/$R"
-          mkdir -p /tmp/v && cp -r /tmp/base/osfmk /tmp/v/
-          cd /tmp/v
-          git init -q .
-          git apply /tmp/zbp.patch
-          git apply --check -v "$GITHUB_WORKSPACE/$P" > /tmp/apply.txt 2>&1
+          echo "patch_bytes=$(stat -c%s $P) patch_sha=$(sha256sum $P | cut -d' ' -f1)" >> $R
+          grep -n '^@@' $P >> $R
+          rm -rf /tmp/w && mkdir -p /tmp/w/osfmk/arm64
+          CODE=$(curl -sS -o /tmp/w/osfmk/arm64/sleh.c -w '%{http_code}' --retry 3 --retry-delay 2 "$SLEH")
+          echo "curl_code=$CODE sleh_bytes=$(stat -c%s /tmp/w/osfmk/arm64/sleh.c) sleh_sha=$(sha256sum /tmp/w/osfmk/arm64/sleh.c | cut -d' ' -f1)" >> $R
+          echo "abort_entry_line=$(grep -n 'handle_kernel_abort(arm_saved_state_t \*state, uint32_t esr' /tmp/w/osfmk/arm64/sleh.c | cut -d: -f1)" >> $R
+          cd /tmp/w && git init -q .
+          git apply --check -v "$GITHUB_WORKSPACE/$P" > /tmp/a.txt 2>&1
           ARC=$?
           echo "apply_rc=$ARC" >> "$GITHUB_WORKSPACE/$R"
-          head -20 /tmp/apply.txt >> "$GITHUB_WORKSPACE/$R"
-          echo "patch_applies_to_real_sleh=$([ $ARC -eq 0 ] && echo 1 || echo 0)" >> "$GITHUB_WORKSPACE/$R"
-          cd "$GITHUB_WORKSPACE"
-          git config user.name "rmx1901-ci"
-          git config user.email "ci@users.noreply.github.com"
-          git add "$P"
-          git commit -m "chain33: KA patch rebased on the boot-progress layer" || true
-          for i in 1 2 3; do
-            git fetch origin main || true
-            git rebase origin/main || git rebase --abort || true
-            git push && break
-            sleep 5
-          done
-          echo "patch_pushed_head=$(git rev-parse --short HEAD)" >> "$GITHUB_WORKSPACE/$R"
+          head -10 /tmp/a.txt >> "$GITHUB_WORKSPACE/$R"
+          echo "patch_applies_to_base=$([ $ARC -eq 0 ] && echo 1 || echo 0)" >> "$GITHUB_WORKSPACE/$R"
           cat "$GITHUB_WORKSPACE/$R"
       - name: dispatch the kernel build and watch
         env:
@@ -96,8 +48,7 @@ jobs:
         run: |
           set +e
           R=33-report.txt
-          grep -q 'patch_applies_to_real_sleh=1' $R || { echo "build_skipped=patch_does_not_apply" >> $R; exit 0; }
-          sleep 8
+          grep -q 'patch_applies_to_base=1' $R || { echo "build_skipped=patch_does_not_apply" >> $R; exit 0; }
           python3 tools/dispatch28.py > body.json
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json || echo "dispatch=failed" >> $R
           sleep 25
@@ -106,7 +57,6 @@ jobs:
           CONC=""
           for i in $(seq 1 200); do
             read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
-            echo "$i $ST $CN"
             if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
             sleep 40
           done
@@ -115,13 +65,13 @@ jobs:
             gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> $R 2>&1
             F=$(find out -name "*.macho" | head -1)
             if [ -n "$F" ]; then
-              echo "kernel=$F bytes=$(stat -c%s "$F")" >> $R
+              echo "kernel=$F bytes=$(stat -c%s "$F") sha=$(sha256sum "$F" | cut -d' ' -f1)" >> $R
               echo "ka_line_in_kernel=$(strings -a "$F" | grep -c 'KA n=')" >> $R
               gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain33 m13 KA at the abort entry" >> $R 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log > raw33.txt 2>&1
-            { echo "--- errors ---"; grep -n -i -E "error:|patch failed|does not apply|undefined|ld: |sleh" raw33.txt | head -60; echo "--- tail ---"; tail -40 raw33.txt; } >> $R
+            { echo "--- errors ---"; grep -n -E "error:|patch failed|does not apply|ld: |Undefined" raw33.txt | grep -v 'exit 1' | head -40; echo "--- tail ---"; tail -30 raw33.txt; } >> $R
           fi
           true
       - name: commit the report

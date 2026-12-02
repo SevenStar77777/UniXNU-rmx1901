@@ -31,12 +31,11 @@ jobs:
           P=patches/xnu/rmx1901-post-exec-tlb-flush.patch
           grep -q 'RMX_KA_DEC(rmx_ka_n)' "$P" && echo "ka_panel_call=on" >> $R
           grep -q 'KA n=' "$P" && echo "ka_line=on" >> $R
-          grep -q 'Unexpected fault in kernel static region' "$P" && echo "anchor_kernel_abort=on" >> $R
           echo "patch_sha=$(sha256sum "$P" | cut -d' ' -f1) patch_bytes=$(stat -c%s "$P")" >> $R
           rm -rf /tmp/shape && mkdir -p /tmp/shape/osfmk/arm64
           cd /tmp/shape
           CODE=$(curl -sS -o osfmk/arm64/sleh.c -w '%{http_code}' --retry 3 --retry-delay 2 "$SLEH")
-          echo "curl_code=$CODE sleh_bytes=$(stat -c%s osfmk/arm64/sleh.c 2>/dev/null || echo 0)" >> "$GITHUB_WORKSPACE/$R"
+          echo "curl_code=$CODE sleh_bytes=$(stat -c%s osfmk/arm64/sleh.c 2>/dev/null || echo 0) sleh_sha=$(sha256sum osfmk/arm64/sleh.c | cut -d' ' -f1)" >> "$GITHUB_WORKSPACE/$R"
           echo "sleh_anchor_hits=$(grep -c 'Unexpected fault in kernel static region' osfmk/arm64/sleh.c 2>/dev/null || echo 0)" >> "$GITHUB_WORKSPACE/$R"
           git init -q .
           git apply --check -v "$GITHUB_WORKSPACE/$P" > /tmp/apply.txt 2>&1
@@ -44,6 +43,19 @@ jobs:
           echo "apply_rc=$ARC" >> "$GITHUB_WORKSPACE/$R"
           head -20 /tmp/apply.txt >> "$GITHUB_WORKSPACE/$R"
           echo "patch_applies_to_real_sleh=$([ $ARC -eq 0 ] && echo 1 || echo 0)" >> "$GITHUB_WORKSPACE/$R"
+          echo "--- diag ---" >> "$GITHUB_WORKSPACE/$R"
+          sed -n '2646,2650p' osfmk/arm64/sleh.c | cat -A >> "$GITHUB_WORKSPACE/$R"
+          python3 - "$GITHUB_WORKSPACE/$P" osfmk/arm64/sleh.c >> "$GITHUB_WORKSPACE/$R" 2>&1 <<'PY'
+          import sys
+          p = open(sys.argv[1], 'rb').read().split(b'\n')
+          print('HUNK', p[2].decode())
+          for i in range(3, 6):
+              print('PL', i, repr(p[i]))
+          s = open(sys.argv[2], 'rb').read().split(b'\n')
+          for i in range(2643, 2651):
+              print('FL', i + 1, repr(s[i]))
+          print('EQ1', s[2646][1:] == p[3][1:])
+          PY
           cat "$GITHUB_WORKSPACE/$R"
       - name: dispatch the kernel build and watch
         env:

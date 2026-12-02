@@ -47,8 +47,8 @@ archives = [
   "component:ShengUfs",
   "component:VirtioMmioBlock",
   "component:RamBlock",
-  # Both transports subclass the prelinked IOBlockStorageDevice, so the link needs each
-  # force-loaded archive to carry a bindings.json beside it. The upstream recipe for that
+  # Both transports subclass the prelinked IOBlockStorageDevice, so each force-loaded
+  # archive needs a bindings.json beside it. The upstream recipe for that
   # (build-virtio-mmio-bindings.py) reads build/storage-abi/interface-audit.json, which
   # only the image4 ignition qualification produces; the working fallback binds against
   # scripts/data/native-storage-original-bindings.S, taken from this board's own pinned
@@ -56,6 +56,11 @@ archives = [
   # what the baseline re-audit hashes next to the archive.
   "build-rmx1901-storage-bindings.py --component VirtioMmioBlock --directory build/virtio-mmio-block",
   "build-rmx1901-storage-bindings.py --component RamBlock --directory build/ram-block",
+  # ShengUfs links vr_open / vr_open_header / vr_verify_block / vr_xnu_crypto and reads
+  # verified_root_key / policies / count. This archive compiles the real VerifiedRoot
+  # verifier and ships an explicitly empty anchor: zero key, zero signed policies, so a
+  # root mount fails closed at VR_KEY instead of passing unverified.
+  "build-rmx1901-verified-root.py",
   "build-libpthread-kernel.py",
   "build-rmx1901-probes.py",
   "build-boot-progress.py",

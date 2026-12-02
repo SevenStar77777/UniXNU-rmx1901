@@ -4,6 +4,10 @@ name: chain32 - abort loop forensics (m9)
 # pid 1 is sampled in EL1 on every IRQ and never once in EL0, cycling through
 # sleh_synchronous / arm_fast_fault / bcopyin with far pinned at 0x16f969580.
 # This build adds the m9 forensics: the ELR of the faulting kernel instruction.
+#
+# build 2: attempt 1 died on "corrupt patch ...:41" - a hand-counted hunk header.
+# The hunk is now generated against the pristine file and verified locally with
+# git apply --check, and the probe uses kprintf (already called in sleh.c).
 on:
   push:
     branches: [main]
@@ -27,7 +31,7 @@ jobs:
       - name: record the switch
         run: |
           set +e
-          echo "chain32 abort loop forensics (m9)" > 32-report.txt
+          echo "chain32 abort loop forensics (m9) build 2" > 32-report.txt
           echo "head=$(git rev-parse --short HEAD)" >> 32-report.txt
           grep -q 'rmxKA n=' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "ka_forensics=on" >> 32-report.txt
           grep -q 'flush_mmu_tlb_region' patches/xnu/rmx1901-post-exec-tlb-flush.patch && echo "tlb_flush_kept=on" >> 32-report.txt
@@ -65,11 +69,11 @@ jobs:
               echo "ka_string_in_kernel=$(strings -a "$F" | grep -c 'rmxKA n=')" >> 32-report.txt
               echo "old_driver_in_kernel=$(strings -a "$F" | grep -c 'RMX1971 UFS: driver init')" >> 32-report.txt
               echo "window_in_kernel=$(strings -a "$F" | grep -c 'SHNGROOT')" >> 32-report.txt
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain32 abort loop forensics m9" >> 32-report.txt 2>&1
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain32 abort loop forensics m9 build2" >> 32-report.txt 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw32.txt 2>&1
-            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component|FileNotFoundError|SyntaxError|patch failed|does not apply" raw32.txt | head -60; } >> 32-report.txt
+            { echo "--- failing lines ---"; grep -n -i -E "error:|undefined|duplicate symbol|requires|not found|unknown component|FileNotFoundError|SyntaxError|patch failed|does not apply|corrupt patch" raw32.txt | head -60; } >> 32-report.txt
             { echo "--- raw tail ---"; tail -30 raw32.txt; } >> 32-report.txt
           fi
           cat 32-report.txt

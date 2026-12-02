@@ -1,31 +1,57 @@
 diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
-@@ -1848,6 +1848,28 @@
+@@ -1848,6 +1848,54 @@
  		}
  
  		if (result == KERN_SUCCESS) {
-+			/* rmx1901: keep the recovered abort loop readable on the stage block. */
-+			if (recover != NULL) {
-+				extern void flush_mmu_tlb_region(vm_offset_t va, unsigned length);
-+				flush_mmu_tlb_region(fault_addr & ~(vm_offset_t)(PAGE_SIZE - 1),
-+				    (unsigned)PAGE_SIZE);
-+			}
-+			/* m10 v3: the stage list stops scrolling at about 2s, so a line written
-+			 * here stays on the panel. boot_progress_stage is a plain symbol of
-+			 * package/BootProgress.c (the m9 kernel exports _boot_progress_stage). */
++			/* rmx1901 m10 v4: publish one KA line per 64 recovered aborts. Hand formatted:
++			 * the kernel build refuses a local snprintf declaration in this file. */
 +			{
-+				extern int snprintf(char *, size_t, const char *, ...);
-+				extern void boot_progress_stage(const char *text);
++				extern void boot_progress_stage(const char *text) __attribute__((weak));
 +				static unsigned long long ka_n;
-+				ka_n++;
-+				if ((ka_n & 63) == 1) {
-+					char ka_msg[64];
-+					snprintf(ka_msg, sizeof(ka_msg), "KA n=%llu elr=%llx far=%llx", ka_n,
-+					    (unsigned long long)get_saved_state_pc(state) & 0xFFFFFFFFFFULL,
-+					    (unsigned long long)fault_addr & 0xFFFFFFFFFFULL);
-+					boot_progress_stage(ka_msg);
++				char ka_msg[80];
++				char ka_tmp[24];
++				char *ka_p;
++				unsigned long long ka_v;
++				unsigned ka_d;
++				int ka_i, ka_n2;
++
++				if (boot_progress_stage == NULL) {
++					return;
 +				}
++				ka_n++;
++				if ((ka_n & 63) != 1) {
++					return;
++				}
++				#define RMX_KA_CPY(dst, lit) do { const char *rmx_ka_l = (lit); \
++					while (*rmx_ka_l != '\0') { *(dst)++ = *rmx_ka_l++; } } while (0)
++				ka_p = ka_msg;
++				RMX_KA_CPY(ka_p, "KA n=");
++				ka_v = ka_n;
++				ka_n2 = 0;
++				do {
++					ka_tmp[ka_n2++] = (char)('0' + (int)(ka_v % 10U));
++					ka_v /= 10U;
++				} while (ka_v != 0);
++				while (ka_n2 > 0) {
++					*ka_p++ = ka_tmp[--ka_n2];
++				}
++				RMX_KA_CPY(ka_p, " elr=");
++				ka_v = ((unsigned long long)get_saved_state_pc(state)) & 0xFFFFFFFFFFULL;
++				for (ka_i = 9; ka_i >= 0; ka_i--) {
++					ka_d = (unsigned)((ka_v >> (ka_i * 4)) & 0xfU);
++					*ka_p++ = (char)(ka_d < 10U ? ('0' + (int)ka_d) : ('a' + (int)ka_d - 10));
++				}
++				RMX_KA_CPY(ka_p, " far=");
++				ka_v = ((unsigned long long)fault_addr) & 0xFFFFFFFFFFULL;
++				for (ka_i = 9; ka_i >= 0; ka_i--) {
++					ka_d = (unsigned)((ka_v >> (ka_i * 4)) & 0xfU);
++					*ka_p++ = (char)(ka_d < 10U ? ('0' + (int)ka_d) : ('a' + (int)ka_d - 10));
++				}
++				*ka_p = '\0';
++				boot_progress_stage(ka_msg);
++				#undef RMX_KA_CPY
 +			}
  			return;
  		}

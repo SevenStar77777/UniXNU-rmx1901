@@ -1,7 +1,9 @@
 chain33 m13 KA probe at the kernel abort entry
-head=5ad6cae
+head=702a8db
 curl_code=200 sleh_bytes=105843 sleh_sha=4eeb208fb2510bfdc0338d1a1d7d2d702fe9eb65d332eea388720ef6574375d1
-inc_bytes=1029 inc_tabs=21
+zbp_code=200 zbp_bytes=11254
+zbp_apply_rc=1
+anchor_line_after_boot_progress=2648
 anchor_hits 1
 after_anchor '\t\t}\n\n\t'
 inserted_lines 21
@@ -15,7 +17,7 @@ index 0554aa8..6625e18 100644
 apply_rc=0
 Checking patch osfmk/arm64/sleh.c...
 patch_applies_to_real_sleh=1
-run_id=46949624478
+run_id=46951920665
 conclusion=failure
 --- errors ---
 --- tail ---

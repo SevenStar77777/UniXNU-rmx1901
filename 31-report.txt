@@ -3,6 +3,58 @@ series_driver=on
 series_window=on
 defconfig_windows=on
 defconfig_ufs=off
-board_still_shengufs=1
 windows_archive=on
 tag_m8=1
+run_id=46890989117
+conclusion=failure
+build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=failure | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
+--- failing lines ---
+138:build	Build kernel	2026-12-02T13:35:37.8364150Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
+139:build	Build kernel	2026-12-02T13:35:37.8368540Z Undefined symbols for architecture arm64:
+154:build	Build kernel	2026-12-02T13:35:37.8395550Z ld: symbol(s) not found for architecture arm64
+155:build	Build kernel	2026-12-02T13:35:37.8396360Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+160:build	Build kernel	2026-12-02T13:35:37.8419470Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+205:build	Build kernel	2026-12-02T13:40:15.3189500Z ld: symbol(s) not found for architecture arm64
+206:build	Build kernel	2026-12-02T13:40:15.3196350Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+211:build	Build kernel	2026-12-02T13:40:15.3240950Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+--- raw tail ---
+build	Build kernel	2026-12-02T13:36:32.7995540Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-probes.py
+build	Build kernel	2026-12-02T13:36:34.5658240Z == kernel: archive-07-build-boot-progress
+build	Build kernel	2026-12-02T13:36:34.5660060Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-boot-progress.py
+build	Build kernel	2026-12-02T13:36:38.1208060Z == kernel: archive-08-build-rmx1901-pmgr
+build	Build kernel	2026-12-02T13:36:38.1211550Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-pmgr.py
+build	Build kernel	2026-12-02T13:36:38.7141720Z == kernel: archive-09-build-rmx1901-windows
+build	Build kernel	2026-12-02T13:36:38.7143530Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-windows.py
+build	Build kernel	2026-12-02T13:36:39.6644640Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
+build	Build kernel	2026-12-02T13:40:15.3034660Z   "IOBlockStorageDevice::doGetProvisionStatus(unsigned long long, unsigned long long, unsigned int*, IOBlockStorageProvisionDeviceExtent*, unsigned long long)", referenced from:
+build	Build kernel	2026-12-02T13:40:15.3038780Z       vtable for Rmx1901WindowBlock in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3040290Z   "IOBlockStorageDevice::init(OSDictionary*)", referenced from:
+build	Build kernel	2026-12-02T13:40:15.3043590Z       vtable for Rmx1901WindowBlock in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3047100Z   "IOBlockStorageDevice::doUnmap(IOBlockStorageDeviceExtent*, unsigned int, unsigned int)", referenced from:
+build	Build kernel	2026-12-02T13:40:15.3049440Z       vtable for Rmx1901WindowBlock in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3051000Z   "IOBlockStorageDevice::IOBlockStorageDevice(OSMetaClass const*)", referenced from:
+build	Build kernel	2026-12-02T13:40:15.3052820Z       Rmx1901WindowBlock::Rmx1901WindowBlock(OSMetaClass const*) in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3055510Z       Rmx1901WindowBlock::Rmx1901WindowBlock(OSMetaClass const*) in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3058080Z       Rmx1901WindowBlock::MetaClass::alloc() const in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3060140Z       Rmx1901WindowBlock::Rmx1901WindowBlock() in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3061810Z       Rmx1901WindowBlock::Rmx1901WindowBlock() in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3068080Z   "IOBlockStorageDevice::~IOBlockStorageDevice()", referenced from:
+build	Build kernel	2026-12-02T13:40:15.3069550Z       Rmx1901WindowBlock::~Rmx1901WindowBlock() in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3071210Z       Rmx1901WindowBlock::~Rmx1901WindowBlock() in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3167780Z       Rmx1901WindowBlock::~Rmx1901WindowBlock() in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3171280Z   "IOBlockStorageDevice::getProperty(OSSymbol const*) const", referenced from:
+build	Build kernel	2026-12-02T13:40:15.3176400Z       vtable for Rmx1901WindowBlock in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3178010Z   "vtable for IOBlockStorageDevice", referenced from:
+build	Build kernel	2026-12-02T13:40:15.3180380Z       Rmx1901WindowBlock::free() in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3182200Z       Rmx1901WindowBlock::start(IOService*) in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3184490Z       Rmx1901WindowBlock::stop(IOService*) in libRmx1901Windows.a[2](Rmx1901WindowPublisher.o)
+build	Build kernel	2026-12-02T13:40:15.3186230Z    NOTE: a missing vtable usually means the first non-inline virtual member function has no definition.
+build	Build kernel	2026-12-02T13:40:15.3189500Z ld: symbol(s) not found for architecture arm64
+build	Build kernel	2026-12-02T13:40:15.3196350Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+build	Build kernel	2026-12-02T13:40:15.3199940Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+build	Build kernel	2026-12-02T13:40:15.3202830Z make[2]: *** [build_all] Error 2
+build	Build kernel	2026-12-02T13:40:15.3209370Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+build	Build kernel	2026-12-02T13:40:15.3211360Z make: *** [build] Error 2
+build	Build kernel	2026-12-02T13:40:15.3240950Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+build	Build kernel	2026-12-02T13:40:15.3249960Z unixnu: bash failed (2); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel.log
+build	Build kernel	2026-12-02T13:40:16.9551650Z ##[error]Process completed with exit code 1.

@@ -1,51 +1,10 @@
-chain28 v1
+chain28 v2
 archive=ok
 ufs_cfg=ok
 windows_off=ok
 old_driver_off=ok
 probe_arg=ok
-# Board description of realme X (RMX1901, SDM710), read by the UniXNU build driver.
-# For the RMX1901 port: UFS first_lba=0x163908, blocks=0xC8A6F3 (4KiB).
-
-schema_version = 2
-
-[board]
-name = "rmx1901"
-soc = "SDM710"
-soc_source = "sdm710"
-os_profile = "ipados-17.7.11-21H461"
-description = "realme X (RMX1901)"
-kit = "rmx1901"
-
-# chain28: the official storage stack replaces the device-local read driver, the same
-# selection zeroninevibedslop/UniXNU-sweet (SM7150, iOS 16.7.16 to launchd and
-# SpringBoard) runs. NativeUfs is the ShengUfs component; VirtioMmioBlock and RamBlock
-# are its declared dependencies, VerifiedRoot owns the root policy tables. The board's
-# own SHNGROOT window publisher is no longer linked: it duplicated what this stack
-# publishes itself, and its driver and ShengUfs define the same native_ufs_* globals.
-[components]
-include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot",
-           "NativeUfs", "VirtioMmioBlock", "RamBlock", "VerifiedRoot"]
-
-[ipsw]
-url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
-product = "iPad7,1"
-version = "17.7.11"
-build = "21H461"
-device_class = "j120ap"
-chip_id = 0x8011
-board_id = 12
-fetch = ["KernelCache", "DeviceTree", "StaticTrustCache", "Cryptex1,SystemTrustCache"]
-
-[kernel]
-defconfig = "rmx1901_defconfig"
-config_fragments = ["arch:configs/common.config", "soc:configs/sdm710.config", "os:configs/ipados.config"]
-patch_series = ["arch:patches/xnu/series", "soc:patches/xnu/series", "os:patches/xnu/series", "device:patches/xnu/series"]
-archives = [
-  "build-corecrypto-14.py",
-  "build-corecrypto-14.py --namespace",
-run_id=46833969592
+run_id=46834482175
 conclusion=failure
 build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=failure | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
 --- failing lines ---
-21:build	Build kernel	2026-12-02T07:37:58.1929120Z unixnu: unknown component: NativeUfs

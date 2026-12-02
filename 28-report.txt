@@ -1,68 +1,23 @@
-chain28 v5c
+chain28 v6
 recipes_compile=ok
 archive=ok
 aes_component=ok
 virtio_bindings=ok
 ram_bindings=ok
 verified_root_archive=ok
-verified_root_cfg=ok
+verified_root_link=ok
+probe_define_off=ok
 aes_cfg=ok
 ufs_cfg=ok
 old_driver_off=ok
 probe_arg=ok
-run_id=46851172686
-conclusion=failure
-build failure : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=failure | Build userdata=skipped | Build payload=skipped | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=skipped | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
---- failing lines ---
-137:build	Build kernel	2026-12-02T09:41:08.0098990Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-138:build	Build kernel	2026-12-02T09:41:08.0108220Z Undefined symbols for architecture arm64:
-155:build	Build kernel	2026-12-02T09:41:08.0185350Z ld: symbol(s) not found for architecture arm64
-156:build	Build kernel	2026-12-02T09:41:08.0193240Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-161:build	Build kernel	2026-12-02T09:41:08.0241800Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-197:build	Build kernel	2026-12-02T09:49:15.2739020Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/libsa/lastkernelconstructor.c:31:13: warning: declaration requires a global constructor [-Wglobal-constructors]
-205:build	Build kernel	2026-12-02T09:49:15.2771120Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-206:build	Build kernel	2026-12-02T09:49:15.2773060Z Undefined symbols for architecture arm64:
-219:build	Build kernel	2026-12-02T09:49:15.2796030Z ld: symbol(s) not found for architecture arm64
-220:build	Build kernel	2026-12-02T09:49:15.2797270Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-225:build	Build kernel	2026-12-02T09:49:15.2815890Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
---- raw tail ---
-build	Build kernel	2026-12-02T09:42:50.6622430Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-libpthread-kernel.py
-build	Build kernel	2026-12-02T09:42:56.5669030Z == kernel: archive-14-build-rmx1901-probes
-build	Build kernel	2026-12-02T09:42:56.5697550Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-probes.py
-build	Build kernel	2026-12-02T09:42:57.6154960Z == kernel: archive-15-build-boot-progress
-build	Build kernel	2026-12-02T09:42:57.6186520Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-boot-progress.py
-build	Build kernel	2026-12-02T09:43:02.9254950Z == kernel: archive-16-build-rmx1901-pmgr
-build	Build kernel	2026-12-02T09:43:02.9269440Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-pmgr.py
-build	Build kernel	2026-12-02T09:43:04.1436370Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
-build	Build kernel	2026-12-02T09:49:15.2734500Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-build	Build kernel	2026-12-02T09:49:15.2739020Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/libsa/lastkernelconstructor.c:31:13: warning: declaration requires a global constructor [-Wglobal-constructors]
-build	Build kernel	2026-12-02T09:49:15.2742770Z    31 | static void last_kernel_constructor(void) __attribute__ ((constructor));
-build	Build kernel	2026-12-02T09:49:15.2744950Z       | ~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
-build	Build kernel	2026-12-02T09:49:15.2746840Z 1 warning generated.
-build	Build kernel	2026-12-02T09:49:15.2748450Z              CC version.o
-build	Build kernel	2026-12-02T09:49:15.2751270Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-build	Build kernel	2026-12-02T09:49:15.2767670Z              LD mach.development.bcm2837.unstripped.noctf
-build	Build kernel	2026-12-02T09:49:15.2769060Z ld: warning: -new_linker is obsolete
-build	Build kernel	2026-12-02T09:49:15.2771120Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-build	Build kernel	2026-12-02T09:49:15.2773060Z Undefined symbols for architecture arm64:
-build	Build kernel	2026-12-02T09:49:15.2773670Z   "_armcpu_spi_mask", referenced from:
-build	Build kernel	2026-12-02T09:49:15.2781820Z       (anonymous namespace)::hostEnableInterrupt() in libShengUfs.a[2](NativeUfs.o)
-build	Build kernel	2026-12-02T09:49:15.2784220Z       (anonymous namespace)::hostEnableInterrupt() in libShengUfs.a[2](NativeUfs.o)
-build	Build kernel	2026-12-02T09:49:15.2785580Z   "_ml_static_mfree_prepare", referenced from:
-build	Build kernel	2026-12-02T09:49:15.2786610Z       NativeRamBlock::start(IOService*) in NativeRamBlock.o
-build	Build kernel	2026-12-02T09:49:15.2787770Z       NativeRamBlock::start(IOService*) in NativeRamBlock.o
-build	Build kernel	2026-12-02T09:49:15.2789090Z   "_native_verified_root_probe", referenced from:
-build	Build kernel	2026-12-02T09:49:15.2790630Z       _bsd_init in bsd_init.o
-build	Build kernel	2026-12-02T09:49:15.2791450Z   "_rmx1901_window_probe_entered", referenced from:
-build	Build kernel	2026-12-02T09:49:15.2792920Z       _draw in libBootProgress.a[2](BootProgress.o)
-build	Build kernel	2026-12-02T09:49:15.2793920Z   "_rmx1901_window_probe_gated", referenced from:
-build	Build kernel	2026-12-02T09:49:15.2795030Z       _draw in libBootProgress.a[2](BootProgress.o)
-build	Build kernel	2026-12-02T09:49:15.2796030Z ld: symbol(s) not found for architecture arm64
-build	Build kernel	2026-12-02T09:49:15.2797270Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-build	Build kernel	2026-12-02T09:49:15.2800470Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-build	Build kernel	2026-12-02T09:49:15.2803500Z make[2]: *** [build_all] Error 2
-build	Build kernel	2026-12-02T09:49:15.2804510Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-build	Build kernel	2026-12-02T09:49:15.2806170Z make: *** [build] Error 2
-build	Build kernel	2026-12-02T09:49:15.2815890Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-build	Build kernel	2026-12-02T09:49:15.2833660Z unixnu: bash failed (2); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel.log
-build	Build kernel	2026-12-02T09:49:15.4835100Z ##[error]Process completed with exit code 1.
+run_id=46856355878
+conclusion=success
+build success : Set up job=success | Check out UniXNU=success | Check out the device repository=success | Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Check the inputs=success | Install host tools=success | Report the runner toolchain=success | Prepare inputs=success | Run pre-build steps=skipped | Build kernel=success | Build userdata=skipped | Build payload=success | Upload the kernel and payload=success | Collect the text logs=success | Upload the build logs=success | Summary=success | Remove proprietary inputs=success | Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97=success | Post Check out the device repository=success | Post Check out UniXNU=success | Complete job=success
+kernel=out/kernel/kernel.macho bytes=52699136
+probe_arg_in_kernel=1
+shengufs_in_kernel=121
+virtioblock_in_kernel=54
+vr_in_kernel=1
+old_driver_in_kernel=0
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-46856355878

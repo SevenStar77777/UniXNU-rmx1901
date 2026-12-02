@@ -1,6 +1,8 @@
+diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
+index 0554aa8..6625e18 100644
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
-@@ -2647,3 +2647,24 @@ handle_kernel_abort
+@@ -2647,6 +2647,27 @@ handle_kernel_abort(arm_saved_state_t *state, uint64_t esr, vm_offset_t fault_ad
  		if (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {
  			panic_with_thread_kernel_state("Unexpected fault in kernel static region", state);
  		}
@@ -25,3 +27,6 @@
 +			RMX_KA_PUT("\n");
 +		}
 +	}
+ 
+ 		/* check to see if it is just a pmap ref/modify fault */
+ 		if (!is_translation_fault(fault_code)) {

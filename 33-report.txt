@@ -1,37 +1,21 @@
 chain33 m13 KA probe at the kernel abort entry
-head=b1ce25e
-ka_panel_call=on
-ka_line=on
-patch_sha=dab0c3c0e7473060fb16b9903655c5c6ec23153c6e1330cd7230c184588b40aa patch_bytes=1317
+head=5ad6cae
 curl_code=200 sleh_bytes=105843 sleh_sha=4eeb208fb2510bfdc0338d1a1d7d2d702fe9eb65d332eea388720ef6574375d1
-sleh_anchor_hits=1
-apply_rc=1
+inc_bytes=1029 inc_tabs=21
+anchor_hits 1
+after_anchor '\t\t}\n\n\t'
+inserted_lines 21
+patch_sha=92367cd68fc11b102730abb0c5719a7edc31e3e4a761002e9536e510ec66bfe4 patch_bytes=1567
+diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
+index 0554aa8..6625e18 100644
+--- a/osfmk/arm64/sleh.c
++++ b/osfmk/arm64/sleh.c
+@@ -2647,6 +2647,27 @@ handle_kernel_abort(arm_saved_state_t *state, uint64_t esr, vm_offset_t fault_ad
+ 		if (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {
+apply_rc=0
 Checking patch osfmk/arm64/sleh.c...
-error: while searching for:
-		if (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {
-			panic_with_thread_kernel_state("Unexpected fault in kernel static region", state);
-		}
-
-error: patch failed: osfmk/arm64/sleh.c:2647
-error: osfmk/arm64/sleh.c: patch does not apply
-patch_applies_to_real_sleh=0
---- diag ---
-^I^I}$
-^I^Iif (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {$
-^I^I^Ipanic_with_thread_kernel_state("Unexpected fault in kernel static region", state);$
-^I^I}$
-$
-HUNK @@ -2647,3 +2647,24 @@ handle_kernel_abort
-PL 3 b' \t\tif (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {'
-PL 4 b' \t\t\tpanic_with_thread_kernel_state("Unexpected fault in kernel static region", state);'
-PL 5 b' \t\t}'
-FL 2644 b'\t\tif (__improbable(fault_addr >= physmap_base) && (fault_addr < physmap_end)) {'
-FL 2645 b'\t\t\tpanic_with_thread_kernel_state("Unexpected fault in kernel physical aperture", state);'
-FL 2646 b'\t\t}'
-FL 2647 b'\t\tif (__improbable(fault_addr >= gVirtBase && fault_addr < static_memory_end)) {'
-FL 2648 b'\t\t\tpanic_with_thread_kernel_state("Unexpected fault in kernel static region", state);'
-FL 2649 b'\t\t}'
-FL 2650 b''
-FL 2651 b'\t\t/* check to see if it is just a pmap ref/modify fault */'
-EQ1 False
-build_skipped=patch_does_not_apply
+patch_applies_to_real_sleh=1
+run_id=46949624478
+conclusion=failure
+--- errors ---
+--- tail ---

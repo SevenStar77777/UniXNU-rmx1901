@@ -1,38 +1,26 @@
 diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
-@@ -1848,6 +1848,34 @@ handle_kernel_abort(arm_saved_state_t *state, uint32_t esr, vm_offset_t fault_ad
- 		}
- 
- 		if (result == KERN_SUCCESS) {
-+			/* rmx1901: ported from 57UU/UniXNU-sirius (same SDM710). pid 1's exec
-+			 * faults writing argv into the init map; vm_fault installs the PTE but
-+			 * the retried copyout faults again because a translation fault is still
-+			 * cached in the TLB and the invalidation never reached this address.
-+			 * copyio has no restart path, so make the mapping visible before retry.
-+			 */
-+			if (recover != NULL) {
-+				extern void flush_mmu_tlb_region(vm_offset_t va, unsigned length);
-+				flush_mmu_tlb_region(fault_addr & ~(vm_offset_t)(PAGE_SIZE - 1),
-+				    (unsigned)PAGE_SIZE);
-+			}
+@@ -1848,6 +1848,24 @@
+ 				flush_mmu_tlb_region(fault_addr & ~(vm_offset_t)(PAGE_SIZE - 1),
+ 				    (unsigned)PAGE_SIZE);
+ 			}
 +			/* m9 forensics: the panel samples pid 1 in EL1 on every IRQ for minutes
 +			 * and never once in EL0 (u=0), so this recovery path is the loop it sits
-+			 * in.  Record the faulting kernel instruction (ELR) and the abort, so one
++			 * in.  Log the faulting kernel instruction (ELR) and the abort, so one
 +			 * symbol lookup names the call site that keeps retrying.  Rate limited:
-+			 * the first three, then every 256th, so msgbuf is not flushed. */
++			 * first three, then every 256th, so msgbuf is not flushed.
++			 */
 +			{
-+				static unsigned rmx_ka_n;
-+				static unsigned rmx_ka_slot;
-+				static unsigned long long rmx_ka_ring[4];
-+				unsigned long long rmx_ka_elr = (unsigned long long)get_saved_state_pc(state);
++				static unsigned rmx_ka_n, rmx_ka_slot;
++				static uint64_t rmx_ka_ring[4];
++				uint64_t rmx_ka_elr = (uint64_t)get_saved_state_pc(state);
 +				rmx_ka_ring[rmx_ka_slot++ & 3] = rmx_ka_elr;
 +				rmx_ka_n++;
 +				if (rmx_ka_n < 4 || (rmx_ka_n % 256) == 0) {
-+					printf("rmxKA n=%u elr=%llx far=%llx esr=%x res=%x ring=%llx/%llx/%llx/%llx\n",
-+					    rmx_ka_n, rmx_ka_elr, (unsigned long long)fault_addr, (unsigned)esr,
-+					    (unsigned)result, rmx_ka_ring[0], rmx_ka_ring[1], rmx_ka_ring[2],
-+					    rmx_ka_ring[3]);
++					kprintf("rmxKA n=%u elr=%llx far=%llx esr=%x res=%x ring=%llx/%llx/%llx/%llx\n",
++					    rmx_ka_n, rmx_ka_elr, (uint64_t)fault_addr, esr, result,
++					    rmx_ka_ring[0], rmx_ka_ring[1], rmx_ka_ring[2], rmx_ka_ring[3]);
 +				}
 +			}
  			return;

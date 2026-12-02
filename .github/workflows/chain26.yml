@@ -1,0 +1,102 @@
+name: chain26 - atomic counters fix, then build and publish
+# chain25 died on -Werror,-Wdeprecated-volatile for three x++ on volatile counters.
+# chain26 rewrites them as __atomic_fetch_add and rebuilds.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/chain26.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: apply panel26 and commit
+        run: |
+          set +e
+          DEVICE_DIR="$PWD" python3 tools/panel26.py
+          RC=$?
+          { echo "chain26 v1"; echo "panel_rc=$RC"; } > 26-report.txt
+          if [ "$RC" != "0" ]; then
+            git add -A 26-report.txt
+            git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -m "chain26: anchor miss" || true
+            git push || true
+            exit 0
+          fi
+          grep -q "__atomic_fetch_add(&rmx1901_window_probe_entered" package/Rmx1901WindowPublisher.cpp || { echo "atomic form missing" >> 26-report.txt; exit 0; }
+          grep -q "rmx1901_window_probe_entered++" package/Rmx1901WindowPublisher.cpp && { echo "old increment still there" >> 26-report.txt; exit 0; }
+          echo "markers=ok" >> 26-report.txt
+          git diff --stat >> 26-report.txt
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add package/Rmx1901WindowPublisher.cpp 26-report.txt
+          git commit -m "chain26: atomic increments for the window counters (C++20 volatile deprecation)" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done
+          echo "head=$(git rev-parse --short HEAD)" >> 26-report.txt
+
+      - name: dispatch build and watch
+        run: |
+          set +e
+          grep -q "markers=ok" 26-report.txt || { echo "nothing to build"; exit 0; }
+          python3 tools/dispatch26.py > body.json
+          gh api -X POST repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches --input body.json || echo "dispatch=failed" >> 26-report.txt
+          sleep 25
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> 26-report.txt
+          CONC=""
+          for i in $(seq 1 150); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq '.status+" "+((.conclusion)//"none")')
+            echo "$i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 40
+          done
+          echo "conclusion=$CONC" >> 26-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" --jq '.jobs[] | .name + " " + ((.conclusion)//"none") + " : " + ((.steps//[]) | map(.name + "=" + ((.conclusion)//"none")) | join(" | "))' >> 26-report.txt 2>&1
+          if [ "$CONC" = "success" ]; then
+            gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> 26-report.txt 2>&1
+            F=$(find out -name "*.macho" | head -1)
+            if [ -n "$F" ]; then
+              echo "kernel=$F bytes=$(stat -c%s "$F")" >> 26-report.txt
+              echo "win_marker=$(strings -a "$F" | grep -c 'rmx1901_window_start_bail')" >> 26-report.txt
+              echo "pager_marker=$(strings -a "$F" | grep -c 'KERNEL CONSOLE page')" >> 26-report.txt
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain26 publisher counters, atomic" >> 26-report.txt 2>&1
+            fi
+          else
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log-failed > raw26.txt 2>&1
+            { echo "--- failing lines ---"; grep -n -i -E "error:|Undefined symbols" raw26.txt | head -30; } >> 26-report.txt
+          fi
+          cat 26-report.txt
+
+      - name: commit report
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A 26-report.txt 2>/dev/null || true
+          git commit -m "chain26 report" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

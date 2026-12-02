@@ -1,0 +1,44 @@
+name: log25 - dump the failed kernel build's failing lines
+# chain25's kernel build failed with no diagnostics in 25-report.txt. Pull the
+# failing log of run 46825646120 and commit the useful lines so they are readable.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/log25.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch failing log
+        run: |
+          set +e
+          gh run view 46825646120 --repo $GITHUB_REPOSITORY --log-failed > raw25.txt 2>&1
+          echo "raw lines: $(wc -l < raw25.txt)"
+          { echo "log25 v1"; grep -n -i -E "error:|error |fatal|FAILED|undefined|clang" raw25.txt | head -60; echo "--- tail ---"; tail -40 raw25.txt; } > err25.txt
+          head -80 err25.txt
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add err25.txt
+          git commit -m "log25: failing build lines" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done

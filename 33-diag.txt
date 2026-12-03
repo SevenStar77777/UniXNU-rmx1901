@@ -1,72 +1,76 @@
-diag run=47109945655
-144265723066 build failure
-== job-144265723066 72623 bytes
+diag run=47116946979
+144290370719 build failure
+== job-144290370719 112767 bytes
 --- first error, with context ---
-608-2026-12-03T12:54:40.4437180Z [36;1m    python3 scripts/seed-data-grow.py --gib "$GROW_GIB" "$RUNNER_TEMP/data.dbr" "$RUNNER_TEMP/data-grow.dbr"[0m
-609-2026-12-03T12:54:40.4438950Z [36;1m    mv "$RUNNER_TEMP/data-grow.dbr" "$RUNNER_TEMP/data.dbr"[0m
-610-2026-12-03T12:54:40.4440910Z [36;1m  fi[0m
-611-2026-12-03T12:54:40.4441490Z [36;1mfi[0m
-612-2026-12-03T12:54:40.4560270Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
-613-2026-12-03T12:54:40.4561900Z env:
-614-2026-12-03T12:54:40.4562300Z   HOMEBREW_NO_AUTO_UPDATE: 1
-615-2026-12-03T12:54:40.4562810Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
-616-2026-12-03T12:54:40.4563450Z   HOMEBREW_NO_ENV_HINTS: 1
-617-2026-12-03T12:54:40.4564070Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-618-2026-12-03T12:54:40.4565010Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
-619-2026-12-03T12:54:40.4565760Z   UNIXNU_IPSW: 
-620-2026-12-03T12:54:40.4566180Z   DEFCONFIG: rmx1901_defconfig
-621-2026-12-03T12:54:40.4566680Z   STEPS: kernel payload
-622-2026-12-03T12:54:40.4567400Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-623-2026-12-03T12:54:40.4568350Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.15/x64/lib/pkgconfig
-624-2026-12-03T12:54:40.4569420Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-625-2026-12-03T12:54:40.4570350Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-626-2026-12-03T12:54:40.4571270Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-627-2026-12-03T12:54:40.4571980Z   GROW_GIB: 
-628-2026-12-03T12:54:40.4572570Z ##[endgroup]
-629-2026-12-03T12:54:40.5125640Z ##[group]Run bash -euo pipefail -c "$PRE_BUILD"
-630-2026-12-03T12:54:40.5126690Z [36;1mbash -euo pipefail -c "$PRE_BUILD"[0m
-631-2026-12-03T12:54:40.5214120Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
-632-2026-12-03T12:54:40.5242190Z env:
-633-2026-12-03T12:54:40.5242830Z   HOMEBREW_NO_AUTO_UPDATE: 1
-634-2026-12-03T12:54:40.5243570Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
-635-2026-12-03T12:54:40.5244240Z   HOMEBREW_NO_ENV_HINTS: 1
-636-2026-12-03T12:54:40.5245080Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-637-2026-12-03T12:54:40.5246310Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
-638-2026-12-03T12:54:40.5247320Z   UNIXNU_IPSW: 
-639-2026-12-03T12:54:40.5247850Z   DEFCONFIG: rmx1901_defconfig
-640-2026-12-03T12:54:40.5248640Z   STEPS: kernel payload
-641-2026-12-03T12:54:40.5249460Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-642-2026-12-03T12:54:40.5250810Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.15/x64/lib/pkgconfig
-643-2026-12-03T12:54:40.5252130Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-644-2026-12-03T12:54:40.5253230Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-645-2026-12-03T12:54:40.5254280Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-646-2026-12-03T12:54:40.5256680Z   PRE_BUILD: cd "$DEVICE_DIR" && git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && grep -c 'm15: pid1' package/BootProgress.c && grep -c 'P1B ' package/BootProgress.c
-647-2026-12-03T12:54:40.5259190Z   DEVICE_DIR: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
-648-2026-12-03T12:54:40.5265900Z   GITHUB_TOKEN: ***
-649-2026-12-03T12:54:40.5266440Z ##[endgroup]
-650-2026-12-03T12:54:40.5750330Z Checking patch package/BootProgress.c...
-651-2026-12-03T12:54:40.5765920Z Applied patch package/BootProgress.c cleanly.
-652-2026-12-03T12:54:40.5857660Z 0
-653:2026-12-03T12:54:40.5895940Z ##[error]Process completed with exit code 1.
-654-2026-12-03T12:54:40.6191310Z ##[group]Run actions/upload-artifact@v4
-655-2026-12-03T12:54:40.6192270Z with:
-656-2026-12-03T12:54:40.6192950Z   name: rmx1971-xnu-1
-657-2026-12-03T12:54:40.6193590Z   if-no-files-found: warn
-658-2026-12-03T12:54:40.6194300Z   retention-days: 7
-659-2026-12-03T12:54:40.6199270Z   path: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/kernel.macho
-660-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/*.json
-661-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/payload/**
+822-2026-12-03T14:14:28.5450310Z   "_sheng_pmgr_run", referenced from:
+823-2026-12-03T14:14:28.5455090Z       _bsd_init in bsd_init.o
+824-2026-12-03T14:14:28.5461550Z ld: symbol(s) not found for architecture arm64
+825-2026-12-03T14:14:28.5477800Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+826-2026-12-03T14:14:28.5482540Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+827-2026-12-03T14:14:28.5489460Z make[2]: *** [build_all] Error 2
+828-2026-12-03T14:14:28.5492480Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+829-2026-12-03T14:14:28.5495650Z make: *** [build] Error 2
+830-2026-12-03T14:14:28.5514820Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+831-2026-12-03T14:14:29.3696520Z == kernel: archive-01-build-corecrypto-14
+832-2026-12-03T14:14:29.3699730Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py
+833-2026-12-03T14:16:56.0235770Z == kernel: archive-02-build-corecrypto-14
+834-2026-12-03T14:16:56.0240910Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py --namespace
+835-2026-12-03T14:19:15.2336500Z == kernel: component-ArmDTPlatform
+836-2026-12-03T14:19:15.2433920Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmDTPlatform
+837-2026-12-03T14:19:17.9129160Z == kernel: component-ArmCpu
+838-2026-12-03T14:19:17.9133220Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmCpu
+839-2026-12-03T14:19:21.6222710Z == kernel: archive-05-build-libpthread-kernel
+840-2026-12-03T14:19:21.7291200Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-libpthread-kernel.py
+841-2026-12-03T14:19:40.9671760Z == kernel: archive-06-build-rmx1901-probes
+842-2026-12-03T14:19:41.0072630Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-probes.py
+843-2026-12-03T14:19:49.6677540Z == kernel: archive-07-build-boot-progress
+844-2026-12-03T14:19:49.7569250Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-boot-progress.py
+845-2026-12-03T14:19:52.8804580Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:442:13: error: use of undeclared identifier 'm21_kick_ret'
+846-2026-12-03T14:19:52.9894490Z   442 |       uc,uz,m21_kick_ret,m21_kick_step,ul,un,uf,ub);
+847-2026-12-03T14:19:53.0855050Z       |             ^~~~~~~~~~~~
+848-2026-12-03T14:19:53.0860720Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:442:26: error: use of undeclared identifier 'm21_kick_step'
+849-2026-12-03T14:19:53.0864830Z   442 |       uc,uz,m21_kick_ret,m21_kick_step,ul,un,uf,ub);
+850-2026-12-03T14:19:53.0869330Z       |                          ^~~~~~~~~~~~~
+851-2026-12-03T14:19:53.0875650Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:509:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+852-2026-12-03T14:19:53.0881000Z   509 |           n+=(int)snprintf(b+n,sizeof(b)-n,"%d",ml_get_cpu_number(cpu_regs[c]));
+853-2026-12-03T14:19:53.0884850Z       |                                         ~^
+854-2026-12-03T14:19:53.0894440Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:511:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+855-2026-12-03T14:19:53.0898820Z   511 |           n+=(int)snprintf(b+n,sizeof(b)-n,"|DT cfg=%u cpu=%u dev=%u bus=%u nv=%u",
+856-2026-12-03T14:19:53.0900460Z       |                                         ~^
+857-2026-12-03T14:19:53.0901830Z 2 warnings and 2 errors generated.
+858-2026-12-03T14:19:53.0902880Z Traceback (most recent call last):
+859-2026-12-03T14:19:53.0938140Z   File "/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-boot-progress.py", line 42, in <module>
+860-2026-12-03T14:19:53.0941780Z     subprocess.run(command, cwd=record['directory'], check=True, timeout=90)
+861-2026-12-03T14:19:53.0943620Z     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+862-2026-12-03T14:19:53.0946010Z   File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/subprocess.py", line 577, in run
+863-2026-12-03T14:19:53.0951930Z     raise CalledProcessError(retcode, process.args,
+864-2026-12-03T14:19:53.0957850Z                              output=stdout, stderr=stderr)
+865-2026-12-03T14:19:53.1506060Z subprocess.CalledProcessError: Command '['/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang', '-xc', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c', '-o', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/boot-progress/BootProgress.o', '-c', '-g', '-nostdlibinc', '-ferror-limit=10000', '-fno-builtin', '-fno-common', '-ftrivial-auto-var-init=zero', '-fsigned-bitfields', '-fmerge-all-constants', '-fc++-static-destructors=none', '-fsanitize-minimal-runtime', '-fsanitize-ignorelist=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/san/kasan-blacklist-arm64', '-fsanitize=signed-integer-overflow', '-D', 'ARM64_BOARD_CONFIG_BCM2837', '-arch', 'arm64', '-D', 'arm64', '-D', 'ARM64', '-D', '__ARM64__', '-D', 'LP64', '-D', 'PAGE_SIZE_FIXED', '-D', 'VM_KERNEL_LINK_ADDRESS=0xfffffff007004000', '-U', 'ARM_LARGE_MEMORY', '-momit-leaf-frame-pointer', '-fno-strict-aliasing', '-D', '__API__=v4', '-mkernel', '-O2', '-mios-version-min=17.0', '-D', 'XNU_TARGET_OS_IOS', '-D', 'XNU_PLATFORM_iPhoneOS', '-D', 'APPLE', '-D', 'KERNEL', '-D', 'KERNEL_PRIVATE', '-D', 'XNU_KERNEL_PRIVATE', '-D', 'PRIVATE', '-D', '__MACHO__=1', '-D', 'volatile=__volatile', '-D', 'XNU_KERN_EVENT_DATA_IS_VLA', '-D', 'CURRENT_MACHINE_CONFIG_LC=bcm2837', '-D', 'INET', '-D', 'MACH', '-D', 'IF_FAKE', '-D', 'IF_HEADLESS', '-D', 'IF_REDIRECT', '-D', 'AH_ALL_CRYPTO', '-D', 'PF', '-D', 'DUMMYNET', '-D', 'TRAFFIC_MGT', '-D', 'MULTICAST', '-D', 'MULTIPATH', '-D', 'MPTCP', '-D', 'PSYNCH', '-D', 'FLOW_DIVERT', '-D', 'NECP', '-D', 'CONTENT_FILTER', '-D', 'PACKET_MANGLER', '-D', 'SKYWALK', '-D', 'CONFIG_NEXUS_USER_PIPE', '-D', 'CONFIG_NEXUS_KERNEL_PIPE', '-D', 'CONFIG_NEXUS_MONITOR', '-D', 'CONFIG_NEXUS_FLOWSWITCH', '-D', 'CONFIG_NEXUS_NETIF', '-D', 'KCTL_TEST', '-D', 'SOCKETS', '-D', 'NETWORKING', '-D', 'CONFIG_FSE', '-D', 'CONFIG_IMAGEBOOT', '-D', 'FIFO', '-D', 'FDESC', '-D', 'DEVFS', '-D', 'ROUTEFS', '-D', 'BINDFS', '-D', 'FS_COMPRESSION', '-D', 'NAMEDSTREAMS', '-D', 'CONFIG_MNT_ROOTSNAP', '-D', 'CONFIG_UNION_MOUNTS', '-D', 'NFSSERVER', '-D', 'CONFIG_NETBOOT', '-D', 'IPSEC', '-D', 'IPSEC_ESP', '-D', 'CRYPTO_SHA2', '-D', 'ZLIB', '-D', 'IF_BRIDGE', '-D', 'CONFIG_KN_HASHSIZE=48', '-D', 'CONFIG_NC_HASH=2048', '-D', 'CONFIG_VFS_NAMES=3072', '-D', 'CONFIG_MAX_CLUSTERS=4', '-D', 'CONFIG_MIN_NBUF=80', '-D', 'CONFIG_MIN_NIOBUF=64', '-D', 'CONFIG_NMBCLUSTERS=((1024 * 256) / MCLBYTES)', '-D', 'CONFIG_TCBHASHSIZE=128', '-D', 'CONFIG_AIO_MAX=20', '-D', 'CONFIG_AIO_PROCESS_MAX=8', '-D', 'CONFIG_AIO_THREAD_COUNT=2', '-D', 'CONFIG_MAXVIFS=16', '-D', 'CONFIG_MFCTBLSIZ=128', '-D', 'CONFIG_MSG_BSIZE_REL=16384', '-D', 'CONFIG_MSG_BSIZE_DEV=131072', '-D', 'CONFIG_MSG_BSIZE=CONFIG_MSG_BSIZE_DEV', '-D', 'CONFIG_IPC_TABLE_ENTRIES_SIZE_MAX=3145728', '-D', 'CONFIG_IPC_TABLE_REQUEST_SIZE_MAX=1048576', '-D', 'CONFIG_IPC_KERNEL_MAP_SIZE=32', '-D', 'CONFIG_EMBEDDED', '-D', 'CONFIG_PMAP_PPL', '-D', 'NOS_ARM_ASM', '-D', 'NOS_ARM_PMAP', '-D', 'CONFIG_DYNAMIC_CODE_SIGNING', '-D', 'CONFIG_ENFORCE_LIBRARY_VALIDATION', '-D', 'CONFIG_CODE_DECRYPTION', '-D', 'CONFIG_PROTECT', '-D', 'CONFIG_MEMORYSTATUS', '-D', 'CONFIG_JETSAM', '-D', 'CONFIG_FREEZE', '-D', 'CHECK_CS_VALIDATION_BITMAP', '-D', 'CONFIG_PHANTOM_CACHE', '-D', 'VM_PRESSURE_EVENTS', '-D', 'CONFIG_SECLUDED_MEMORY', '-D', 'CONFIG_IOSCHED', '-D', 'CONFIG_IO_ACCOUNTING', '-D', 'IMPORTANCE_TRACE', '-D', 'CONFIG_TELEMETRY', '-D', 'CONFIG_PROC_UUID_POLICY', '-D', 'CONFIG_COREDUMP', '-D', 'CONFIG_VNGUARD', '-D', 'IOKITCPP', '-D', 'IOKITSTATS', '-D', 'IOTRACKING', '-D', 'CONFIG_SLEEP', '-D', 'CONFIG_MAX_THREADS=500', '-D', 'NO_KERNEL_HID', '-D', 'LIBKERNCPP', '-D', 'CONFIG_BLOCKS', '-D', 'CONFIG_KEC_FIPS', '-D', 'CONFIG_PERSONAS', '-D', 'CONFIG_MACF', '-D', 'CONFIG_MACF_SOCKET_SUBSET', '-D', 'CONFIG_SETUID', '-D', 'CONFIG_SECURE_BSD_ROOT', '-D', 'CONFIG_KAS_INFO', '-D', 'CONFIG_ZLEAKS', '-D', 'KPERF', '-D', 'CONFIG_IOTRACE', '-D', 'PGO', '-D', 'DEVELOPMENT', '-D', 'MACH_BSD', '-D', 'IOKIT', '-D', 'CONFIG_THREAD_MAX=1536', '-D', 'CONFIG_TASK_MAX=512', '-D', 'CONFIG_ZONE_MAP_MIN=120586240', '-D', 'CONFIG_VC_PROGRESS_WHITE', '-D', 'CONFIG_SCHED_TRADITIONAL', '-D', 'CONFIG_SCHED_MULTIQ', '-D', 'CONFIG_SCHED_TIMESHARE_CORE', '-D', 'CONFIG_CLUTCH', '-D', 'CONFIG_PROB_GZALLOC', '-D', 'CONFIG_SCHED_DEFERRED_AST', '-D', 'CONFIG_KDP_INTERACTIVE_DEBUGGING', '-D', 'CONFIG_TASKWATCH', '-D', 'CONFIG_XNUPOST', '-D', 'PROC_REF_DEBUG', '-D', 'CONFIG_ATM', '-D', 'CONFIG_COALITIONS', '-D', 'CONFIG_SYSDIAGNOSE', '-D', 'SERIAL_CONSOLE', '-D', 'VIDEO_CONSOLE', '-D', 'CONFIG_REQUIRES_U32_MUNGING', '-D', 'CONFIG_MACH_BRIDGE_RECV_TIME', '-D', 'CONFIG_SERVICE_PORT_INFO', '-D', 'CONFIG_EXT_PANICLOG', '-D', 'ALTERNATE_DEBUGGER', '-D', 'CONFIG_VNODES=1024', '-D', 'CONFIG_FREEZE_SUSPENDED_MIN=4', '-D', 'CONFIG_MACH_APPROXIMATE_TIME', '-D', 'CONFIG_KERNEL_INTEGRITY', '-D', 'CONFIG_UBSAN_MINIMAL', '-D', 'XNU_NATIVE_PAN=1', '-D', 'XNU_SOURCE_CORECRYPTO14=1', '-include', 'meta_features.h', '-D', 'MACH_KERNEL_PRIVATE', '-D', 'MACH_KERNEL', '-D', 'XNU_NATIVE_TRUST_CACHE=1', '-I', '.', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/bsd', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libkern', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/iokit', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/pexpert', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/security', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/san', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/EXTERNAL_HEADERS', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/libsa', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/include/kernel', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/include', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot//System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform', '-Xclang', '-clang-vendor-feature=+disableNonDependentMemberExprInCurrentInstantiation', '-Xclang', '-fno-odr-hash-protocols', '-Xclang', '-clang-vendor-feature=+enableAggressiveVLAFolding', '-Xclang', '-clang-vendor-feature=+revert09abecef7bbf', '-Xclang', '-clang-vendor-feature=+thisNoAlignAttr', '-Xclang', '-clang-vendor-feature=+thisNoNullAttr', '-Xclang', '-clang-vendor-feature=+disableAtImportPrivateFrameworkInImplementationError', '-mlinker-version=1267', '--target=arm64-apple-ios17.0.0', '-DXNU_BOOT_PROGRESS=1', '-mgeneral-regs-only', '-Wall', '-Wextra', '-Werror', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk', '-I', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901']' returned non-zero exit status 1.
+866-2026-12-03T14:19:53.1771170Z unixnu: python3 failed (1); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/archive-07-build-boot-progress.log
+867:2026-12-03T14:19:53.1930710Z ##[error]Process completed with exit code 1.
+868-2026-12-03T14:19:53.5623670Z ##[group]Run actions/upload-artifact@v4
+869-2026-12-03T14:19:53.5624850Z with:
+870-2026-12-03T14:19:53.5625550Z   name: rmx1971-xnu-1
+871-2026-12-03T14:19:53.5626370Z   if-no-files-found: warn
+872-2026-12-03T14:19:53.5627210Z   retention-days: 7
+873-2026-12-03T14:19:53.5640400Z   path: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/kernel.macho
+874-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/*.json
+875-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/payload/**
 --- failed step names ---
-35:2026-12-03T12:52:54.3512950Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-230:2026-12-03T12:53:07.6013640Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-325:2026-12-03T12:53:12.0958580Z ##[group]Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
-346:2026-12-03T12:53:12.7958650Z ##[group]Run # The URLs can carry access tokens and the logs of a public repository are public: read them from the
-405:2026-12-03T12:53:17.0238840Z ##[group]Run # cmake and ninja come with the image. Homebrew LLVM is keg-only and stays off PATH: the driver finds it for
-539:2026-12-03T12:54:30.7948570Z ##[group]Run sw_vers
-596:2026-12-03T12:54:40.4422730Z ##[group]Run trust_cache_url=$(jq -r '.inputs.trust_cache_url // ""' "$GITHUB_EVENT_PATH")
-629:2026-12-03T12:54:40.5125640Z ##[group]Run bash -euo pipefail -c "$PRE_BUILD"
-654:2026-12-03T12:54:40.6191310Z ##[group]Run actions/upload-artifact@v4
-690:2026-12-03T12:54:41.0801590Z ##[group]Run # Only *.log files are copied, with the secrets and the input URLs replaced. Kernels, payloads, disk images,
-738:2026-12-03T12:54:41.2355400Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-764:2026-12-03T12:54:41.5952030Z ##[group]Run {
-801:2026-12-03T12:54:41.8791840Z ##[group]Run rm -rf out/ipsw out/feeds device/.cache/firmware out/*/tree/.cache/firmware out/*/payload/data-skip-setup-* out/*/*/*/tree/.cache/firmware out/*/*/*/payload/data-skip-setup-*
+35:2026-12-03T13:33:33.0499310Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+241:2026-12-03T13:33:50.4484930Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+336:2026-12-03T13:33:56.3750710Z ##[group]Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+357:2026-12-03T13:33:57.8002050Z ##[group]Run # The URLs can carry access tokens and the logs of a public repository are public: read them from the
+416:2026-12-03T13:34:03.4971070Z ##[group]Run # cmake and ninja come with the image. Homebrew LLVM is keg-only and stays off PATH: the driver finds it for
+550:2026-12-03T13:37:06.5645800Z ##[group]Run sw_vers
+607:2026-12-03T13:37:45.9795620Z ##[group]Run trust_cache_url=$(jq -r '.inputs.trust_cache_url // ""' "$GITHUB_EVENT_PATH")
+640:2026-12-03T13:37:46.2389810Z ##[group]Run bash -euo pipefail -c "$PRE_BUILD"
+669:2026-12-03T13:37:46.5156140Z ##[group]Run ./unixnu build kernel
+809:2026-12-03T14:14:28.4956830Z Undefined symbols for architecture arm64:
+829:2026-12-03T14:14:28.5495650Z make: *** [build] Error 2
+858:2026-12-03T14:19:53.0902880Z Traceback (most recent call last):
+868:2026-12-03T14:19:53.5623670Z ##[group]Run actions/upload-artifact@v4
+904:2026-12-03T14:19:56.7826070Z ##[group]Run # Only *.log files are copied, with the secrets and the input URLs replaced. Kernels, payloads, disk images,
+952:2026-12-03T14:20:01.6534540Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+989:2026-12-03T14:20:09.7096270Z ##[group]Run {
+1026:2026-12-03T14:20:10.9086290Z ##[group]Run rm -rf out/ipsw out/feeds device/.cache/firmware out/*/tree/.cache/firmware out/*/payload/data-skip-setup-* out/*/*/*/tree/.cache/firmware out/*/*/*/payload/data-skip-setup-*

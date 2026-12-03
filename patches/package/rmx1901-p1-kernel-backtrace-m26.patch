@@ -27,3 +27,42 @@
      line(47,b,0xffffffff);
    }
    // 12an: the counter lines moved below the process block; row 24 is repainted there.
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -160,6 +160,16 @@
+  */
+ volatile uint32_t native_mountroot_calls;
+ volatile uint32_t native_mountroot_bdev;
++// m29: pid 1 (launchd) profile. The storage for every field lives here, so a
++// silently skipped patch shows 0 on the panel instead of failing the link.
++//   syscalls/sc_last/sc_prev - counted in unix_syscall() when pid == 1
++//   exit_status/exit_calls/exit_comm - recorded in exit1() when pid == 1
++volatile uint32_t native_p1_syscalls;
++volatile uint32_t native_p1_sc_last;
++volatile uint32_t native_p1_sc_prev;
++volatile uint32_t native_p1_exit_status;
++volatile uint32_t native_p1_exit_calls;
++char native_p1_exit_comm[17];
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -616,11 +626,14 @@
+         (unsigned)native_legacy_client_status,native_legacy_client_class);line(34,b,0xffaaaaaa);
+     }
+     }
+-    if(&native_legacy_gop_virtual) {
+-      snprintf(b,sizeof(b),"GOP actual mapping virtual=%llx physical=%llx bytes=%llu",
+-        native_legacy_gop_virtual,native_legacy_gop_physical,native_legacy_gop_bytes);
+-      line(44,b,0xffaaaaaa);
+-    }
++    // m29: row 44 carried the GOP mapping, which has been constant since a1 and
++    // can no longer answer any open question. It now carries the pid 1 profile:
++    // sc = syscalls entered by pid 1, last/prev = the final two syscall numbers,
++    // x = exit status / how many times pid 1 was seen in exit1() / command name.
++    snprintf(b,sizeof(b),"P1S sc=%u last=%u prev=%u x=%u/%u %.16s",
++      native_p1_syscalls,native_p1_sc_last,native_p1_sc_prev,
++      native_p1_exit_status,native_p1_exit_calls,native_p1_exit_comm);
++    line(44,b,0xff88ffff);
+     // Existing passive formatter: cached software fields only, no MMIO/locks.
+     char io[1300];native_ufs_progress_text(io,sizeof(io));
+     const char *keys[]={"CMD ","QUEUE "};

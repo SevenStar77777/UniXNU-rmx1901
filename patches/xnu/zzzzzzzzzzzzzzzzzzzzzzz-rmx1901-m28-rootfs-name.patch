@@ -20,3 +20,56 @@
  	init_rootvnode = NULLVP;  /* use rootvnode after this point */
  
  
+--- a/bsd/dev/arm/systemcalls.c
++++ b/bsd/dev/arm/systemcalls.c
+@@ -79,6 +79,11 @@ __XNU_PRIVATE_EXTERN    int             syscalls_log[SYS_MAXSYSCALL];
+ extern int mach_trap_count;
+ #endif
+ 
++/* m29: pid 1 profile. Storage lives in the boot-progress kit (force-loaded). */
++extern volatile uint32_t native_p1_syscalls;
++extern volatile uint32_t native_p1_sc_last;
++extern volatile uint32_t native_p1_sc_prev;
++
+ /*
+  * Function:	unix_syscall
+  *
+@@ -150,6 +155,16 @@ unix_syscall(
+ #endif
+ 	pid = proc_pid(proc);
+ 
++	/* m29: pid 1 profile. launchd execs, runs dyld, and exits 0 within 2s with
++	 * nothing else happening; counting its unix syscalls and keeping the last two
++	 * numbers separates "never entered user mode" from "died inside a specific API".
++	 */
++	if (pid == 1) {
++		native_p1_sc_prev = native_p1_sc_last;
++		native_p1_sc_last = (uint32_t)code;
++		native_p1_syscalls++;
++	}
++
+ #ifdef CONFIG_IOCOUNT_TRACE
+ 	uthread->uu_iocount = 0;
+ 	uthread->uu_vpindex = 0;
+--- a/bsd/kern/kern_exit.c
++++ b/bsd/kern/kern_exit.c
+@@ -1477,9 +1477,19 @@ exit(proc_t p, struct exit_args *uap, int *retval)
+  * to zombie, and unlink proc from allproc and parent's lists.  Save exit
+  * status and rusage for wait().  Check for child processes and orphan them.
+  */
++/* m29: pid 1 profile, storage in the boot-progress kit (force-loaded). */
++extern volatile uint32_t native_p1_exit_status;
++extern volatile uint32_t native_p1_exit_calls;
++extern char native_p1_exit_comm[17];
++
+ int
+ exit1(proc_t p, int rv, int *retval)
+ {
++	if (proc_pid(p) == 1) {
++		native_p1_exit_status = (uint32_t)rv;
++		strlcpy(native_p1_exit_comm, p->p_comm, sizeof(native_p1_exit_comm));
++		native_p1_exit_calls++;
++	}
+ 	return exit1_internal(p, rv, retval, FALSE, TRUE, 0);
+ }
+ 

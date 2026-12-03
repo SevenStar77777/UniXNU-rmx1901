@@ -1,8 +1,8 @@
 + R=33-report.txt
 + P=patches/xnu/rmx1901-post-exec-tlb-flush.patch
-+ echo 'chain33 m13 KA probe at handle_kernel_abort entry'
++ echo 'chain33 m15 pid1 kernel backtrace'
 ++ git rev-parse --short HEAD
-+ echo head=8238ad0
++ echo head=c80a53f
 ++ grep -c CONFIG_XNU_NATIVE_PAN=y configs/rmx1901_defconfig
 + echo pan=1
 ++ stat -c%s patches/xnu/rmx1901-post-exec-tlb-flush.patch
@@ -24,11 +24,23 @@
 ++ '[' 0 -eq 0 ']'
 ++ echo 1
 + echo patch_applies_to_base=1
++ cd /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901
++ BP=patches/package/rmx1901-p1-kernel-backtrace.patch
+++ stat -c%s patches/package/rmx1901-p1-kernel-backtrace.patch
+++ sha256sum patches/package/rmx1901-p1-kernel-backtrace.patch
+++ cut '-d ' -f1
++ echo 'bt_patch_bytes=2055 bt_patch_sha=b576e4dcfd6e30a0a2e71fa50ad973cf37f8141b29decd1e99218e1497fc4677'
++ git apply --check patches/package/rmx1901-p1-kernel-backtrace.patch
++ BRC=0
++ echo bt_apply_rc=0
++ sed -n 1,6p /tmp/b.txt
 + cat /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/33-report.txt
-chain33 m13 KA probe at handle_kernel_abort entry
-head=8238ad0
+chain33 m15 pid1 kernel backtrace
+head=c80a53f
 pan=1
 patch_bytes=1607 patch_sha=8fbba3c40e163e0f21f54b1fae51596e742ec11f34e8a10bfc480784498a39e0
 curl_code=200 sleh_bytes=70967
 apply_rc=0
 patch_applies_to_base=1
+bt_patch_bytes=2055 bt_patch_sha=b576e4dcfd6e30a0a2e71fa50ad973cf37f8141b29decd1e99218e1497fc4677
+bt_apply_rc=0

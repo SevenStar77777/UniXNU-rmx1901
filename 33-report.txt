@@ -1,11 +1,13 @@
-chain33 m13 KA probe at handle_kernel_abort entry
-head=8238ad0
+chain33 m15 pid1 kernel backtrace
+head=c80a53f
 pan=1
 patch_bytes=1607 patch_sha=8fbba3c40e163e0f21f54b1fae51596e742ec11f34e8a10bfc480784498a39e0
 curl_code=200 sleh_bytes=70967
 apply_rc=0
 patch_applies_to_base=1
-run_id=47045874091
+bt_patch_bytes=2055 bt_patch_sha=b576e4dcfd6e30a0a2e71fa50ad973cf37f8141b29decd1e99218e1497fc4677
+bt_apply_rc=0
+run_id=47050296775
 conclusion=success
-kernel=out/kernel/kernel.macho bytes=52543488 sha=1519b3096d6072105a426c83e7007d8d1370569f972b0ee5cc8fb4d8d15e6908
-https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47045874091
+kernel=out/kernel/kernel.macho bytes=52543488 sha=49447c40fda89ed9429b176205e27317a7a830bd3acf75435d89a0034f317d99
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47050296775

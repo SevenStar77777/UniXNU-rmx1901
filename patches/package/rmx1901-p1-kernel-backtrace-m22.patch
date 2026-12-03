@@ -1,0 +1,28 @@
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -191,6 +191,10 @@
+ // the service itself; k reports that call's return and how far it got.
+ extern int rmx1901_window_kick(void) __attribute__((weak_import));
+ extern volatile unsigned int rmx1901_window_kick_step __attribute__((weak_import));
++// m22: the kick now also calls sweet_ufs_rootdev() itself, so r carries that
++// return while w3 (start_calls) tells whether the IOKit dispatch really entered
++// start(). k=0/6 with w3=0 is the contradiction this round has to settle.
++extern volatile int rmx1901_window_kick_ufs_ret __attribute__((weak_import));
+ // m21b: this file-scope state has to sit above the first reader (row 26), not next to
+ // monitor(): m21 declared it 1,200 lines below the snprintf that reads it and the
+ // archive-07 compile failed with "use of undeclared identifier 'm21_kick_ret'".
+@@ -443,8 +447,12 @@
+     if(&rmx_last_count)un=(unsigned)rmx_last_count;
+     if(&rmx_zero_lba_first)uf=__atomic_load_n(&rmx_zero_lba_first,__ATOMIC_RELAXED);
+     if(&rmx_zero_lba_last)ub=__atomic_load_n(&rmx_zero_lba_last,__ATOMIC_RELAXED);
+-    snprintf(b,sizeof(b),"P1 c=%llu z=%llu k=%d/%u l=%llx/%u f=%llx b=%llx",
+-      uc,uz,m21_kick_ret,m21_kick_step,ul,un,uf,ub);
++    snprintf(b,sizeof(b),"P1 c=%llu z=%llu k=%d/%u st=%u/%u w=%u/%u/%u r=%d l=%llx/%u f=%llx",
++      uc,uz,m21_kick_ret,m21_kick_step,
++      BP_WIN(native_ufs_root_step),BP_WIN(rmx1901_window_start_bail),
++      BP_WIN(rmx1901_window_probe_entered),BP_WIN(rmx1901_window_probe_gated),
++      BP_WIN(rmx1901_window_start_calls),(int)BP_WIN(rmx1901_window_kick_ufs_ret),
++      ul,un,uf);
+     line(26,b,0xff88ffff);
+   }
+   if(&armcpu_irq_phase){

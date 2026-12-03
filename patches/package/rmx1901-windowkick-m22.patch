@@ -1,0 +1,42 @@
+--- a/package/Rmx1901WindowKick.cpp
++++ b/package/Rmx1901WindowKick.cpp
+@@ -16,6 +16,7 @@
+ extern "C" {
+ volatile uint32_t rmx1901_window_kick_calls;
+ volatile uint32_t rmx1901_window_kick_step;
++volatile int rmx1901_window_kick_ufs_ret;
+ }
+ 
+ extern "C" int
+@@ -51,11 +52,28 @@
+ 		owner->release();
+ 		return -6;
+ 	}
+-	if (!owner->start(resources)) {
+-		rmx1901_window_kick_step = 5;   /* start_bail says which early return */
++	/* m22: the m21b photograph says k=0/6 (start() returned true) while win3
++	 * (rmx1901_window_start_calls) reads 0, and start()'s body increments that
++	 * counter in its first instruction. Either the virtual dispatch left the
++	 * class, or the row was read from a stale buffer. A qualified call is
++	 * non-virtual by definition and removes the dispatch question from the
++	 * measurement: if the body runs now, w3 on the panel must be >= 1. */
++	bool started = owner->Rmx1901WindowPublisher::start(resources);
++	rmx1901_window_kick_step = started ? 6u : 5u;
++
++	/* m22: whatever the dispatch did, bring the storage up here. This is the same
++	 * entry vfs_mountroot() calls at the top of its body, it is documented as
++	 * idempotent, and it is the only writer of native_ufs_root_step. Its return
++	 * goes to the panel as r, so one photograph separates "IOKit never got here"
++	 * from "the transport itself refuses". A second call after a working start()
++	 * is harmless; a first call when start() never ran is the whole point. */
++	dev_t ignored = NODEV;
++	rmx1901_window_kick_ufs_ret = sweet_ufs_rootdev(&ignored);
++	rmx1901_window_kick_step = started ? 7u : 8u;
++
++	if (!started) {
+ 		owner->release();
+ 		return -7;
+ 	}
+-	rmx1901_window_kick_step = 6;   /* start() registered the service */
+ 	return 0;
+ }

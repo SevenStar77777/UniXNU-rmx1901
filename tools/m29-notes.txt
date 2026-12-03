@@ -27,3 +27,8 @@ Reading the row:
   comm          p_comm at exit, i.e. whether launchd ever renamed itself
 
 Nothing else on the panel changed, so the rest of the table in README still holds.
+
+The gate itself was broken at this point and is fixed in the same commit: the
+skip guards read 33-report.txt, which is appended by every run, so one early
+"relevant=0" line (the README push) made every later push skip the build. They
+now recompute both conditions from the checked-out tree.

@@ -42,7 +42,8 @@ jobs:
           fetch-depth: 2
       - name: gate and report
         run: |
-          exec > >(tee 33-gate.txt) 2>&1
+          : > 33-gate.txt
+          exec > >(tee -a 33-gate.txt) 2>&1
           set +e
           R=33-report.txt
           {
@@ -65,11 +66,14 @@ jobs:
         run: |
           set +e
           R=33-report.txt
-          # m29 fix: $R is the accumulated ledger, so a 'relevant=0' line written by any
-          # earlier run stayed there forever and every later push was skipped. Judge the
-          # guards on 33-gate.txt, which is rewritten from scratch on every run.
-          grep -q 'p16_is_last=1' 33-gate.txt || { echo "build_skipped=p16_not_last_patch" >> $R; exit 0; }
-          grep -q 'relevant=0' 33-gate.txt && { echo "build_skipped=no_build_relevant_change" >> $R; exit 0; }
+          # m29 fix: the guards used to read the accumulated ledger, and the gate log was
+          # never truncated, so a single old 'relevant=0' blocked every later push. Both
+          # conditions are now recomputed from the tree this run checked out.
+          P16LAST=$(basename "$(ls patches/xnu/*.patch | tail -1)")
+          RELEVANT=$(git diff --name-only HEAD^ HEAD 2>/dev/null | tr ' ' '\n' | grep -cE '^(patches/|package/|scripts/|configs/|tools/|payload/|board.toml$)')
+          echo "guard p16_last=$P16LAST relevant=$RELEVANT" >> $R
+          [ "$P16LAST" = "$P16" ] || { echo "build_skipped=p16_not_last_patch" >> $R; exit 0; }
+          [ "$RELEVANT" -gt 0 ] || { echo "build_skipped=no_build_relevant_change" >> $R; exit 0; }
           python3 tools/dispatch28.py > body.json
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json || echo "dispatch=failed" >> $R
           sleep 25

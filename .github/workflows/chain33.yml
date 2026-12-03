@@ -1,6 +1,6 @@
 name: chain33 - KA probe gate build publish
 # Gate: prove the probe patch still applies to the pinned xnu base, then build.
-# m13b: same probe, board now builds with CONFIG_XNU_NATIVE_PAN=y.
+# m15: panel now also prints pid1's own kernel backtrace (P1B lines) via pre_build patch.
 on:
   push:
     branches: [main]
@@ -30,7 +30,7 @@ jobs:
           R=33-report.txt
           P=patches/xnu/rmx1901-post-exec-tlb-flush.patch
           {
-            echo "chain33 m13 KA probe at handle_kernel_abort entry"
+            echo "chain33 m15 pid1 kernel backtrace"
             echo "head=$(git rev-parse --short HEAD)"
           } > $R
           echo "pan=$(grep -c 'CONFIG_XNU_NATIVE_PAN=y' configs/rmx1901_defconfig)" >> $R
@@ -44,6 +44,12 @@ jobs:
           echo "apply_rc=$ARC" >> "$GITHUB_WORKSPACE/$R"
           sed -n '1,10p' /tmp/a.txt >> "$GITHUB_WORKSPACE/$R"
           echo "patch_applies_to_base=$([ $ARC -eq 0 ] && echo 1 || echo 0)" >> "$GITHUB_WORKSPACE/$R"
+          cd "$GITHUB_WORKSPACE" || exit 0
+          BP=patches/package/rmx1901-p1-kernel-backtrace.patch
+          echo "bt_patch_bytes=$(stat -c%s $BP) bt_patch_sha=$(sha256sum $BP | cut -d' ' -f1)" >> "$GITHUB_WORKSPACE/$R"
+          if git apply --check $BP > /tmp/b.txt 2>&1; then BRC=0; else BRC=$?; fi
+          echo "bt_apply_rc=$BRC" >> "$GITHUB_WORKSPACE/$R"
+          sed -n '1,6p' /tmp/b.txt >> "$GITHUB_WORKSPACE/$R"
           cat "$GITHUB_WORKSPACE/$R"
       - name: dispatch the kernel build and watch
         env:
@@ -52,6 +58,7 @@ jobs:
           set +e
           R=33-report.txt
           grep -q 'patch_applies_to_base=1' $R || { echo "build_skipped=patch_does_not_apply" >> $R; exit 0; }
+          grep -q 'bt_apply_rc=0' $R || { echo "build_skipped=bt_patch_does_not_apply" >> $R; exit 0; }
           python3 tools/dispatch28.py > body.json
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json || echo "dispatch=failed" >> $R
           sleep 25
@@ -69,7 +76,7 @@ jobs:
             F=$(find out -name "*.macho" | head -1)
             if [ -n "$F" ]; then
               echo "kernel=$F bytes=$(stat -c%s "$F") sha=$(sha256sum "$F" | cut -d' ' -f1)" >> $R
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "m13b: PAN on" >> $R 2>&1
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "m15: pid1 backtrace" >> $R 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log > raw33.txt 2>&1
@@ -83,7 +90,7 @@ jobs:
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A 33-report.txt 33-gate.txt
-          git commit -m "chain33 report (m13b PAN)" || true
+          git commit -m "chain33 report (m15)" || true
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || git rebase --abort || true

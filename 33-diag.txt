@@ -1,7 +1,39 @@
 diag run=47162446757
 144454273339 build failure
 == job-144454273339 107327 bytes
---- first error, with context ---
+--- undefined symbols ---
+802:2026-12-03T17:45:01.2529930Z Undefined symbols for architecture arm64:
+803-2026-12-03T17:45:01.2532070Z   "_boot_progress_stage", referenced from:
+804-2026-12-03T17:45:01.2539210Z       _sweet_ufs_rootdev in sweet_ufs.o
+805-2026-12-03T17:45:01.2541950Z       _sweet_ufs_rootdev in sweet_ufs.o
+806-2026-12-03T17:45:01.2565660Z       _sweet_ufs_rootdev in sweet_ufs.o
+807-2026-12-03T17:45:01.2579490Z       _sweet_ufs_rootdev in sweet_ufs.o
+808-2026-12-03T17:45:01.2580480Z       _vfs_mountroot in vfs_subr.o
+809-2026-12-03T17:45:01.2589960Z       _vfs_mountroot in vfs_subr.o
+810-2026-12-03T17:45:01.2600920Z       _vfs_mountroot in vfs_subr.o
+811-2026-12-03T17:45:01.2605290Z       _vfs_mountroot in vfs_subr.o
+812-2026-12-03T17:45:01.2627940Z       ...
+813-2026-12-03T17:45:01.2640310Z   "_rmx1901_note_scratch", referenced from:
+814-2026-12-03T17:45:01.2735860Z       _load_init_program_at_path in kern_exec.o
+815-2026-12-03T17:45:01.2743430Z   "_sheng_pmgr_run", referenced from:
+816-2026-12-03T17:45:01.2808070Z       _bsd_init in bsd_init.o
+--
+865:2026-12-03T17:52:24.1849810Z Undefined symbols for architecture arm64:
+866-2026-12-03T17:52:24.1851140Z   "_native_mountroot_bdev", referenced from:
+867-2026-12-03T17:52:24.1852240Z       _draw in libBootProgress.a[2](BootProgress.o)
+868-2026-12-03T17:52:24.1853570Z   "_native_mountroot_calls", referenced from:
+869-2026-12-03T17:52:24.1856630Z       _draw in libBootProgress.a[2](BootProgress.o)
+870-2026-12-03T17:52:24.1857610Z ld: symbol(s) not found for architecture arm64
+871-2026-12-03T17:52:24.1860040Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+872-2026-12-03T17:52:24.1864750Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+873-2026-12-03T17:52:24.1867880Z make[2]: *** [build_all] Error 2
+874-2026-12-03T17:52:24.1869140Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+875-2026-12-03T17:52:24.1870450Z make: *** [build] Error 2
+876-2026-12-03T17:52:24.1908520Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_ME
+877-2026-12-03T17:52:24.2343810Z unixnu: bash failed (2); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel.log
+878-2026-12-03T17:52:24.5703510Z ##[error]Process completed with exit code 1.
+879-2026-12-03T17:52:24.8978060Z ##[group]Run actions/upload-artifact@v4
+--- patch application ---
 --- error / warning lines ---
 348:2026-12-03T17:28:25.9569690Z [36;1mfail() { echo "::error::$1"; exit 1; }[0m
 369:2026-12-03T17:28:25.9605590Z [36;1m    sys.exit('::error::board.toml needs [board] name')[0m

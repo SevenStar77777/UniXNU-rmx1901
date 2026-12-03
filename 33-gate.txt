@@ -64,3 +64,13 @@ pan=1
 p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
 glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
 p16_is_last=1
+run_id=47104920367
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52543488 sha=188daf4f6896e49266e541a6faf9abbda4285a6eaf34adf4c4f50976d8f2bdb8
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47104920367
+chain33 m18 decmpfs dispatch counters
+head=ba6d321
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1

@@ -1,6 +1,79 @@
 diag run=47095811307
 144216341402 build failure
-the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
-== job-144216341402 0
+== job-144216341402 70953 bytes
 --- tail ---
+2026-12-03T11:26:57.4109280Z ##[group]Run rm -rf out/ipsw out/feeds device/.cache/firmware out/*/tree/.cache/firmware out/*/payload/data-skip-setup-* out/*/*/*/tree/.cache/firmware out/*/*/*/payload/data-skip-setup-*
+2026-12-03T11:26:57.4113470Z [36;1mrm -rf out/ipsw out/feeds device/.cache/firmware out/*/tree/.cache/firmware out/*/payload/data-skip-setup-* out/*/*/*/tree/.cache/firmware out/*/*/*/payload/data-skip-setup-*[0m
+2026-12-03T11:26:57.4116640Z [36;1mrm -f "$RUNNER_TEMP/trustcache" "$RUNNER_TEMP/data.dbr" "$RUNNER_TEMP/data-grow.dbr"[0m
+2026-12-03T11:26:57.4219390Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-03T11:26:57.4220240Z env:
+2026-12-03T11:26:57.4220840Z   HOMEBREW_NO_AUTO_UPDATE: 1
+2026-12-03T11:26:57.4221650Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
+2026-12-03T11:26:57.4222370Z   HOMEBREW_NO_ENV_HINTS: 1
+2026-12-03T11:26:57.4223340Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+2026-12-03T11:26:57.4224970Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+2026-12-03T11:26:57.4226260Z   UNIXNU_IPSW: 
+2026-12-03T11:26:57.4226900Z   DEFCONFIG: rmx1901_defconfig
+2026-12-03T11:26:57.4227670Z   STEPS: kernel payload
+2026-12-03T11:26:57.4228670Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+2026-12-03T11:26:57.4230240Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.15/x64/lib/pkgconfig
+2026-12-03T11:26:57.4231590Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+2026-12-03T11:26:57.4232630Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+2026-12-03T11:26:57.4233640Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+2026-12-03T11:26:57.4234440Z ##[endgroup]
+2026-12-03T11:26:57.5301580Z Post job cleanup.
+2026-12-03T11:26:57.8736000Z [command]/usr/local/bin/git version
+2026-12-03T11:26:57.9326380Z git version 2.55.0
+2026-12-03T11:26:57.9747360Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/52bec1e0-12bf-45e1-9c10-9f2c82bd7505/.gitconfig'
+2026-12-03T11:26:57.9825090Z Temporarily overriding HOME='/Users/runner/work/_temp/52bec1e0-12bf-45e1-9c10-9f2c82bd7505' before making global git config changes
+2026-12-03T11:26:57.9912970Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T11:26:57.9969570Z [command]/usr/local/bin/git config --global --add safe.directory /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+2026-12-03T11:26:58.0073760Z Removing SSH command configuration
+2026-12-03T11:26:58.0177310Z [command]/usr/local/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T11:26:58.0318900Z [command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T11:26:58.2920880Z Removing HTTP extra header
+2026-12-03T11:26:58.2978400Z [command]/usr/local/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T11:26:58.3120230Z [command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T11:26:58.5868090Z Removing includeIf entries pointing to credentials config files
+2026-12-03T11:26:58.5928380Z [command]/usr/local/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T11:26:58.5931530Z includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git.path
+2026-12-03T11:26:58.6000190Z includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git/worktrees/*.path
+2026-12-03T11:26:58.6101640Z includeif.gitdir:/github/workspace/device/.git.path
+2026-12-03T11:26:58.6201860Z includeif.gitdir:/github/workspace/device/.git/worktrees/*.path
+2026-12-03T11:26:58.6784530Z [command]/usr/local/bin/git config --local --get-all includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git.path
+2026-12-03T11:26:58.6829810Z /Users/runner/work/_temp/git-credentials-40625d54-007e-48b1-9ebf-6e9861cdecbc.config
+2026-12-03T11:26:58.6953060Z [command]/usr/local/bin/git config --local --unset includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git.path \/Users\/runner\/work\/_temp\/git\-credentials\-40625d54\-007e\-48b1\-9ebf\-6e9861cdecbc\.config
+2026-12-03T11:26:58.7019810Z [command]/usr/local/bin/git config --local --get-all includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git/worktrees/*.path
+2026-12-03T11:26:58.7056540Z /Users/runner/work/_temp/git-credentials-40625d54-007e-48b1-9ebf-6e9861cdecbc.config
+2026-12-03T11:26:58.7149390Z [command]/usr/local/bin/git config --local --unset includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git/worktrees/*.path \/Users\/runner\/work\/_temp\/git\-credentials\-40625d54\-007e\-48b1\-9ebf\-6e9861cdecbc\.config
+2026-12-03T11:26:58.7264820Z [command]/usr/local/bin/git config --local --get-all includeif.gitdir:/github/workspace/device/.git.path
+2026-12-03T11:26:58.7269270Z /github/runner_temp/git-credentials-40625d54-007e-48b1-9ebf-6e9861cdecbc.config
+2026-12-03T11:26:58.7359500Z [command]/usr/local/bin/git config --local --unset includeif.gitdir:/github/workspace/device/.git.path \/github\/runner_temp\/git\-credentials\-40625d54\-007e\-48b1\-9ebf\-6e9861cdecbc\.config
+2026-12-03T11:26:58.7453970Z [command]/usr/local/bin/git config --local --get-all includeif.gitdir:/github/workspace/device/.git/worktrees/*.path
+2026-12-03T11:26:58.7480700Z /github/runner_temp/git-credentials-40625d54-007e-48b1-9ebf-6e9861cdecbc.config
+2026-12-03T11:26:58.7555230Z [command]/usr/local/bin/git config --local --unset includeif.gitdir:/github/workspace/device/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-40625d54\-007e\-48b1\-9ebf\-6e9861cdecbc\.config
+2026-12-03T11:26:58.7604940Z [command]/usr/local/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T11:26:59.0398360Z Removing credentials config '/Users/runner/work/_temp/git-credentials-40625d54-007e-48b1-9ebf-6e9861cdecbc.config'
+2026-12-03T11:26:59.0747810Z Post job cleanup.
+2026-12-03T11:26:59.3399270Z [command]/usr/local/bin/git version
+2026-12-03T11:26:59.3659100Z git version 2.55.0
+2026-12-03T11:26:59.3842890Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/10c8c9e2-69dd-4bd5-8255-497c4e6e02e5/.gitconfig'
+2026-12-03T11:26:59.3942790Z Temporarily overriding HOME='/Users/runner/work/_temp/10c8c9e2-69dd-4bd5-8255-497c4e6e02e5' before making global git config changes
+2026-12-03T11:26:59.4125490Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-03T11:26:59.4173600Z [command]/usr/local/bin/git config --global --add safe.directory /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901
+2026-12-03T11:26:59.4251480Z Removing SSH command configuration
+2026-12-03T11:26:59.4300640Z [command]/usr/local/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-03T11:26:59.4377280Z [command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-03T11:26:59.9597720Z Removing HTTP extra header
+2026-12-03T11:26:59.9657080Z [command]/usr/local/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-03T11:27:00.0052590Z [command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-03T11:27:00.3093300Z Removing includeIf entries pointing to credentials config files
+2026-12-03T11:27:00.3133870Z [command]/usr/local/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T11:27:00.3276170Z [command]/usr/local/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-03T11:27:00.6336090Z Cleaning up orphan processes
+2026-12-03T11:27:01.5226230Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
 --- errors ---
+327:2026-12-03T11:25:54.7829580Z [36;1mfail() { echo "::error::$1"; exit 1; }[0m
+348:2026-12-03T11:25:54.7862730Z [36;1m    sys.exit('::error::board.toml needs [board] name')[0m
+351:2026-12-03T11:25:54.7867200Z [36;1m    sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')[0m
+624:2026-12-03T11:26:55.9646160Z error: corrupt patch at patches/package/rmx1901-p1-kernel-backtrace.patch:19

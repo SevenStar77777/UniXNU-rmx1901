@@ -1,6 +1,11 @@
 chain33 m13 KA probe at handle_kernel_abort entry
-head=dd7c251
+head=8238ad0
 pan=1
 patch_bytes=1607 patch_sha=8fbba3c40e163e0f21f54b1fae51596e742ec11f34e8a10bfc480784498a39e0
 curl_code=200 sleh_bytes=70967
-build_skipped=patch_does_not_apply
+apply_rc=0
+patch_applies_to_base=1
+run_id=47045874091
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52543488 sha=1519b3096d6072105a426c83e7007d8d1370569f972b0ee5cc8fb4d8d15e6908
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47045874091

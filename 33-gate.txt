@@ -1,0 +1,34 @@
++ R=33-report.txt
++ P=patches/xnu/rmx1901-post-exec-tlb-flush.patch
++ echo 'chain33 m13 KA probe at handle_kernel_abort entry'
+++ git rev-parse --short HEAD
++ echo head=8238ad0
+++ grep -c CONFIG_XNU_NATIVE_PAN=y configs/rmx1901_defconfig
++ echo pan=1
+++ stat -c%s patches/xnu/rmx1901-post-exec-tlb-flush.patch
+++ sha256sum patches/xnu/rmx1901-post-exec-tlb-flush.patch
+++ cut '-d ' -f1
++ echo 'patch_bytes=1607 patch_sha=8fbba3c40e163e0f21f54b1fae51596e742ec11f34e8a10bfc480784498a39e0'
++ rm -rf /tmp/w
++ mkdir -p /tmp/w/osfmk/arm64
+++ curl -sS -o /tmp/w/osfmk/arm64/sleh.c -w '%{http_code}' --retry 3 --retry-delay 2 https://raw.githubusercontent.com/apple-oss-distributions/xnu/xnu-10063.141.1/osfmk/arm64/sleh.c
++ CODE=200
+++ stat -c%s /tmp/w/osfmk/arm64/sleh.c
++ echo 'curl_code=200 sleh_bytes=70967'
++ cd /tmp/w
++ git init -q .
++ git apply --check /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/patches/xnu/rmx1901-post-exec-tlb-flush.patch
++ ARC=0
++ echo apply_rc=0
++ sed -n 1,10p /tmp/a.txt
+++ '[' 0 -eq 0 ']'
+++ echo 1
++ echo patch_applies_to_base=1
++ cat /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/33-report.txt
+chain33 m13 KA probe at handle_kernel_abort entry
+head=8238ad0
+pan=1
+patch_bytes=1607 patch_sha=8fbba3c40e163e0f21f54b1fae51596e742ec11f34e8a10bfc480784498a39e0
+curl_code=200 sleh_bytes=70967
+apply_rc=0
+patch_applies_to_base=1

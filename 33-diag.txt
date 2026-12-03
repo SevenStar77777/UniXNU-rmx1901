@@ -1,21 +1,161 @@
 diag run=47059979944
 job build failure
 failed_step=Build_kernel
-logs:
-archive-01-build-corecrypto-14.log
-archive-02-build-corecrypto-14.log
-archive-05-build-libpthread-kernel.log
-archive-06-build-rmx1901-probes.log
-archive-07-build-boot-progress.log
-archive-08-build-rmx1901-pmgr.log
-archive-09-build-rmx1901-windows.log
-archive-10-build-rmx1901-window-bindings.log
-component-ArmCpu.log
-component-ArmDTPlatform.log
-kernel-bootstrap.log
-kernel.log
-storage-headers.log
-logfile=logs/component-ArmCpu.log
---- error lines ---
---- tail ---
-ArmCpu: -Werror build and arm64-apple-ios17.0 object audit passed
+== logs/component-ArmCpu.log 1
+== logs/kernel-bootstrap.log 346561
+== logs/archive-05-build-libpthread-kernel.log 2
+== logs/archive-08-build-rmx1901-pmgr.log 1
+== logs/storage-headers.log 1
+== logs/kernel.log 342605
+== logs/archive-06-build-rmx1901-probes.log 1
+== logs/archive-02-build-corecrypto-14.log 4
+== logs/archive-01-build-corecrypto-14.log 4
+== logs/archive-07-build-boot-progress.log 32
+== logs/archive-10-build-rmx1901-window-bindings.log 2
+== logs/archive-09-build-rmx1901-windows.log 1
+== logs/component-ArmDTPlatform.log 1
+--- error: all logs ---
+7754: 1413 |                                             "(kcdata_memcpy error: %d, length: %ld)\n",
+7760: 1418 |                                     "(os_reason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
+9200: 1384 |                 IOLog("IOPolledFilePollersSetup for corefile failed with error: 0x%x\n", err);
+109981:of(func(a))(*)(const /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libkern/libkern/c++/OSMetaClass.hlog_error:void *))func
+210092: 1386 |                 NETEM_LOG(LOG_ERR, "| error: invalid scheduler model %d",
+210103: 1392 |                 NETEM_LOG(LOG_ERR, "| error: corruption_p %d > %d",
+210114: 1398 |                 NETEM_LOG(LOG_ERR, "| error: duplication_p %d > %d",
+210125: 1413 |                     "| error: latency %d too big (> 1 sec)",
+210136: 1420 |                     "| error: jitter %dms too big (latency %dms)",
+210147: 1420 |                     "| error: jitter %dms too big (latency %dms)",
+210158: 1438 |                     "| error: loss recovery %dms too big",
+210170: 1456 |                 NETEM_LOG(LOG_ERR, "| error: reordering %d > %d",
+210205:    "| error: output interval %dms too big",
+308882: 3406 |                             "(kcdata_memcpy error: %d, length: %ld)\n",
+308888: 3411 |                     "(os_reason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
+346556:clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+3764: 1413 |                                             "(kcdata_memcpy error: %d, length: %ld)\n",
+3770: 1418 |                                     "(os_reason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
+5025: 1384 |                 IOLog("IOPolledFilePollersSetup for corefile failed with error: 0x%x\n", err);
+225702: 1386 |                 NETEM_LOG(LOG_ERR, "| error: invalid scheduler model %d",
+225713: 1392 |                 NETEM_LOG(LOG_ERR, "| error: corruption_p %d > %d",
+225724: 1398 |                 NETEM_LOG(LOG_ERR, "| error: duplication_p %d > %d",
+225735: 1413 |                     "| error: latency %d too big (> 1 sec)",
+225746: 1420 |                     "| error: jitter %dms too big (latency %dms)",
+225757: 1420 |                     "| error: jitter %dms too big (latency %dms)",
+225768: 1438 |                     "| error: loss recovery %dms too big",
+225779: 1456 |                 NETEM_LOG(LOG_ERR, "| error: reordering %d > %d",
+225790: 1463 |                     "| error: output interval %dms too big",
+317247:c(os_reason_alloc_buffer error: %d, kcd(a))(*)(con|             ^
+317248:ata error: %d, length: %l/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/kalloc.hsd:501:63: note: expanded from macro 'kheap_alloc_tag'
+342600:clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+--- archive-07 tail ---
+      |                                         ~^
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:492:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+  492 |           n+=(int)snprintf(b+n,sizeof(b)-n,"|DT cfg=%u cpu=%u dev=%u bus=%u nv=%u",
+      |                                         ~^
+2 warnings generated.
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:10:
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_map.h:92:
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_object.h:660:21: warning: implicit conversion changes signedness: 'int' to 'unsigned int' [-Wsign-conversion]
+  660 |         object->purgable = value;
+      |                          ~ ^~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_object.h:749:28: warning: implicit conversion changes signedness: 'int' to 'unsigned int' [-Wsign-conversion]
+  749 |         object->no_pager_reason = value;
+      |                                 ~ ^~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:60:18: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+   60 |  unsigned long n=snprintf(out,capacity,"p%d %.20s sig%u PC%llx LR%llx E%llx F%llx +%llx bt",
+      |                ~ ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   61 |   f.pid,f.name,signal,f.pc,f.lr,f.esr,f.far,f.slide);
+      |   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:67:7: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+   67 |    n+=snprintf(out+n,capacity-n," %llx",pair[1]);
+      |     ~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+4 warnings generated.
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootWatchdogPolicy.c:103:20: warning: declaration shadows a variable in the global scope [-Wshadow]
+  103 |  for(size_t sent=0,total=strlen(policy);sent<total;) {
+      |                    ^
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/sys/vmmeter.h:139:25: note: previous declaration is here
+  139 | extern struct   vmtotal total;
+      |                         ^
+1 warning generated.
+PASS: strict source-kernel ARM64 boot diagnostic build
+--- kernel-bootstrap tail ---
+1 warning generated.
+135 warnings generated.
+     LDFILELIST bsd
+             CC lastkerneldataconst.o
+             CC lastkernelconstructor.o
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/libsa/lastkernelconstructor.c:31:13: warning: declaration requires a global constructor [-Wglobal-constructors]
+   31 | static void last_kernel_constructor(void) __attribute__ ((constructor));
+      | ~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
+1 warning generated.
+             CC nonlto.o
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+             CC version.o
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+             LD mach.development.bcm2837.unstripped.noctf
+ld: warning: -new_linker is obsolete
+ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
+Undefined symbols for architecture arm64:
+  "_boot_progress_stage", referenced from:
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _vfs_mountroot in vfs_subr.o
+      _vfs_mountroot in vfs_subr.o
+      _vfs_mountroot in vfs_subr.o
+      _vfs_mountroot in vfs_subr.o
+      ...
+  "_rmx1901_note_scratch", referenced from:
+      _load_init_program_at_path in kern_exec.o
+  "_sheng_pmgr_run", referenced from:
+      _bsd_init in bsd_init.o
+ld: symbol(s) not found for architecture arm64
+clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+make[2]: *** [build_all] Error 2
+make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+make: *** [build] Error 2
+build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+--- kernel tail ---
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/dev/arm/unix_signal.c:418:7: warning: cast to smaller integer type 'user32_addr_t' (aka 'unsigned int') from 'mcontext32_t *' (aka 'struct mcontext32 *') [-Wpointer-to-int-cast]
+  418 |                     (user32_addr_t)&((struct user_sigframe32*)sp)->mctx);
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/dev/arm/unix_signal.c:643:67: warning: cast to smaller integer type 'user32_addr_t' (aka 'unsigned int') from 'user32_siginfo_t *' (aka 'struct user32_siginfo *') [-Wpointer-to-int-cast]
+  643 |                     CAST_DOWN_EXPLICIT(user32_addr_t, catcher), infostyle, sig, (user32_addr_t)&((struct user_sigframe32*)sp)->sinfo,
+      |                                                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/dev/arm/unix_signal.c:940:2: warning: 'switch' missing 'default' label [-Wswitch-default]
+  940 |         switch (exception) {
+      |         ^
+5 warnings generated.
+     LDFILELIST bsd
+             CC lastkerneldataconst.o
+             CC lastkernelconstructor.o
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+             CC nonlto.o
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/libsa/lastkernelconstructor.c:31:13: warning: declaration requires a global constructor [-Wglobal-constructors]
+   31 | static void last_kernel_constructor(void) __attribute__ ((constructor));
+      | ~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
+1 warning generated.
+             CC version.o
+clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+             LD mach.development.bcm2837.unstripped.noctf
+ld: warning: -new_linker is obsolete
+ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
+Undefined symbols for architecture arm64:
+  "_rmx16_calls", referenced from:
+      _draw in libBootProgress.a[2](BootProgress.o)
+  "_rmx16_distinct", referenced from:
+      _draw in libBootProgress.a[2](BootProgress.o)
+  "_rmx16_last_off", referenced from:
+      _draw in libBootProgress.a[2](BootProgress.o)
+ld: symbol(s) not found for architecture arm64
+clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+make[2]: *** [build_all] Error 2
+make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+make: *** [build] Error 2
+build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed

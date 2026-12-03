@@ -1,161 +1,104 @@
 diag run=47059979944
-job build failure
-failed_step=Build_kernel
-== logs/component-ArmCpu.log 1
-== logs/kernel-bootstrap.log 346561
-== logs/archive-05-build-libpthread-kernel.log 2
-== logs/archive-08-build-rmx1901-pmgr.log 1
-== logs/storage-headers.log 1
-== logs/kernel.log 342605
-== logs/archive-06-build-rmx1901-probes.log 1
-== logs/archive-02-build-corecrypto-14.log 4
-== logs/archive-01-build-corecrypto-14.log 4
-== logs/archive-07-build-boot-progress.log 32
-== logs/archive-10-build-rmx1901-window-bindings.log 2
-== logs/archive-09-build-rmx1901-windows.log 1
-== logs/component-ArmDTPlatform.log 1
---- error: all logs ---
-7754: 1413 |                                             "(kcdata_memcpy error: %d, length: %ld)\n",
-7760: 1418 |                                     "(os_reason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
-9200: 1384 |                 IOLog("IOPolledFilePollersSetup for corefile failed with error: 0x%x\n", err);
-109981:of(func(a))(*)(const /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libkern/libkern/c++/OSMetaClass.hlog_error:void *))func
-210092: 1386 |                 NETEM_LOG(LOG_ERR, "| error: invalid scheduler model %d",
-210103: 1392 |                 NETEM_LOG(LOG_ERR, "| error: corruption_p %d > %d",
-210114: 1398 |                 NETEM_LOG(LOG_ERR, "| error: duplication_p %d > %d",
-210125: 1413 |                     "| error: latency %d too big (> 1 sec)",
-210136: 1420 |                     "| error: jitter %dms too big (latency %dms)",
-210147: 1420 |                     "| error: jitter %dms too big (latency %dms)",
-210158: 1438 |                     "| error: loss recovery %dms too big",
-210170: 1456 |                 NETEM_LOG(LOG_ERR, "| error: reordering %d > %d",
-210205:    "| error: output interval %dms too big",
-308882: 3406 |                             "(kcdata_memcpy error: %d, length: %ld)\n",
-308888: 3411 |                     "(os_reason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
-346556:clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-3764: 1413 |                                             "(kcdata_memcpy error: %d, length: %ld)\n",
-3770: 1418 |                                     "(os_reason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
-5025: 1384 |                 IOLog("IOPolledFilePollersSetup for corefile failed with error: 0x%x\n", err);
-225702: 1386 |                 NETEM_LOG(LOG_ERR, "| error: invalid scheduler model %d",
-225713: 1392 |                 NETEM_LOG(LOG_ERR, "| error: corruption_p %d > %d",
-225724: 1398 |                 NETEM_LOG(LOG_ERR, "| error: duplication_p %d > %d",
-225735: 1413 |                     "| error: latency %d too big (> 1 sec)",
-225746: 1420 |                     "| error: jitter %dms too big (latency %dms)",
-225757: 1420 |                     "| error: jitter %dms too big (latency %dms)",
-225768: 1438 |                     "| error: loss recovery %dms too big",
-225779: 1456 |                 NETEM_LOG(LOG_ERR, "| error: reordering %d > %d",
-225790: 1463 |                     "| error: output interval %dms too big",
-317247:c(os_reason_alloc_buffer error: %d, kcd(a))(*)(con|             ^
-317248:ata error: %d, length: %l/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/kalloc.hsd:501:63: note: expanded from macro 'kheap_alloc_tag'
-342600:clang++: error: linker command failed with exit code 1 (use -v to see invocation)
---- archive-07 tail ---
-      |                                         ~^
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:492:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-  492 |           n+=(int)snprintf(b+n,sizeof(b)-n,"|DT cfg=%u cpu=%u dev=%u bus=%u nv=%u",
-      |                                         ~^
-2 warnings generated.
-In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:10:
-In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_map.h:92:
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_object.h:660:21: warning: implicit conversion changes signedness: 'int' to 'unsigned int' [-Wsign-conversion]
-  660 |         object->purgable = value;
-      |                          ~ ^~~~~
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_object.h:749:28: warning: implicit conversion changes signedness: 'int' to 'unsigned int' [-Wsign-conversion]
-  749 |         object->no_pager_reason = value;
-      |                                 ~ ^~~~~
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:60:18: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-   60 |  unsigned long n=snprintf(out,capacity,"p%d %.20s sig%u PC%llx LR%llx E%llx F%llx +%llx bt",
-      |                ~ ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-   61 |   f.pid,f.name,signal,f.pc,f.lr,f.esr,f.far,f.slide);
-      |   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:67:7: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-   67 |    n+=snprintf(out+n,capacity-n," %llx",pair[1]);
-      |     ~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-4 warnings generated.
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootWatchdogPolicy.c:103:20: warning: declaration shadows a variable in the global scope [-Wshadow]
-  103 |  for(size_t sent=0,total=strlen(policy);sent<total;) {
-      |                    ^
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/sys/vmmeter.h:139:25: note: previous declaration is here
-  139 | extern struct   vmtotal total;
-      |                         ^
-1 warning generated.
-PASS: strict source-kernel ARM64 boot diagnostic build
---- kernel-bootstrap tail ---
-1 warning generated.
-135 warnings generated.
-     LDFILELIST bsd
-             CC lastkerneldataconst.o
-             CC lastkernelconstructor.o
-clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/libsa/lastkernelconstructor.c:31:13: warning: declaration requires a global constructor [-Wglobal-constructors]
-   31 | static void last_kernel_constructor(void) __attribute__ ((constructor));
-      | ~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
-1 warning generated.
-             CC nonlto.o
-clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-             CC version.o
-clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-             LD mach.development.bcm2837.unstripped.noctf
-ld: warning: -new_linker is obsolete
-ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-Undefined symbols for architecture arm64:
-  "_boot_progress_stage", referenced from:
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      ...
-  "_rmx1901_note_scratch", referenced from:
-      _load_init_program_at_path in kern_exec.o
-  "_sheng_pmgr_run", referenced from:
-      _bsd_init in bsd_init.o
-ld: symbol(s) not found for architecture arm64
-clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-make[2]: *** [build_all] Error 2
-make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-make: *** [build] Error 2
-build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
---- kernel tail ---
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/dev/arm/unix_signal.c:418:7: warning: cast to smaller integer type 'user32_addr_t' (aka 'unsigned int') from 'mcontext32_t *' (aka 'struct mcontext32 *') [-Wpointer-to-int-cast]
-  418 |                     (user32_addr_t)&((struct user_sigframe32*)sp)->mctx);
-      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/dev/arm/unix_signal.c:643:67: warning: cast to smaller integer type 'user32_addr_t' (aka 'unsigned int') from 'user32_siginfo_t *' (aka 'struct user32_siginfo *') [-Wpointer-to-int-cast]
-  643 |                     CAST_DOWN_EXPLICIT(user32_addr_t, catcher), infostyle, sig, (user32_addr_t)&((struct user_sigframe32*)sp)->sinfo,
-      |                                                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/dev/arm/unix_signal.c:940:2: warning: 'switch' missing 'default' label [-Wswitch-default]
-  940 |         switch (exception) {
-      |         ^
-5 warnings generated.
-     LDFILELIST bsd
-             CC lastkerneldataconst.o
-             CC lastkernelconstructor.o
-clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-             CC nonlto.o
-clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/libsa/lastkernelconstructor.c:31:13: warning: declaration requires a global constructor [-Wglobal-constructors]
-   31 | static void last_kernel_constructor(void) __attribute__ ((constructor));
-      | ~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
-1 warning generated.
-             CC version.o
-clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-             LD mach.development.bcm2837.unstripped.noctf
-ld: warning: -new_linker is obsolete
-ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-Undefined symbols for architecture arm64:
-  "_rmx16_calls", referenced from:
-      _draw in libBootProgress.a[2](BootProgress.o)
-  "_rmx16_distinct", referenced from:
-      _draw in libBootProgress.a[2](BootProgress.o)
-  "_rmx16_last_off", referenced from:
-      _draw in libBootProgress.a[2](BootProgress.o)
-ld: symbol(s) not found for architecture arm64
-clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-make[2]: *** [build_all] Error 2
-make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-make: *** [build] Error 2
-build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+--- patch lines ---
+590:note: (skipping 2 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+618:  841 | __attribute__((diagnose_if(!KMnote: (skipping 2 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+645:note: (skipping 2 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+667:note: (skipping 2 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+697:note: (skipping 2 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+859:note: (skipping 3 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+883:note: (skipping 5 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+919:note: (skipping 3 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+943:note: (skipping 5 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1242:note: (skipping 2 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1274:note: (skipping 2 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1295:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/iokit/System/IODataQueueDispatchSourceShared.h:39:10: warning: ISO C++ requires field designators to be specified in declaration order; field 'kt_flags' will be initialized after field 'kt_size_type' [-Wreorder-init-list]
+1296:   39 |         ivars = IONewZero(IODataQueueDispatchSource_IVars, 1);
+1307:note: (skipping 7 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1317:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/iokit/System/IODataQueueDispatchSourceShared.h:39:10: note: previous initialization for field 'kt_flags' is here
+1318:   39 |         ivars = IONewZero(IODataQueueDispatchSource_IVars, 1);
+1329:note: (skipping 9 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1346:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/iokit/System/IODataQueueDispatchSourceShared.h:268:2: warning: ISO C++ requires field designators to be specified in declaration order; field 'kt_flags' will be initialized after field 'kt_size_type' [-Wreorder-init-list]
+1347:  268 |         IOSafeDeleteNULL(ivars, IODataQueueDispatchSource_IVars, 1);
+1358:note: (skipping 6 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1368:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/iokit/System/IODataQueueDispatchSourceShared.h:268:2: note: previous initialization for field 'kt_flags' is here
+1369:  268 |         IOSafeDeleteNULL(ivars, IODataQueueDispatchSource_IVars, 1);
+1380:note: (skipping 8 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1475:note: (skipping 1 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1549:note: (skipping 1 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1634:note: (skipping 1 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1708:note: (skipping 1 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1757:note: (skipping 7 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1779:note: (skipping 9 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1807:note: (skipping 6 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1830:note: (skipping 8 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+1847: 1442 |         ivars = IOMallocType(IODispatchSource_IVars);
+1858: 1442 |         ivars = IOMallocType(IODispatchSource_IVars);
+1872: 1442 |         ivars = IOMallocType(IODispatchSource_IVars);
+1883: 1452 |         IOFreeType(ivars, IODispatchSource_IVars);
+1894: 1452 |         IOFreeType(ivars, IODispatchSource_IVars);
+1908: 1452 |         IOFreeType(ivars, IODispatchSource_IVars);
+1919: 1563 |         ivars = IOMallocType(IOInterruptDispatchSource_IVars);
+1930: 1563 |         ivars = IOMallocType(IOInterruptDispatchSource_IVars);
+1944: 1563 |         ivars = IOMallocType(IOInterruptDispatchSource_IVars);
+1955: 1583 |         IOFreeType(ivars, IOInterruptDispatchSource_IVars);
+1966: 1583 |         IOFreeType(ivars, IOInterruptDispatchSource_IVars);
+1980: 1583 |         IOFreeType(ivars, IOInterruptDispatchSource_IVars);
+1991: 1932 |         ivars = IOMallocType(IOServiceNotificationDispatchSource_IVars);
+2002: 1932 |         ivars = IOMallocType(IOServiceNotificationDispatchSource_IVars);
+2016: 1932 |         ivars = IOMallocType(IOServiceNotificationDispatchSource_IVars);
+2027: 1973 |                 IOFreeType(ivars, IOServiceNotificationDispatchSource_IVars);
+2038: 1973 |                 IOFreeType(ivars, IOServiceNotificationDispatchSource_IVars);
+2052: 1973 |                 IOFreeType(ivars, IOServiceNotificationDispatchSource_IVars);
+2063: 2364 |         ivars = IOMallocType(IODispatchQueue_IVars);
+2074: 2364 |         ivars = IOMallocType(IODispatchQueue_IVars);
+2088: 2364 |         ivars = IOMallocType(IODispatchQueue_IVars);
+2099: 2377 |         IOFreeType(ivars, IODispatchQueue_IVars);
+2110: 2377 |         IOFreeType(ivars, IODispatchQueue_IVars);
+2124: 2377 |         IOFreeType(ivars, IODispatchQueue_IVars);
+2165:note: (skipping 2 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+2167: 2959 |                                 unboundedQueueArray = IONewZero(IODispatchQueue *, queueAlloc);
+2187:note: (skipping 7 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+2198: 2959 |                                 unboundedQueueArray = IONewZero(IODispatchQueue *, queueAlloc);
+2209:note: (skipping 9 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+2245: 3102 |                         DKLOG("%s::Dispatch kernel 0x%qx result 0x%x\n", obj->getMetaClass()->getClassName(), message->msgid, ret);
+2283: 3433 |                         DKLOG("%s::Dispatch(trap) kernel 0x%qx 0x%x\n", object->getMetaClass()->getClassName(), message->msgid, ret);
+2354:note: (skipping 1 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+2486: 5665 |                 IOSafeDeleteNULL(unboundedQueueArray, IODispatchQueue *, queueAlloc);
+2497:note: (skipping 6 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+2508: 5665 |                 IOSafeDeleteNULL(unboundedQueueArray, IODispatchQueue *, queueAlloc);
+2519:note: (skipping 8 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+2610:note: (skipping 1 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+2671: 6665 |         ivars = IOMallocType(IOServiceStateNotificationDispatchSource_IVars);
+2682: 6665 |         ivars = IOMallocType(IOServiceStateNotificationDispatchSource_IVars);
+2696: 6665 |         ivars = IOMallocType(IOServiceStateNotificationDispatchSource_IVars);
+2707: 6688 |                 IOFreeType(ivars, IOServiceStateNotificationDispatchSource_IVars);
+2718: 6688 |                 IOFreeType(ivars, IOServiceStateNotificationDispatchSource_IVars);
+2732: 6688 |                 IOFreeType(ivars, IOServiceStateNotificationDispatchSource_IVars);
+2781:note: (skipping 1 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+2855:note: (skipping 1 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+2929:note: (skipping 1 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+3004:note: (skipping 1 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+3269:note: (skipping 2 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+3319:note: (skipping 6 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+--- zlib cc ---
+96491: 1548 |             .kt_signature = KALLOC_TYPE_EMIT_SIG(type),              CC rmx1901_decmpfs_zlib.o
+96935:In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:17:
+96997:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:127:9: warning: declaration shadows a variable in the global scope [-Wshadow]
+97003:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:130:25: warning: cast from 'void (*)(vm_allocation_site_t *)' (aka 'void (*)(struct vm_allocation_site *)') to 'typeof (__zone_site_register(&site)) (*)(const void *)' (aka 'void (*)(const void *)') converts to incompatible function type [-Wcast-function-type-strict]
+97025:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:134:3: warning: cast from 'unsigned char *' to 'size_t *' (aka 'unsigned long *') increases required alignment from 1 to 8 [-Wcast-align]
+97028:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:125:1: warning: function rmx_zalloc might be an allocator wrapper [-Wallocator-wrappers]
+97031:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:135:2: note: value obtained from allocator call is returned here
+97034:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:147:19: warning: cast from 'unsigned char *' to 'size_t *' (aka 'unsigned long *') increases required alignment from 1 to 8 [-Wcast-align]
+97043:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:225:24: warning: cast from 'void (*)(vm_allocation_site_t *)' (aka 'void (*)(struct vm_allocation_site *)') to 'typeof (__zone_site_register(&site)) (*)(const void *)' (aka 'void (*)(const void *)') converts to incompatible function type [-Wcast-function-type-strict]
+97065:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:223:14: warning: unused variable 'j' [-Wunused-variable]
+97068:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:270:17: warning: cast from 'void (*)(vm_allocation_site_t *)' (aka 'void (*)(struct vm_allocation_site *)') to 'typeof (__zone_site_register(&site)) (*)(const void *)' (aka 'void (*)(const void *)') converts to incompatible function type [-Wcast-function-type-strict]
+97090:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:595:24: warning: cast from 'const unsigned char *' to 'unsigned char *' drops const qualifier [-Wcast-qual]
+97093:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:762:25: warning: cast from 'const unsigned char *' to 'unsigned char *' drops const qualifier [-Wcast-qual]
+97096:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:830:25: warning: cast from 'const unsigned char *' to 'unsigned char *' drops const qualifier [-Wcast-qual]
+97099:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:1002:3: warning: code will never be executed [-Wunreachable-code]
+97102:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:1001:6: note: silence by adding parentheses to mark code as explicitly dead
+97107:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:250:17: warning: unused variable 'rmx_rep_ok' [-Wunused-variable]
+97110:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:251:17: warning: unused variable 'rmx_rep_head' [-Wunused-variable]
+97113:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:252:12: warning: unused variable 'rmx_rep_err' [-Wunused-variable]
+97116:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/rmx1901_decmpfs_zlib.c:662:1: warning: unused function 'rmx_scan_inflate' [-Wunused-function]
+--- series head ---

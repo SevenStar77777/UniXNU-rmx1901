@@ -13,7 +13,7 @@ permissions:
   contents: write
   actions: read
 env:
-  RID: "47059979944"
+  RID: "47095811307"
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -28,12 +28,12 @@ jobs:
           R=33-diag.txt
           { echo "diag run=$RID"; } > $R
           gh run download "$RID" --repo "$GITHUB_REPOSITORY" -n unixnu-rmx1901-logs-1 -D logs >> $R 2>&1
-          echo "--- patch lines ---" >> $R
-          grep -n -E "16a|SKIP|skip|appl(y|ied)|patch" logs/kernel.log | head -80 >> $R
-          echo "--- zlib cc ---" >> $R
-          grep -n "rmx1901_decmpfs_zlib" logs/kernel.log | head -20 >> $R
-          echo "--- series head ---" >> $R
-          grep -n -E "patches/xnu|series" logs/kernel.log | head -60 >> $R
+          echo "--- tail kernel.log ---" >> $R
+          tail -60 logs/kernel.log >> $R
+          echo "--- undefined ---" >> $R
+          grep -n -E "Undefined symbols|undefined|error:|corrupt" logs/kernel.log | tail -40 >> $R
+          echo "--- decmpfs mentions ---" >> $R
+          grep -n "decmpfs" logs/kernel.log | tail -20 >> $R
           cat $R
       - name: commit
         if: always()

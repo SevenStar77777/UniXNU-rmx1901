@@ -1,0 +1,27 @@
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -151,6 +151,8 @@
+ extern volatile int native_apfs_load_status __attribute__((weak_import));
+ extern volatile uint32_t native_apfs_registered __attribute__((weak_import));
+ extern char native_vfs_names[] __attribute__((weak_import));
++extern volatile uint32_t native_mountroot_calls __attribute__((weak_import));
++extern volatile uint32_t native_mountroot_bdev __attribute__((weak_import));
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -327,12 +329,13 @@
+     // m24: this row is now permanent. It used to be gated on !blocks_published, so the moment the windows
+     // were published it froze at the values from before the kick -- which is exactly what made the 5s and
+     // 144s photographs disagree with the P1 line right above them. Poll it every frame instead.
+-    snprintf(b,sizeof(b),"UFS step=%u apfs=%d/%u pub=%u win=%u/%u/%u/%u vfs=%.20s",
++    snprintf(b,sizeof(b),"UFS step=%u apfs=%d/%u pub=%u win=%u/%u/%u/%u vfs=%.20s mr=%u/%u",
+       native_ufs_root_step,native_apfs_load_status,native_apfs_registered,
+       (unsigned)native_ufs_blocks_published,
+       BP_WIN(rmx1901_window_probe_entered),BP_WIN(rmx1901_window_probe_gated),
+       BP_WIN(rmx1901_window_start_calls),BP_WIN(rmx1901_window_start_bail),
+-      (&native_vfs_names[0] && native_vfs_names[0]) ? native_vfs_names : "(unset)");
++      (&native_vfs_names[0] && native_vfs_names[0]) ? native_vfs_names : "(unset)",
++        BP_WIN(native_mountroot_calls),BP_WIN(native_mountroot_bdev));
+     line(47,b,0xffff88ff);
+   }
+   // 12an: the counter lines moved below the process block; row 24 is repainted there.

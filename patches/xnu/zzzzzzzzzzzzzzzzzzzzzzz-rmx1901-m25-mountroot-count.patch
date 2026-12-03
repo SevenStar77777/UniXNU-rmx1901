@@ -1,0 +1,29 @@
+--- a/bsd/vfs/vfs_subr.c
++++ b/bsd/vfs/vfs_subr.c
+@@ -1206,6 +1206,9 @@
+  */
+ extern int (*mountroot)(void);
+ 
++volatile uint32_t native_mountroot_calls;
++volatile uint32_t native_mountroot_bdev;
++
+ int
+ vfs_mountroot(void)
+ {
+@@ -1219,6 +1222,8 @@
+ 	mount_t mp;
+ 	vnode_t bdevvp_rootvp;
+ 
++	native_mountroot_calls++;
++
+ 	/*
+ 	 * RMX1971: make rootdev point at the internal UFS before anything tries to use it.
+ 	 *
+@@ -1300,6 +1305,7 @@
+ 		if (&native_ufs_root_step && native_ufs_root_step == 3) {
+ 			native_ufs_root_step = 4;
+ 		}
++		native_mountroot_bdev++;
+ 		if ((error = bdevvp(rootdev, &rootvp))) {
+ 			if (&native_ufs_root_step && native_ufs_root_step == 4) {
+ 				native_ufs_root_step = 5;

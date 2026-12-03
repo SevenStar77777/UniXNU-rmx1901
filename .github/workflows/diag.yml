@@ -34,11 +34,11 @@ jobs:
             curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" -o "job-$J.log" 2>>$R
             echo "== job-$J $(wc -c < job-$J.log) bytes" >> $R
           done
-          echo "--- first error, with context ---" >> $R
-          grep -n -B45 -A8 '##\[error\]' job-*.log | head -140 >> $R
-          echo "--- failed step names ---" >> $R
-          grep -n -E '^[0-9T:.-]+Z ##\[group\]Run |The process .* failed|make: \*\*\*|BUILD FAILED|Undefined symbols|Traceback \(most recent' job-*.log | tail -40 >> $R
-          cat $R
+          echo "--- order of kernel phases and archive builds ---" >> $R
+          grep -n -E '== kernel: ' job-*.log | head -120 >> $R
+          echo "--- sheng / pmgr / windows / link ---" >> $R
+          grep -n -E 'sheng-platform-power|libShengPlatformPower|test -f|Rmx1901Window|rmx1901-windows|sheng_pmgr|Undefined symbols|duplicate symbol|linker command' job-*.log | head -160 >> $R
+          cat $R | head -400
       - name: commit
         if: always()
         run: |

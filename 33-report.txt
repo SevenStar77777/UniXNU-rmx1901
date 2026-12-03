@@ -87,3 +87,12 @@ run_id=47111868925
 conclusion=success
 kernel=out/kernel/kernel.macho bytes=52543488 sha=fe3a3e910b8533ebd7b70d5b40e97226e6a81f2a39ed8c78eb62a87fd8f7e823
 https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47111868925
+chain33 m18 decmpfs dispatch counters
+head=5e66b35
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+run_id=47116946979
+conclusion=failure
+--- errors ---

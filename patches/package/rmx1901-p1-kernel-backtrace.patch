@@ -1,6 +1,6 @@
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -177,6 +177,19 @@
+@@ -178,6 +178,24 @@
  // kit's late probe may call it first. It returns at once when the argument is absent or the thread already runs.
  extern void native_touch_probe(void) __attribute__((weak_import));
  extern char boot_process_rows[10][120] __attribute__((weak_import));
@@ -17,10 +17,15 @@
 +// the service itself; k reports that call's return and how far it got.
 +extern int rmx1901_window_kick(void) __attribute__((weak_import));
 +extern volatile unsigned int rmx1901_window_kick_step __attribute__((weak_import));
++// m21b: this file-scope state has to sit above the first reader (row 26), not next to
++// monitor(): m21 declared it 1,200 lines below the snprintf that reads it and the
++// archive-07 compile failed with "use of undeclared identifier 'm21_kick_ret'".
++static int m21_kick_done,m21_kick_ret;
++static unsigned m21_kick_step;
  extern unsigned boot_ui_trace_role_rows(unsigned,char [][120],unsigned,unsigned) __attribute__((weak_import));
  extern char native_touch_rows[4][120] __attribute__((weak_import));
  extern char native_cpufreq_row[120] __attribute__((weak_import));
-@@ -413,10 +426,21 @@
+@@ -414,10 +432,21 @@
      (unsigned long long)__atomic_load_n(&bp_p1_far,__ATOMIC_RELAXED),
      (unsigned long)__atomic_load_n(&bp_p1_esr,__ATOMIC_RELAXED),
      (unsigned long long)__atomic_load_n(&bp_p1_sp0,__ATOMIC_RELAXED)); line(25,b,0xff88ffff);
@@ -46,16 +51,7 @@
    if(&armcpu_irq_phase){
      uint64_t vct,cval,ctl,daif;
      __asm__ volatile("mrs %0,cntvct_el0" : "=r"(vct));
-@@ -1357,6 +1381,8 @@
-     if(over_us>50000)__atomic_fetch_add(&sleep_late50,1,__ATOMIC_RELAXED);
-   }
- }
-+static int m21_kick_done,m21_kick_ret;
-+static unsigned m21_kick_step;
- static void monitor(void *arg, wait_result_t result) {
-   (void)arg;(void)result;
-   // pcpu=/rcpu= (patches/xnu/fajita-pcpu.patch) steer threads away from CPU0, but the watchdog pet of boot_log_tick only counts
-@@ -1367,6 +1393,11 @@
+@@ -1368,6 +1397,11 @@
      __atomic_fetch_add(&thread_count,1,__ATOMIC_RELAXED);
      boot_progress_poll();
      unsigned now=seconds();

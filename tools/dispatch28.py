@@ -1,5 +1,11 @@
 import json
 
+# m21b: the patch was re-generated from the pristine BootProgress.c (blob 17c6d85f)
+# with the kick state hoisted above row 26 and the kick entry fixed in
+# package/Rmx1901WindowKick.cpp; both landed before this dispatch helper, and a
+# push that only touches package/ never matched chain33's paths, so this comment
+# is also the trigger that starts the m21b build.
+#
 # The guard used to look for the m15 frame-pointer block ('m15: pid1' / 'P1B ').
 # m20 rewrote the panel patch from the pristine file, so those markers are gone and
 # the guard turned a clean apply into a zero-match grep -- exit 1, build dead in

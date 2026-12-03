@@ -1,0 +1,21 @@
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -323,12 +323,13 @@
+   snprintf(b,sizeof(b),"time=%us idle=%us IRQ=%llu monitor=%llu lost=%u root=%d procs=%d free=%u",
+     now, now-visible->activity_at, irq_count, thread_count, visible->dropped,
+     native_owner_root_accepted, nprocs, vm_page_free_count); line(1,b,0xffffffff);
+-  if(&native_ufs_root_step && !native_ufs_blocks_published) {
+-    // Nothing published yet: how far the root start got (probe calls, match, step, last soft-failure reason).
+-    // Row 47, not row 2: the topology block below also writes row 2, and it won, so this line never appeared
+-    // in a photographed boot. Row 47 is unused and sits right under the UFS TIME row.
+-    snprintf(b,sizeof(b),"UFS step=%u apfs=%d/%u win=%u/%u/%u/%u vfs=%.20s",
++  if(&native_ufs_root_step) {
++    // m24: this row is now permanent. It used to be gated on !blocks_published, so the moment the windows
++    // were published it froze at the values from before the kick -- which is exactly what made the 5s and
++    // 144s photographs disagree with the P1 line right above them. Poll it every frame instead.
++    snprintf(b,sizeof(b),"UFS step=%u apfs=%d/%u pub=%u win=%u/%u/%u/%u vfs=%.20s",
+       native_ufs_root_step,native_apfs_load_status,native_apfs_registered,
++      (unsigned)native_ufs_blocks_published,
+       BP_WIN(rmx1901_window_probe_entered),BP_WIN(rmx1901_window_probe_gated),
+       BP_WIN(rmx1901_window_start_calls),BP_WIN(rmx1901_window_start_bail),
+       (&native_vfs_names[0] && native_vfs_names[0]) ? native_vfs_names : "(unset)");

@@ -1,77 +1,26 @@
-diag run=47116946979
-144290370719 build failure
-== job-144290370719 112767 bytes
---- lines 770-835 (around the undefined symbol) ---
-2026-12-03T13:39:25.9614450Z == kernel: patch zzzzz-rmx1901-12ae-fetch.patch
-2026-12-03T13:39:26.0270200Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
-2026-12-03T13:39:26.1060550Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
-2026-12-03T13:39:26.1937520Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
-2026-12-03T13:39:26.3374850Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
-2026-12-03T13:39:26.4199400Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
-2026-12-03T13:39:26.4261790Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
-2026-12-03T13:39:26.4681150Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
-2026-12-03T13:39:26.5169090Z == kernel: patch sweet-ufs-root.patch
-2026-12-03T13:39:26.5966500Z == kernel: patch zzz-rmx1901-window-personality.patch
-2026-12-03T13:39:26.7231510Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
-2026-12-03T13:39:26.7659930Z == kernel: patch rmx1901-trust-cache-guard.patch
-2026-12-03T13:39:26.7822450Z == kernel: patch rmx1901-trust-cache-init.patch
-2026-12-03T13:39:26.8522180Z == kernel: patch rmx1901-exec-panel.patch
-2026-12-03T13:39:26.9822100Z == kernel: patch rmx1901-skip-exec-policy.patch
-2026-12-03T13:39:27.0184760Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
-2026-12-03T13:39:27.0423490Z == kernel: patch rmx1901-launchd-magic-probe.patch
-2026-12-03T13:39:27.1137550Z == kernel: patch rmx1901-launchd-read-probe.patch
-2026-12-03T13:39:27.2326100Z == kernel: patch rmx1901-decmpfs-state-probe.patch
-2026-12-03T13:39:27.2909670Z == kernel: patch rmx1901-decmpfs-result-probe.patch
-2026-12-03T13:39:27.3393490Z == kernel: patch zzzz-rmx1901-12ac-validate.patch
-2026-12-03T13:39:27.4322590Z == kernel: patch zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
-2026-12-03T13:39:27.5304910Z == kernel: patch zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
-2026-12-03T13:39:27.5870950Z == kernel: patch zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
-2026-12-03T13:39:27.6644840Z == kernel: patch zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
-2026-12-03T13:39:27.7203320Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-xnu-source.py
-2026-12-03T13:39:30.9541120Z Restored 26 omitted public headers from Apple; blob hashes verified
-2026-12-03T13:39:33.5522300Z == kernel: bootstrap pass for compile records and kernel headers
-2026-12-03T13:39:33.5643740Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
-2026-12-03T14:14:28.1439650Z 1 warning generated.
-2026-12-03T14:14:28.2507380Z              CC nonlto.o
-2026-12-03T14:14:28.2517590Z == kernel: prepare storage headers
-2026-12-03T14:14:28.2959320Z              CC version.o
-2026-12-03T14:14:28.2976390Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-storage-headers.py
-2026-12-03T14:14:28.3070540Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-2026-12-03T14:14:28.3196360Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-2026-12-03T14:14:28.4209630Z              LD mach.development.bcm2837.unstripped.noctf
-2026-12-03T14:14:28.4211690Z ld: warning: -new_linker is obsolete
-2026-12-03T14:14:28.4851570Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-2026-12-03T14:14:28.4956830Z Undefined symbols for architecture arm64:
-2026-12-03T14:14:28.5069720Z   "_boot_progress_stage", referenced from:
-2026-12-03T14:14:28.5219060Z       _sweet_ufs_rootdev in sweet_ufs.o
-2026-12-03T14:14:28.5282560Z       _sweet_ufs_rootdev in sweet_ufs.o
-2026-12-03T14:14:28.5344860Z       _sweet_ufs_rootdev in sweet_ufs.o
-2026-12-03T14:14:28.5370210Z       _sweet_ufs_rootdev in sweet_ufs.o
-2026-12-03T14:14:28.5383050Z       _vfs_mountroot in vfs_subr.o
-2026-12-03T14:14:28.5402950Z       _vfs_mountroot in vfs_subr.o
-2026-12-03T14:14:28.5417800Z       _vfs_mountroot in vfs_subr.o
-2026-12-03T14:14:28.5432470Z       _vfs_mountroot in vfs_subr.o
-2026-12-03T14:14:28.5439240Z       ...
-2026-12-03T14:14:28.5444780Z   "_rmx1901_note_scratch", referenced from:
-2026-12-03T14:14:28.5447740Z       _load_init_program_at_path in kern_exec.o
-2026-12-03T14:14:28.5450310Z   "_sheng_pmgr_run", referenced from:
-2026-12-03T14:14:28.5455090Z       _bsd_init in bsd_init.o
-2026-12-03T14:14:28.5461550Z ld: symbol(s) not found for architecture arm64
-2026-12-03T14:14:28.5477800Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-2026-12-03T14:14:28.5482540Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-2026-12-03T14:14:28.5489460Z make[2]: *** [build_all] Error 2
-2026-12-03T14:14:28.5492480Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-2026-12-03T14:14:28.5495650Z make: *** [build] Error 2
-2026-12-03T14:14:28.5514820Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLA
-2026-12-03T14:14:29.3696520Z == kernel: archive-01-build-corecrypto-14
-2026-12-03T14:14:29.3699730Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py
-2026-12-03T14:16:56.0235770Z == kernel: archive-02-build-corecrypto-14
-2026-12-03T14:16:56.0240910Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py --namespace
-2026-12-03T14:19:15.2336500Z == kernel: component-ArmDTPlatform
---- force_load / storage headers / pmgr archive ---
-765:2026-12-03T13:39:25.7267010Z == kernel: patch sheng-platform-power.patch
-801:2026-12-03T14:14:28.2517590Z == kernel: prepare storage headers
---- xnu make link invocation ---
-806:2026-12-03T14:14:28.4209630Z              LD mach.development.bcm2837.unstripped.noctf
-826:2026-12-03T14:14:28.5482540Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-830:2026-12-03T14:14:28.5514820Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LA
+diag failed=47116946979 ok=47111868925
+--- m20 successful run: phase order + bootstrap link ---
+archive-01-build-corecrypto-14.log
+archive-02-build-corecrypto-14.log
+archive-05-build-libpthread-kernel.log
+archive-06-build-rmx1901-probes.log
+archive-07-build-boot-progress.log
+archive-08-build-rmx1901-pmgr.log
+archive-09-build-rmx1901-windows.log
+archive-10-build-rmx1901-window-bindings.log
+component-ArmCpu.log
+component-ArmDTPlatform.log
+device-tree.log
+kernel-bootstrap.log
+kernel.log
+prelink.log
+storage-headers.log
+346536:             LD mach.development.bcm2837.unstripped.noctf
+346539:Undefined symbols for architecture arm64:
+346540:  "_boot_progress_stage", referenced from:
+346550:  "_rmx1901_note_scratch", referenced from:
+346552:  "_sheng_pmgr_run", referenced from:
+342589:             LD mach.development.bcm2837.unstripped.noctf
+--- m20: lines around its LD mach ---
+346536:             LD mach.development.bcm2837.unstripped.noctf
+342589:             LD mach.development.bcm2837.unstripped.noctf

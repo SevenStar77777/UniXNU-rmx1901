@@ -27,18 +27,13 @@ jobs:
           set +e
           R=33-diag.txt
           { echo "diag run=$RID"; } > $R
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[] | "job \(.name) \(.conclusion)"' >> $R
-          for s in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[].steps[] | select(.conclusion=="failure") | .name' | tr ' ' '_'); do echo "failed_step=$s" >> $R; done
           gh run download "$RID" --repo "$GITHUB_REPOSITORY" -n unixnu-rmx1901-logs-1 -D logs >> $R 2>&1
-          for f in $(find logs -name "*.log"); do echo "== $f $(wc -l < $f)"; done >> $R
-          echo "--- error: all logs ---" >> $R
-          grep -h -n "error:" logs/*.log | head -40 >> $R
-          echo "--- archive-07 tail ---" >> $R
-          tail -30 logs/archive-07-build-boot-progress.log >> $R
-          echo "--- kernel-bootstrap tail ---" >> $R
-          tail -40 logs/kernel-bootstrap.log >> $R
-          echo "--- kernel tail ---" >> $R
-          tail -40 logs/kernel.log >> $R
+          echo "--- patch lines ---" >> $R
+          grep -n -E "16a|SKIP|skip|appl(y|ied)|patch" logs/kernel.log | head -80 >> $R
+          echo "--- zlib cc ---" >> $R
+          grep -n "rmx1901_decmpfs_zlib" logs/kernel.log | head -20 >> $R
+          echo "--- series head ---" >> $R
+          grep -n -E "patches/xnu|series" logs/kernel.log | head -60 >> $R
           cat $R
       - name: commit
         if: always()

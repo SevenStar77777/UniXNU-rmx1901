@@ -1,0 +1,17 @@
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -447,12 +447,12 @@
+     if(&rmx_last_count)un=(unsigned)rmx_last_count;
+     if(&rmx_zero_lba_first)uf=__atomic_load_n(&rmx_zero_lba_first,__ATOMIC_RELAXED);
+     if(&rmx_zero_lba_last)ub=__atomic_load_n(&rmx_zero_lba_last,__ATOMIC_RELAXED);
+-    snprintf(b,sizeof(b),"P1 c=%llu z=%llu k=%d/%u st=%u/%u w=%u/%u/%u r=%d l=%llx/%u f=%llx",
++    snprintf(b,sizeof(b),"P1 c=%llu z=%llu k=%d/%u st=%u/%u w=%u/%u/%u r=%d l=%llx/%u f=%llx b=%llx",
+       uc,uz,m21_kick_ret,m21_kick_step,
+       BP_WIN(native_ufs_root_step),BP_WIN(rmx1901_window_start_bail),
+       BP_WIN(rmx1901_window_probe_entered),BP_WIN(rmx1901_window_probe_gated),
+       BP_WIN(rmx1901_window_start_calls),(int)BP_WIN(rmx1901_window_kick_ufs_ret),
+-      ul,un,uf);
++      ul,un,uf,ub);
+     line(26,b,0xff88ffff);
+   }
+   if(&armcpu_irq_phase){

@@ -4,12 +4,16 @@ import json
 # also the trigger for a build. m22 keeps the panel edits split in two patches -- the
 # m21b one against the pristine file, then a small delta -- because retyping a whole
 # 4 hunk patch is how m21b lost a build to `use of undeclared identifier`.
+# m23 restores the b= field: dropping it from the format left `ub` set-but-unused, and
+# cpp here builds with -Werror, so that one line was enough to kill the build.
 PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace-m22.patch && "
+       "git apply -v patches/package/rmx1901-p1-kernel-backtrace-m23.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m22.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
        "grep -c 'st=%u/%u w=%u/%u/%u' package/BootProgress.c && "
+       "grep -c 'f=%llx b=%llx' package/BootProgress.c && "
        "grep -c 'rmx1901_window_kick_ufs_ret' package/Rmx1901WindowKick.cpp && "
        "python3 tools/lint-rmx1901-kits.py")
 

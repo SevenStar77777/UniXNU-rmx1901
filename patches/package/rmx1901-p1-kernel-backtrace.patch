@@ -1,6 +1,6 @@
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -178,6 +178,15 @@
+@@ -178,6 +178,24 @@
  // kit's late probe may call it first. It returns at once when the argument is absent or the thread already runs.
  extern void native_touch_probe(void) __attribute__((weak_import));
  extern char boot_process_rows[10][120] __attribute__((weak_import));
@@ -13,33 +13,54 @@
 +volatile unsigned rmx16_d_calls;
 +volatile unsigned rmx16_d_type;
 +volatile unsigned rmx16_d_null;
++// m19: the storage verdict counters live in bsd/dev/sweet_ufs.c. They are the only
++// numbers that separate "the read path never ran" from "the reads ran and came back
++// empty", and the driver already computes all of them -- they were just never drawn.
++extern volatile unsigned long long rmx_ufs_calls __attribute__((weak_import));
++extern volatile unsigned long long rmx_ufs_zero __attribute__((weak_import));
++extern volatile unsigned int rmx_dma_align __attribute__((weak_import));
++extern volatile unsigned int rmx_dma_gap __attribute__((weak_import));
++extern volatile unsigned int rmx_dma_pages __attribute__((weak_import));
++extern volatile unsigned int rmx_ufs_last_head __attribute__((weak_import));
  extern unsigned boot_ui_trace_role_rows(unsigned,char [][120],unsigned,unsigned) __attribute__((weak_import));
  extern char native_touch_rows[4][120] __attribute__((weak_import));
  extern char native_cpufreq_row[120] __attribute__((weak_import));
-@@ -414,10 +423,13 @@
+@@ -414,10 +432,24 @@
      (unsigned long long)__atomic_load_n(&bp_p1_far,__ATOMIC_RELAXED),
      (unsigned long)__atomic_load_n(&bp_p1_esr,__ATOMIC_RELAXED),
      (unsigned long long)__atomic_load_n(&bp_p1_sp0,__ATOMIC_RELAXED)); line(25,b,0xff88ffff);
 -  snprintf(b,sizeof(b),"P1 lk=%llx scr=%llx lu=%llx",
-+  // m18: d = decmpfs dispatch entries, t = the compression type it was asked for,
-+  // x = entries with no registered compressor, n = rmx_fetch calls.
-+  snprintf(b,sizeof(b),"P1 lk=%llx d=%u t=%u x=%u n=%u",
-     (unsigned long long)__atomic_load_n(&bp_p1_lastk,__ATOMIC_RELAXED),
+-    (unsigned long long)__atomic_load_n(&bp_p1_lastk,__ATOMIC_RELAXED),
 -    (unsigned long long)__atomic_load_n(&bp_scratch,__ATOMIC_RELAXED),
 -    (unsigned long long)__atomic_load_n(&bp_p1_lastu,__ATOMIC_RELAXED)); line(26,b,0xff88ffff);
-+    (unsigned)rmx16_d_calls,(unsigned)rmx16_d_type,(unsigned)rmx16_d_null,
-+    (unsigned)rmx16_calls);
-+  line(26,b,0xff88ffff);
++  // m19: c = reads the driver completed, z = of those, the bounce buffer was all zero,
++  // a = bounce-buffer page offset, g = gap/pages (DMA pages not at pa+i*4096),
++  // h = first four bytes of the last bounce buffer. z==c means UFS works and the data
++  // does not; z==0 means the data is real and the failure is above the driver.
++  {   /* weak_import data: read only when the driver is actually linked in */
++    unsigned long long uc=0,uz=0;
++    unsigned ua=0,ug=0,up=0,uh=0;
++    if(&rmx_ufs_calls)uc=__atomic_load_n(&rmx_ufs_calls,__ATOMIC_RELAXED);
++    if(&rmx_ufs_zero)uz=__atomic_load_n(&rmx_ufs_zero,__ATOMIC_RELAXED);
++    if(&rmx_dma_align)ua=(unsigned)rmx_dma_align;
++    if(&rmx_dma_gap)ug=(unsigned)rmx_dma_gap;
++    if(&rmx_dma_pages)up=(unsigned)rmx_dma_pages;
++    if(&rmx_ufs_last_head)uh=(unsigned)rmx_ufs_last_head;
++    snprintf(b,sizeof(b),"P1 lk=%llx c=%llu z=%llu a=%x g=%u/%u h=%08x",
++      (unsigned long long)__atomic_load_n(&bp_p1_lastk,__ATOMIC_RELAXED),
++      uc,uz,ua,ug,up,uh);
++    line(26,b,0xff88ffff);
++  }
    if(&armcpu_irq_phase){
      uint64_t vct,cval,ctl,daif;
      __asm__ volatile("mrs %0,cntvct_el0" : "=r"(vct));
-@@ -923,6 +935,38 @@
+@@ -923,6 +955,38 @@
              __atomic_store_n(&bp_p1_lastk,pc,__ATOMIC_RELAXED);
              __atomic_store_n(&bp_p1_lastkpsr,psr,__ATOMIC_RELAXED);
              __atomic_fetch_add(&bp_p1_farn,1,__ATOMIC_RELAXED);
-+            // m15: pid1's own kernel backtrace, into the character ring only (no pixel stores, no
-+            // bounce buffers). boot_progress_putc's try-lock means a character is dropped while a
-+            // repaint owns the panel, so the frame addresses are emitted on repeated samples.
++            // m15: pid1's own kernel backtrace, into the character ring only (no pixel stores,
++            // no bounce buffers). boot_progress_putc's try-lock means a character is dropped while
++            // a repaint owns the panel, so the frame addresses are emitted on repeated samples.
 +            static unsigned p1_bt_n;
 +            if(p1_bt_n<10u || (p1_bt_n&0xfu)==0u) {
 +              uint64_t v[4];

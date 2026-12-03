@@ -30,15 +30,15 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[] | "job \(.name) \(.conclusion)"' >> $R
           for s in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[].steps[] | select(.conclusion=="failure") | .name' | tr ' ' '_'); do echo "failed_step=$s" >> $R; done
           gh run download "$RID" --repo "$GITHUB_REPOSITORY" -n unixnu-rmx1901-logs-1 -D logs >> $R 2>&1
-          ls -R logs >> $R 2>&1
-          F=$(find logs -name "*.log" | head -1)
-          echo "logfile=$F" >> $R
-          if [ -n "$F" ]; then
-            echo "--- error lines ---" >> $R
-            grep -n -E "error:|Error|fail|undefined|Undefined|No such file|patch" "$F" | head -60 >> $R
-            echo "--- tail ---" >> $R
-            tail -80 "$F" >> $R
-          fi
+          for f in $(find logs -name "*.log"); do echo "== $f $(wc -l < $f)"; done >> $R
+          echo "--- error: all logs ---" >> $R
+          grep -h -n "error:" logs/*.log | head -40 >> $R
+          echo "--- archive-07 tail ---" >> $R
+          tail -30 logs/archive-07-build-boot-progress.log >> $R
+          echo "--- kernel-bootstrap tail ---" >> $R
+          tail -40 logs/kernel-bootstrap.log >> $R
+          echo "--- kernel tail ---" >> $R
+          tail -40 logs/kernel.log >> $R
           cat $R
       - name: commit
         if: always()

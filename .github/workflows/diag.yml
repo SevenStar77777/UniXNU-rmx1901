@@ -1,7 +1,8 @@
 name: diag failed kernel run
 # One-shot: pull the job logs of a failed kernel run into 33-diag.txt so the build loop
 # can read the real error without shell access to the runner.  A failed run uploads no
-# artifacts, so the per-job log endpoint is the only source.
+# artifacts, so the per-job log endpoint is the only source.  `gh api` refuses to print
+# logs containing terminal escapes, hence the raw REST call via curl.
 on:
   push:
     branches: [main]
@@ -30,8 +31,8 @@ jobs:
           { echo "diag run=$RID"; } > $R
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.conclusion)"' >> $R
           for J in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[].id'); do
-            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" > "job-$J.log" 2>>$R
-            echo "== job-$J $(wc -l < job-$J.log)" >> $R
+            curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" -o "job-$J.log" 2>>$R
+            echo "== job-$J $(wc -c < job-$J.log) bytes" >> $R
           done
           echo "--- tail ---" >> $R
           tail -70 job-*.log >> $R

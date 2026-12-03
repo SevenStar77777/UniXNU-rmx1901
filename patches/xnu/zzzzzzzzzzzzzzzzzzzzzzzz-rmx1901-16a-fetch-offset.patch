@@ -8,9 +8,9 @@
 + * row per *distinct* page instead of one per retry. */
 +static off_t rmx_f_last_off = -1;
 +static int rmx_f_dist;
-+volatile unsigned long long rmx16_last_off;
-+volatile unsigned rmx16_calls;
-+volatile unsigned rmx16_distinct;
++extern volatile unsigned long long rmx16_last_off;
++extern volatile unsigned rmx16_calls;
++extern volatile unsigned rmx16_distinct;
  
  static int
  rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,

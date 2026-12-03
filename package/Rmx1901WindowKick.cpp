@@ -37,7 +37,11 @@ rmx1901_window_kick(void)
 		rmx1901_window_kick_step = 2;
 		return -4;
 	}
-	if (!owner->init(resources)) {
+	/* m21b: IOService::init takes a property dictionary, not a provider; the
+	 * provider is handed over by attach(). m21 passed resources to init and the
+	 * archive-09 compile stopped with "no matching member function for call
+	 * to 'init'". */
+	if (!owner->init()) {
 		rmx1901_window_kick_step = 3;
 		owner->release();
 		return -5;

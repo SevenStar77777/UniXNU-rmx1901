@@ -84,3 +84,8 @@ zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
 # a file that is only present as a patch is not applied. Appended here instead; the
 # glob order is untouched, so the 16b gate still passes.
 zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m25-mountroot-count.patch
+# m28: row 47 already reads mr=1/1 with no retry, so bdevvp() and the mount are settled and
+# the open question is which file system took it. This writes the mounted root vnode's
+# f_fstypename into the weak panel buffer, so "vfs=(unset)" should become "vfs=apfs" or
+# whatever actually mounted, and any name at all proves bsd_init() passed VFS_ROOT.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m28-rootfs-name.patch

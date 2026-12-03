@@ -1,0 +1,22 @@
+--- a/bsd/kern/bsd_init.c
++++ b/bsd/kern/bsd_init.c
+@@ -926,6 +926,19 @@
+ 	set_rootvnode(init_rootvnode);
+ 	lck_rw_unlock_exclusive(&rootvnode_rw_lock);
+ 	boot_progress_stage("rmx probe: post set_rootvnode");
++	/* m28: bdevvp() and the mount itself are settled (row 47 reads mr=1/1 with no
++	 * retry), so the next question is which file system actually took the mount and
++	 * whether bsd_init() got as far as a real root vnode. Write its name into the
++	 * weak panel buffer that row 47 already prints, so a photograph answers both:
++	 * any name other than "(unset)" means VFS_ROOT succeeded on that file system. */
++	{
++		extern char native_vfs_names[56] __attribute__((weak));
++
++		if (&native_vfs_names[0] && rootvnode != NULLVP && rootvnode->v_mount != NULL) {
++			strlcpy(native_vfs_names, rootvnode->v_mount->mnt_vfsstat.f_fstypename,
++			    sizeof(native_vfs_names));
++		}
++	}
+ 	init_rootvnode = NULLVP;  /* use rootvnode after this point */
+ 
+ 

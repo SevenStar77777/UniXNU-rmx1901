@@ -11,3 +11,13 @@ run_id=47050296775
 conclusion=success
 kernel=out/kernel/kernel.macho bytes=52543488 sha=49447c40fda89ed9429b176205e27317a7a830bd3acf75435d89a0034f317d99
 https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47050296775
+chain33 m16 rmxF distinct-offset rows
+head=53e7729
+pan=1
+p16_bytes=1027 p16_sha=e34c9539d697a767f263bbec834ef6b8594a7749c0bf76be87f259150579f655
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16a-fetch-offset.patch
+p16_is_last=1
+run_id=47055147186
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52543488 sha=e8c56b2ee9eabf75f5d3cc431f207d00a8fc01717c50839c7c9709f379920322
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47055147186

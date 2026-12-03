@@ -22,6 +22,6 @@
 -      (&native_vfs_names[0] && native_vfs_names[0]) ? native_vfs_names : "(unset)");
 +      (&native_vfs_names[0] && native_vfs_names[0]) ? native_vfs_names : "(unset)",
 +        BP_WIN(native_mountroot_calls),BP_WIN(native_mountroot_bdev));
-     line(47,b,0xffff88ff);
+     line(47,b,0xffffffff);
    }
    // 12an: the counter lines moved below the process block; row 24 is repainted there.

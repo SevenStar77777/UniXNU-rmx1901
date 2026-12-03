@@ -1,12 +1,12 @@
 name: chain33 gate build publish
-# m17: the decmpfs fetch counters move to a fixed panel row (row 26,
-# "P1 lk=... f o=<offset> c=<calls> n=<distinct>") because the character ring
-# rotates every 6 seconds and kept taking the evidence away. c >> n and a still
-# offset means one page retried forever; c ~ n with the offset climbing means the
-# page-in walk is advancing.
+# m18: the panel row now carries the decmpfs dispatch itself
+# ("P1 lk=... d=<entries> t=<compression type> x=<no compressor> n=<rmx_fetch calls>").
+# m17 proved rmx_fetch is never called (c=0 at 44s and 189s), so the question is
+# no longer where inside the zlib stream we are stuck but whether the page-in
+# reaches decmpfs at all, and with which on-disk type it was asked to decompress.
 # Trigger: any patch, the dispatch payload, or this file.
-# The zlib patch is ordered by glob (it must sort last), not by git apply --check,
-# because the file it edits is created by the series itself during the build.
+# The last patch is ordered by glob, not by git apply --check, because the files it
+# edits are created or rewritten by the series itself during the build.
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ defaults:
   run:
     shell: bash --noprofile --norc {0}
 env:
-  P16: zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16a-fetch-offset.patch
+  P16: zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
 jobs:
   go:
     runs-on: ubuntu-latest
@@ -32,7 +32,7 @@ jobs:
           set +e
           R=33-report.txt
           {
-            echo "chain33 m17 decmpfs fetch counters on a fixed row"
+            echo "chain33 m18 decmpfs dispatch counters"
             echo "head=$(git rev-parse --short HEAD)"
             echo "pan=$(grep -c 'CONFIG_XNU_NATIVE_PAN=y' configs/rmx1901_defconfig)"
             echo "p16_bytes=$(stat -c%s patches/xnu/$P16) p16_sha=$(sha256sum patches/xnu/$P16 | cut -d' ' -f1)"
@@ -64,7 +64,7 @@ jobs:
             F=$(find out -name "*.macho" | head -1)
             if [ -n "$F" ]; then
               echo "kernel=$F bytes=$(stat -c%s "$F") sha=$(sha256sum "$F" | cut -d' ' -f1)" >> $R
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "m17: fetch counters" >> $R 2>&1
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "m18: decmpfs dispatch counters" >> $R 2>&1
             fi
           else
             { echo "--- errors ---"; grep -n -E "error:|patch failed|does not apply|Undefined" build.log 2>/dev/null | head -40; } >> $R
@@ -77,7 +77,7 @@ jobs:
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A 33-report.txt 33-gate.txt
-          git commit -m "chain33 report (m17)" || true
+          git commit -m "chain33 report (m18)" || true
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || git rebase --abort || true

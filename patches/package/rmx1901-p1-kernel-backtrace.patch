@@ -1,33 +1,39 @@
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -178,6 +178,12 @@
+@@ -178,6 +178,13 @@
  // kit's late probe may call it first. It returns at once when the argument is absent or the thread already runs.
  extern void native_touch_probe(void) __attribute__((weak_import));
  extern char boot_process_rows[10][120] __attribute__((weak_import));
-+// m17: decmpfs fetch counters.  They live here, not in bsd/kern, so the link never
-+// depends on the last-glob patch landing; rmx_fetch writes them through externs.
-+// The row is the only place they survive: the ring rotates every 6 seconds.
++// m17/m18: page-in counters.  They live here, not in bsd/kern, so the link never
++// depends on the last-glob patch landing; rmx_fetch and the decmpfs dispatch write
++// them through externs.  The row is the only place they survive: the ring rotates.
 +volatile unsigned long long rmx16_last_off = ~0ull;
 +volatile unsigned rmx16_calls;
 +volatile unsigned rmx16_distinct;
++volatile unsigned rmx16_d_calls;
++volatile unsigned rmx16_d_type;
++volatile unsigned rmx16_d_null;
  extern unsigned boot_ui_trace_role_rows(unsigned,char [][120],unsigned,unsigned) __attribute__((weak_import));
  extern char native_touch_rows[4][120] __attribute__((weak_import));
  extern char native_cpufreq_row[120] __attribute__((weak_import));
-@@ -414,10 +420,10 @@
+@@ -414,10 +421,14 @@
      (unsigned long long)__atomic_load_n(&bp_p1_far,__ATOMIC_RELAXED),
      (unsigned long)__atomic_load_n(&bp_p1_esr,__ATOMIC_RELAXED),
      (unsigned long long)__atomic_load_n(&bp_p1_sp0,__ATOMIC_RELAXED)); line(25,b,0xff88ffff);
 -  snprintf(b,sizeof(b),"P1 lk=%llx scr=%llx lu=%llx",
-+  snprintf(b,sizeof(b),"P1 lk=%llx f o=%llx c=%u n=%u",
++  // m18: d = decmpfs dispatch entries, t = the compression type it was asked for,
++  // x = entries with no registered compressor, n = rmx_fetch calls.
++  snprintf(b,sizeof(b),"P1 lk=%llx d=%u t=%u x=%u n=%u",
      (unsigned long long)__atomic_load_n(&bp_p1_lastk,__ATOMIC_RELAXED),
 -    (unsigned long long)__atomic_load_n(&bp_scratch,__ATOMIC_RELAXED),
 -    (unsigned long long)__atomic_load_n(&bp_p1_lastu,__ATOMIC_RELAXED)); line(26,b,0xff88ffff);
-+    (unsigned long long)rmx16_last_off,(unsigned)rmx16_calls,(unsigned)rmx16_distinct);
++    (unsigned)rmx16_d_calls,(unsigned)rmx16_d_type,(unsigned)rmx16_d_null,
++    (unsigned)rmx16_calls);
 +  line(26,b,0xff88ffff);
    if(&armcpu_irq_phase){
      uint64_t vct,cval,ctl,daif;
      __asm__ volatile("mrs %0,cntvct_el0" : "=r"(vct));
-@@ -923,6 +929,38 @@
+@@ -923,6 +934,38 @@
              __atomic_store_n(&bp_p1_lastk,pc,__ATOMIC_RELAXED);
              __atomic_store_n(&bp_p1_lastkpsr,psr,__ATOMIC_RELAXED);
              __atomic_fetch_add(&bp_p1_farn,1,__ATOMIC_RELAXED);

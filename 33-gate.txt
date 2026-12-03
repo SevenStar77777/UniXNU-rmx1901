@@ -27,3 +27,12 @@ pan=1
 p16_bytes=1349 p16_sha=f26b36e820ba9958050e0bf2f1f45e6d72a6d8d173232b22f4a27616115c204b
 glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16a-fetch-offset.patch
 p16_is_last=1
+run_id=47059979944
+conclusion=failure
+--- errors ---
+chain33 m17 decmpfs fetch counters on a fixed row
+head=b4c66cb
+pan=1
+p16_bytes=1370 p16_sha=46514acb7d3fe40d3bfc21aa7311ff0cbd854902ecb7a953c247def0a2c13c4c
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16a-fetch-offset.patch
+p16_is_last=1

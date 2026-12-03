@@ -30,3 +30,13 @@ p16_is_last=1
 run_id=47059979944
 conclusion=failure
 --- errors ---
+chain33 m17 decmpfs fetch counters on a fixed row
+head=b4c66cb
+pan=1
+p16_bytes=1370 p16_sha=46514acb7d3fe40d3bfc21aa7311ff0cbd854902ecb7a953c247def0a2c13c4c
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16a-fetch-offset.patch
+p16_is_last=1
+run_id=47064901604
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52543488 sha=b1cdef85a70f7be73d5f0c0ea75c80a13be4fff068717aeafbe1603affb915e2
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47064901604

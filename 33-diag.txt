@@ -1,85 +1,53 @@
-diag run=47144931245
-144401306868 build failure
-== job-144401306868 108012 bytes
+diag run=47162446757
+144454273339 build failure
+== job-144454273339 107327 bytes
 --- first error, with context ---
-764-2026-12-03T16:22:12.6461200Z == kernel: archive-05-build-libpthread-kernel
-765-2026-12-03T16:22:12.6464510Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-libpthread-kernel.py
-766-2026-12-03T16:22:16.1916670Z == kernel: archive-06-build-rmx1901-probes
-767-2026-12-03T16:22:16.1917940Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-probes.py
-768-2026-12-03T16:22:17.8985580Z == kernel: archive-07-build-boot-progress
-769-2026-12-03T16:22:17.9017520Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-boot-progress.py
-770-2026-12-03T16:22:18.3633970Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:442:44: error: variable 'ub' set but not used [-Werror,-Wunused-but-set-variable]
-771-2026-12-03T16:22:18.3680460Z   442 |     unsigned long long uc=0,uz=0,ul=0,uf=0,ub=0;
-772-2026-12-03T16:22:18.3715960Z       |                                            ^
-773-2026-12-03T16:22:18.3752290Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:522:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-774-2026-12-03T16:22:18.3789950Z   522 |           n+=(int)snprintf(b+n,sizeof(b)-n,"%d",ml_get_cpu_number(cpu_regs[c]));
-775-2026-12-03T16:22:18.3817680Z       |                                         ~^
-776-2026-12-03T16:22:18.3883240Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:524:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-777-2026-12-03T16:22:18.3885520Z   524 |           n+=(int)snprintf(b+n,sizeof(b)-n,"|DT cfg=%u cpu=%u dev=%u bus=%u nv=%u",
-778-2026-12-03T16:22:18.3903950Z       |                                         ~^
-779-2026-12-03T16:22:18.3913340Z 2 warnings and 1 error generated.
-780-2026-12-03T16:22:18.3934570Z Traceback (most recent call last):
-781-2026-12-03T16:22:18.3954710Z   File "/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-boot-progress.py", line 42, in <module>
-782-2026-12-03T16:22:18.3969240Z     subprocess.run(command, cwd=record['directory'], check=True, timeout=90)
-783-2026-12-03T16:22:18.3986320Z     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-784-2026-12-03T16:22:18.4002520Z   File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/subprocess.py", line 577, in run
-785-2026-12-03T16:22:18.4022610Z     raise CalledProcessError(retcode, process.args,
-786-2026-12-03T16:22:18.4027620Z                              output=stdout, stderr=stderr)
-787-2026-12-03T16:22:18.4112790Z subprocess.CalledProcessError: Command '['/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang', '-xc', '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProg
-788-2026-12-03T16:22:18.4169480Z unixnu: python3 failed (1); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/archive-07-build-boot-progress.log
-789:2026-12-03T16:22:18.4185650Z ##[error]Process completed with exit code 1.
-790-2026-12-03T16:22:18.4358460Z ##[group]Run actions/upload-artifact@v4
-791-2026-12-03T16:22:18.4359120Z with:
-792-2026-12-03T16:22:18.4370830Z   name: rmx1971-xnu-1
-793-2026-12-03T16:22:18.4371330Z   if-no-files-found: warn
-794-2026-12-03T16:22:18.4371750Z   retention-days: 7
-795-2026-12-03T16:22:18.4375220Z   path: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/kernel.macho
 --- error / warning lines ---
-287:2026-12-03T16:13:43.5284120Z [36;1mfail() { echo "::error::$1"; exit 1; }[0m
-308:2026-12-03T16:13:43.5304070Z [36;1m    sys.exit('::error::board.toml needs [board] name')[0m
-311:2026-12-03T16:13:43.5307540Z [36;1m    sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')[0m
-732:2026-12-03T16:21:22.0662900Z Undefined symbols for architecture arm64:
-748:2026-12-03T16:21:22.0675420Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-770:2026-12-03T16:22:18.3633970Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:442:44: error: variable 'ub' set but not used [-Werror,-Wunused-but-set-variable]
-780:2026-12-03T16:22:18.3934570Z Traceback (most recent call last):
+348:2026-12-03T17:28:25.9569690Z [36;1mfail() { echo "::error::$1"; exit 1; }[0m
+369:2026-12-03T17:28:25.9605590Z [36;1m    sys.exit('::error::board.toml needs [board] name')[0m
+372:2026-12-03T17:28:25.9611640Z [36;1m    sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')[0m
+802:2026-12-03T17:45:01.2529930Z Undefined symbols for architecture arm64:
+818:2026-12-03T17:45:01.2882630Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+865:2026-12-03T17:52:24.1849810Z Undefined symbols for architecture arm64:
+871:2026-12-03T17:52:24.1860040Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
 --- last 40 lines ---
-2026-12-03T16:22:25.7269190Z Entering 'drivers/SoftwareAES'
-2026-12-03T16:22:25.7494460Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/SoftwareAES/config	remote.origin.url
-2026-12-03T16:22:25.7628350Z Entering 'drivers/VirtioMmioBlock'
-2026-12-03T16:22:25.7850510Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioBlock/config	remote.origin.url
-2026-12-03T16:22:25.7989470Z Entering 'drivers/VirtioMmioConsole'
-2026-12-03T16:22:25.8189870Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioConsole/config	remote.origin.url
-2026-12-03T16:22:25.8336630Z Entering 'kits/AdrenoFirmware'
-2026-12-03T16:22:25.8554370Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoFirmware/config	remote.origin.url
-2026-12-03T16:22:25.8686380Z Entering 'kits/AdrenoPM4'
-2026-12-03T16:22:25.8907820Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoPM4/config	remote.origin.url
-2026-12-03T16:22:25.9025920Z Entering 'kits/AirNir'
-2026-12-03T16:22:25.9238060Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AirNir/config	remote.origin.url
-2026-12-03T16:22:25.9352790Z Entering 'kits/ArmSmmu4K'
-2026-12-03T16:22:25.9589230Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/ArmSmmu4K/config	remote.origin.url
-2026-12-03T16:22:25.9727920Z Entering 'kits/VerifiedRoot'
-2026-12-03T16:22:25.9950190Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/VerifiedRoot/config	remote.origin.url
-2026-12-03T16:22:26.0111260Z Entering 'kits/XnuPrelink'
-2026-12-03T16:22:26.0303520Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/XnuPrelink/config	remote.origin.url
-2026-12-03T16:22:26.0494680Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/Adreno740/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.0665740Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/AdrenoMetal/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.0792130Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/AppleKeyStoreState/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.0847900Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmCpu/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.0981530Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmDTPlatform/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.1064780Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmVirtPlatform/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.1275800Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/DarwinBoot/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.1325850Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/GopFramebuffer/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.1421550Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/QcomBaseband/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.1545690Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/QcomGeniSpi/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.1703120Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/RamBlock/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.1805880Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/SoftwareAES/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.1877220Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioBlock/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.2015000Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioConsole/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.2144330Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoFirmware/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.2222320Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoPM4/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.2330730Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AirNir/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.2472070Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/ArmSmmu4K/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.2572030Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/VerifiedRoot/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.2703140Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/XnuPrelink/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T16:22:26.2967480Z Cleaning up orphan processes
-2026-12-03T16:22:27.1357170Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-n
+2026-12-03T17:52:42.7889520Z Entering 'drivers/SoftwareAES'
+2026-12-03T17:52:42.8120700Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/SoftwareAES/config	remote.origin.url
+2026-12-03T17:52:42.8313110Z Entering 'drivers/VirtioMmioBlock'
+2026-12-03T17:52:42.8576180Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioBlock/config	remote.origin.url
+2026-12-03T17:52:42.8768060Z Entering 'drivers/VirtioMmioConsole'
+2026-12-03T17:52:42.9067740Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioConsole/config	remote.origin.url
+2026-12-03T17:52:42.9222810Z Entering 'kits/AdrenoFirmware'
+2026-12-03T17:52:42.9474780Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoFirmware/config	remote.origin.url
+2026-12-03T17:52:42.9644360Z Entering 'kits/AdrenoPM4'
+2026-12-03T17:52:42.9872770Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoPM4/config	remote.origin.url
+2026-12-03T17:52:43.0058010Z Entering 'kits/AirNir'
+2026-12-03T17:52:43.0339420Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AirNir/config	remote.origin.url
+2026-12-03T17:52:43.0524360Z Entering 'kits/ArmSmmu4K'
+2026-12-03T17:52:43.0830990Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/ArmSmmu4K/config	remote.origin.url
+2026-12-03T17:52:43.1001620Z Entering 'kits/VerifiedRoot'
+2026-12-03T17:52:43.1271360Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/VerifiedRoot/config	remote.origin.url
+2026-12-03T17:52:43.1456760Z Entering 'kits/XnuPrelink'
+2026-12-03T17:52:43.1707300Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/XnuPrelink/config	remote.origin.url
+2026-12-03T17:52:43.1935110Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/Adreno740/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.2110270Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/AdrenoMetal/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.2258100Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/AppleKeyStoreState/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.2428380Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmCpu/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.2597930Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmDTPlatform/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.2750430Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmVirtPlatform/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.2928430Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/DarwinBoot/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.3130720Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/GopFramebuffer/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.3333460Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/QcomBaseband/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.3482960Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/QcomGeniSpi/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.3641360Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/RamBlock/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.3825240Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/SoftwareAES/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.4001850Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioBlock/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.4155150Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioConsole/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.4331610Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoFirmware/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.4508290Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoPM4/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.4678990Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AirNir/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.4832050Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/ArmSmmu4K/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.5002960Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/VerifiedRoot/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.5188620Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/XnuPrelink/config --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-03T17:52:43.5695320Z Cleaning up orphan processes
+2026-12-03T17:52:44.4230190Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-n

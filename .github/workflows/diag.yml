@@ -1,6 +1,7 @@
 name: diag failed kernel run
-# One-shot: pull the logs of a failed kernel run into 33-diag.txt so the build loop
-# can read the real error without shell access to the runner.
+# One-shot: pull the job logs of a failed kernel run into 33-diag.txt so the build loop
+# can read the real error without shell access to the runner.  A failed run uploads no
+# artifacts, so the per-job log endpoint is the only source.
 on:
   push:
     branches: [main]
@@ -27,13 +28,15 @@ jobs:
           set +e
           R=33-diag.txt
           { echo "diag run=$RID"; } > $R
-          gh run download "$RID" --repo "$GITHUB_REPOSITORY" -n unixnu-rmx1901-logs-1 -D logs >> $R 2>&1
-          echo "--- tail kernel.log ---" >> $R
-          tail -60 logs/kernel.log >> $R
-          echo "--- undefined ---" >> $R
-          grep -n -E "Undefined symbols|undefined|error:|corrupt" logs/kernel.log | tail -40 >> $R
-          echo "--- decmpfs mentions ---" >> $R
-          grep -n "decmpfs" logs/kernel.log | tail -20 >> $R
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.conclusion)"' >> $R
+          for J in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[].id'); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" > "job-$J.log" 2>>$R
+            echo "== job-$J $(wc -l < job-$J.log)" >> $R
+          done
+          echo "--- tail ---" >> $R
+          tail -70 job-*.log >> $R
+          echo "--- errors ---" >> $R
+          grep -n -E "Undefined symbols|error:|corrupt|does not apply|patch failed|No such file" job-*.log | tail -50 >> $R
           cat $R
       - name: commit
         if: always()

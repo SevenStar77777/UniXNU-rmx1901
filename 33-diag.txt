@@ -1,0 +1,21 @@
+diag run=47059979944
+job build failure
+failed_step=Build_kernel
+logs:
+archive-01-build-corecrypto-14.log
+archive-02-build-corecrypto-14.log
+archive-05-build-libpthread-kernel.log
+archive-06-build-rmx1901-probes.log
+archive-07-build-boot-progress.log
+archive-08-build-rmx1901-pmgr.log
+archive-09-build-rmx1901-windows.log
+archive-10-build-rmx1901-window-bindings.log
+component-ArmCpu.log
+component-ArmDTPlatform.log
+kernel-bootstrap.log
+kernel.log
+storage-headers.log
+logfile=logs/component-ArmCpu.log
+--- error lines ---
+--- tail ---
+ArmCpu: -Werror build and arm64-apple-ios17.0 object audit passed

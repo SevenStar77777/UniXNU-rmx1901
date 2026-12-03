@@ -18,7 +18,11 @@ CONFIG_XNU_NATIVE_RAM_BLOCK=n
 CONFIG_XNU_NATIVE_MOBILE_DISPLAY=n
 CONFIG_XNU_NATIVE_LEGACY_DISPLAY=n
 CONFIG_XNU_ARMVIRT_PLATFORM=n
-CONFIG_XNU_NATIVE_PAN=n
+# m13 KA probe: every kernel abort was __bcopyin+0x34 on a user VA with
+# esr=9600000f (permission fault L3) and 45 million retries, i.e. PAN is set on
+# this Kryo 360 (ARMv8.2) but the kernel was built without PAN support, so
+# user_access_enable() was a no-op and no copyin could ever touch user memory.
+CONFIG_XNU_NATIVE_PAN=y
 CONFIG_XNU_SOURCE_MOCKFS=n
 CONFIG_XNU_TRUST_CACHE_RUNTIME=y
 # sirius (same SoC, same 21H461 IPSW, known to reach execve activate 0) builds

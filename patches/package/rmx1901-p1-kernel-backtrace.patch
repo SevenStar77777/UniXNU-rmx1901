@@ -1,12 +1,12 @@
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -178,6 +178,13 @@
+@@ -178,6 +178,15 @@
  // kit's late probe may call it first. It returns at once when the argument is absent or the thread already runs.
  extern void native_touch_probe(void) __attribute__((weak_import));
  extern char boot_process_rows[10][120] __attribute__((weak_import));
-+// m17/m18: page-in counters.  They live here, not in bsd/kern, so the link never
-+// depends on the last-glob patch landing; rmx_fetch and the decmpfs dispatch write
-+// them through externs.  The row is the only place they survive: the ring rotates.
++// m17: decmpfs fetch counters.  They live here, not in bsd/kern, so the link never
++// depends on the last-glob patch landing; rmx_fetch writes them through externs.
++// The row is the only place they survive: the ring rotates every 6 seconds.
 +volatile unsigned long long rmx16_last_off = ~0ull;
 +volatile unsigned rmx16_calls;
 +volatile unsigned rmx16_distinct;
@@ -16,7 +16,7 @@
  extern unsigned boot_ui_trace_role_rows(unsigned,char [][120],unsigned,unsigned) __attribute__((weak_import));
  extern char native_touch_rows[4][120] __attribute__((weak_import));
  extern char native_cpufreq_row[120] __attribute__((weak_import));
-@@ -414,10 +421,14 @@
+@@ -414,10 +423,13 @@
      (unsigned long long)__atomic_load_n(&bp_p1_far,__ATOMIC_RELAXED),
      (unsigned long)__atomic_load_n(&bp_p1_esr,__ATOMIC_RELAXED),
      (unsigned long long)__atomic_load_n(&bp_p1_sp0,__ATOMIC_RELAXED)); line(25,b,0xff88ffff);
@@ -33,7 +33,7 @@
    if(&armcpu_irq_phase){
      uint64_t vct,cval,ctl,daif;
      __asm__ volatile("mrs %0,cntvct_el0" : "=r"(vct));
-@@ -923,6 +934,38 @@
+@@ -923,6 +935,38 @@
              __atomic_store_n(&bp_p1_lastk,pc,__ATOMIC_RELAXED);
              __atomic_store_n(&bp_p1_lastkpsr,psr,__ATOMIC_RELAXED);
              __atomic_fetch_add(&bp_p1_farn,1,__ATOMIC_RELAXED);

@@ -1,11 +1,14 @@
-name: chain33 - KA probe gate build publish
-# Gate: prove the probe patch still applies to the pinned xnu base, then build.
-# m15: panel now also prints pid1's own kernel backtrace (P1B lines) via pre_build patch.
+name: chain33 gate build publish
+# m16: rmx_fetch now prints one row per *distinct* offset (rmxF o<off> l<size> n<n>),
+# so a single photograph says whether the launchd page-in walk advances through the
+# file or keeps retrying the same page.
+# Trigger: a push that touches this file. The zlib patch is checked by glob order
+# (it must sort last) instead of git apply --check, because the file it edits is
+# created by the series itself during the build.
 on:
   push:
     branches: [main]
-    paths:
-      - ".github/workflows/chain33.yml"
+    paths: [".github/workflows/chain33.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,7 +17,7 @@ defaults:
   run:
     shell: bash --noprofile --norc {0}
 env:
-  SLEH: https://raw.githubusercontent.com/apple-oss-distributions/xnu/xnu-10063.141.1/osfmk/arm64/sleh.c
+  P16: zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16a-fetch-offset.patch
 jobs:
   go:
     runs-on: ubuntu-latest
@@ -23,42 +26,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: gate and report
         run: |
-          G=33-gate.txt
-          exec > >(tee "$G") 2>&1
+          exec > >(tee 33-gate.txt) 2>&1
           set +e
-          set -x
           R=33-report.txt
-          P=patches/xnu/rmx1901-post-exec-tlb-flush.patch
           {
-            echo "chain33 m15 pid1 kernel backtrace"
+            echo "chain33 m16 rmxF distinct-offset rows"
             echo "head=$(git rev-parse --short HEAD)"
-          } > $R
-          echo "pan=$(grep -c 'CONFIG_XNU_NATIVE_PAN=y' configs/rmx1901_defconfig)" >> $R
-          echo "patch_bytes=$(stat -c%s $P) patch_sha=$(sha256sum $P | cut -d' ' -f1)" >> $R
-          rm -rf /tmp/w && mkdir -p /tmp/w/osfmk/arm64
-          CODE=$(curl -sS -o /tmp/w/osfmk/arm64/sleh.c -w '%{http_code}' --retry 3 --retry-delay 2 "$SLEH")
-          echo "curl_code=$CODE sleh_bytes=$(stat -c%s /tmp/w/osfmk/arm64/sleh.c)" >> $R
-          cd /tmp/w || exit 0
-          git init -q .
-          if git apply --check "$GITHUB_WORKSPACE/$P" > /tmp/a.txt 2>&1; then ARC=0; else ARC=$?; fi
-          echo "apply_rc=$ARC" >> "$GITHUB_WORKSPACE/$R"
-          sed -n '1,10p' /tmp/a.txt >> "$GITHUB_WORKSPACE/$R"
-          echo "patch_applies_to_base=$([ $ARC -eq 0 ] && echo 1 || echo 0)" >> "$GITHUB_WORKSPACE/$R"
-          cd "$GITHUB_WORKSPACE" || exit 0
-          BP=patches/package/rmx1901-p1-kernel-backtrace.patch
-          echo "bt_patch_bytes=$(stat -c%s $BP) bt_patch_sha=$(sha256sum $BP | cut -d' ' -f1)" >> "$GITHUB_WORKSPACE/$R"
-          if git apply --check $BP > /tmp/b.txt 2>&1; then BRC=0; else BRC=$?; fi
-          echo "bt_apply_rc=$BRC" >> "$GITHUB_WORKSPACE/$R"
-          sed -n '1,6p' /tmp/b.txt >> "$GITHUB_WORKSPACE/$R"
-          cat "$GITHUB_WORKSPACE/$R"
-      - name: dispatch the kernel build and watch
+            echo "pan=$(grep -c 'CONFIG_XNU_NATIVE_PAN=y' configs/rmx1901_defconfig)"
+            echo "p16_bytes=$(stat -c%s patches/xnu/$P16) p16_sha=$(sha256sum patches/xnu/$P16 | cut -d' ' -f1)"
+            echo "glob_last=$(basename "$(ls patches/xnu/*.patch | tail -1)")"
+            echo "p16_is_last=$([ "$(basename "$(ls patches/xnu/*.patch | tail -1)")" = "$P16" ] && echo 1 || echo 0)"
+          } >> $R
+          cat $R
+      - name: dispatch and watch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
           R=33-report.txt
-          grep -q 'patch_applies_to_base=1' $R || { echo "build_skipped=patch_does_not_apply" >> $R; exit 0; }
-          grep -q 'bt_apply_rc=0' $R || { echo "build_skipped=bt_patch_does_not_apply" >> $R; exit 0; }
+          grep -q 'p16_is_last=1' $R || { echo "build_skipped=p16_not_last_patch" >> $R; exit 0; }
           python3 tools/dispatch28.py > body.json
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json || echo "dispatch=failed" >> $R
           sleep 25
@@ -76,11 +62,10 @@ jobs:
             F=$(find out -name "*.macho" | head -1)
             if [ -n "$F" ]; then
               echo "kernel=$F bytes=$(stat -c%s "$F") sha=$(sha256sum "$F" | cut -d' ' -f1)" >> $R
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "m15: pid1 backtrace" >> $R 2>&1
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "m16: rmxF offsets" >> $R 2>&1
             fi
           else
-            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log > raw33.txt 2>&1
-            { echo "--- errors ---"; grep -n -E "error:|patch failed|does not apply|ld: |Undefined" raw33.txt | grep -v 'exit 1' | head -40; echo "--- tail ---"; tail -30 raw33.txt; } >> $R
+            { echo "--- errors ---"; grep -n -E "error:|patch failed|does not apply|Undefined" build.log 2>/dev/null | head -40; } >> $R
           fi
           true
       - name: commit the report
@@ -90,7 +75,7 @@ jobs:
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A 33-report.txt 33-gate.txt
-          git commit -m "chain33 report (m15)" || true
+          git commit -m "chain33 report (m16)" || true
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || git rebase --abort || true

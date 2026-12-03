@@ -1,0 +1,34 @@
+--- a/bsd/kern/rmx1901_decmpfs_zlib.c
++++ b/bsd/kern/rmx1901_decmpfs_zlib.c
+@@ -899,6 +899,10 @@
+ static int rmx_f_tb_bad;
+ static unsigned char rmx_f_hd_b[8];
+ static char rmx_f_nm[8];
++/* m16: the last offset this hook was asked for, so the panel can print one
++ * row per *distinct* page instead of one per retry. */
++static off_t rmx_f_last_off = -1;
++static int rmx_f_dist;
+ 
+ static int
+ rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
+@@ -943,6 +947,20 @@
+ 		rmx_f_nm[k] = '\0';
+ 	}
+ 
++	/* m16: first visit to this offset only.  A walk that keeps advancing
++	 * through the file is progress; a repeat of one offset is a retry loop. */
++	if (off != rmx_f_last_off) {
++		rmx_f_last_off = off;
++		rmx_begin();
++		rmx_s("rmxF o");
++		rmx_d((long long)off);
++		rmx_s(" l");
++		rmx_d((long long)size);
++		rmx_s(" n");
++		rmx_d(++rmx_f_dist);
++		rmx_end();
++	}
++
+ 	rmx_f_alloc = 0;
+ 	if (kmem_alloc(kernel_map, &caddr, (vm_size_t)RMX_MAX_STREAM,
+ 	    KMA_DATA, VM_KERN_MEMORY_FILE) != KERN_SUCCESS) {

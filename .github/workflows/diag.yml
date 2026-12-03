@@ -34,11 +34,13 @@ jobs:
             curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" -o "job-$J.log" 2>>$R
             echo "== job-$J $(wc -c < job-$J.log) bytes" >> $R
           done
-          echo "--- order of kernel phases and archive builds ---" >> $R
-          grep -n -E '== kernel: ' job-*.log | head -120 >> $R
-          echo "--- sheng / pmgr / windows / link ---" >> $R
-          grep -n -E 'sheng-platform-power|libShengPlatformPower|test -f|Rmx1901Window|rmx1901-windows|sheng_pmgr|Undefined symbols|duplicate symbol|linker command' job-*.log | head -160 >> $R
-          cat $R | head -400
+          echo "--- lines 770-835 (around the undefined symbol) ---" >> $R
+          sed -n '770,835p' job-*.log | cut -c1-400 >> $R
+          echo "--- force_load / storage headers / pmgr archive ---" >> $R
+          grep -n -E 'force_load|ShengPlatform|sheng-platform|storage headers|storage-abi|libRmx1901Windows' job-*.log | cut -c1-300 | head -60 >> $R
+          echo "--- xnu make link invocation ---" >> $R
+          grep -n -E 'mach.development.bcm2837|KERNEL_FORCE_LOAD|EXTRA_CFLAGS|OTHER_LDFLAGS' job-*.log | cut -c1-300 | head -40 >> $R
+          head -c 16000 $R
       - name: commit
         if: always()
         run: |

@@ -6,8 +6,8 @@ import json
 # two minutes (run 47109945655).  Guard on what the current patch actually writes.
 PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && "
-       "grep -c 'm20: the storage rows' package/BootProgress.c && "
-       "grep -c 'P1 c=%llu' package/BootProgress.c")
+       "grep -c 'm21: win=0/0/0/0' package/BootProgress.c && "
+       "grep -c 'P1 c=%llu z=%llu k=%d' package/BootProgress.c")
 
 print(json.dumps({"ref": "main", "inputs": {
     "device_repository": "SevenStar77777/UniXNU-rmx1901",

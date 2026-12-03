@@ -15,7 +15,7 @@ permissions:
   contents: write
   actions: read
 env:
-  RID: "47144931245"
+  RID: "47162446757"
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -35,7 +35,7 @@ jobs:
             echo "== job-$J $(wc -c < job-$J.log) bytes" >> $R
           done
           echo "--- first error, with context ---" >> $R
-          grep -n -B25 -A6 '##\[error\]' job-*.log | cut -c1-300 | head -80 >> $R
+          grep -n -B25 -A6 '##[error]' job-*.log | cut -c1-300 | head -80 >> $R
           echo "--- error / warning lines ---" >> $R
           grep -n -E 'error:|Undefined symbols|duplicate symbol|patch failed|does not apply|No such file|Traceback' job-*.log | cut -c1-260 | head -40 >> $R
           echo "--- last 40 lines ---" >> $R

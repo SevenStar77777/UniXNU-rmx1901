@@ -1,5 +1,6 @@
 name: chain33 - KA probe gate build publish
 # Gate: prove the probe patch still applies to the pinned xnu base, then build.
+# m13b: same probe, board now builds with CONFIG_XNU_NATIVE_PAN=y.
 on:
   push:
     branches: [main]
@@ -29,18 +30,17 @@ jobs:
             echo "chain33 m13 KA probe at handle_kernel_abort entry"
             echo "head=$(git rev-parse --short HEAD)"
           } > $R
+          echo "pan=$(grep -c 'CONFIG_XNU_NATIVE_PAN=y' configs/rmx1901_defconfig)" >> $R
           echo "patch_bytes=$(stat -c%s $P) patch_sha=$(sha256sum $P | cut -d' ' -f1)" >> $R
-          grep -n '^@@' $P >> $R
           rm -rf /tmp/w && mkdir -p /tmp/w/osfmk/arm64
           CODE=$(curl -sS -o /tmp/w/osfmk/arm64/sleh.c -w '%{http_code}' --retry 3 --retry-delay 2 "$SLEH")
-          echo "curl_code=$CODE sleh_bytes=$(stat -c%s /tmp/w/osfmk/arm64/sleh.c) sleh_sha=$(sha256sum /tmp/w/osfmk/arm64/sleh.c | cut -d' ' -f1)" >> $R
-          echo "abort_entry_line=$(grep -n 'handle_kernel_abort(arm_saved_state_t \*state, uint32_t esr' /tmp/w/osfmk/arm64/sleh.c | cut -d: -f1)" >> $R
+          echo "curl_code=$CODE sleh_bytes=$(stat -c%s /tmp/w/osfmk/arm64/sleh.c)" >> $R
           cd /tmp/w && git init -q .
-          git apply --check -v "$GITHUB_WORKSPACE/$P" > /tmp/a.txt 2>&1
+          git apply --check "$GITHUB_WORKSPACE/$P" > /tmp/a.txt 2>&1
           ARC=$?
-          echo "apply_rc=$ARC" >> "$GITHUB_WORKSPACE/$R"
-          head -10 /tmp/a.txt >> "$GITHUB_WORKSPACE/$R"
-          echo "patch_applies_to_base=$([ $ARC -eq 0 ] && echo 1 || echo 0)" >> "$GITHUB_WORKSPACE/$R"
+          echo "apply_rc=$ARC" >> $R
+          head -6 /tmp/a.txt >> $R
+          echo "patch_applies_to_base=$([ $ARC -eq 0 ] && echo 1 || echo 0)" >> $R
           cat "$GITHUB_WORKSPACE/$R"
       - name: dispatch the kernel build and watch
         env:
@@ -66,8 +66,7 @@ jobs:
             F=$(find out -name "*.macho" | head -1)
             if [ -n "$F" ]; then
               echo "kernel=$F bytes=$(stat -c%s "$F") sha=$(sha256sum "$F" | cut -d' ' -f1)" >> $R
-              echo "ka_line_in_kernel=$(strings -a "$F" | grep -c 'KA n=')" >> $R
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "chain33 m13 KA at the abort entry" >> $R 2>&1
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "m13b: PAN on" >> $R 2>&1
             fi
           else
             gh run view "$ID" --repo "$GITHUB_REPOSITORY" --log > raw33.txt 2>&1
@@ -81,7 +80,7 @@ jobs:
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A 33-report.txt
-          git commit -m "chain33 report (m13)" || true
+          git commit -m "chain33 report (m13b PAN)" || true
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || git rebase --abort || true

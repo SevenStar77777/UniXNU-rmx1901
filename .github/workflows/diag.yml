@@ -15,8 +15,7 @@ permissions:
   contents: write
   actions: read
 env:
-  RID: "47116946979"
-  RID_OK: "47111868925"
+  RID: "47132483005"
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -29,14 +28,19 @@ jobs:
         run: |
           set +e
           R=33-diag.txt
-          { echo "diag failed=$RID ok=$RID_OK"; } > $R
-          echo "--- m20 successful run: phase order + bootstrap link ---" >> $R
-          gh run download "$RID_OK" --repo "$GITHUB_REPOSITORY" -n unixnu-rmx1901-logs-1 -D ok 2>>$R
-          ls ok >> $R
-          grep -h -n -E '== kernel: (bootstrap|prepare storage|archive|component)|LD mach.development|Undefined symbols|_boot_progress_stage|_sheng_pmgr_run|_rmx1901_note_scratch|libBootProgress|libShengPlatformPower|libRmx1901Windows' ok/*.log ok/*/*.log 2>/dev/null | cut -c1-220 | head -80 >> $R
-          echo "--- m20: lines around its LD mach ---" >> $R
-          for F in ok/*.log ok/*/*.log; do [ -f "$F" ] || continue; grep -n 'LD mach.development' "$F" | head -3; done >> $R
-          head -c 14000 $R
+          { echo "diag run=$RID"; } > $R
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.conclusion)"' >> $R
+          for J in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[].id'); do
+            curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" -o "job-$J.log" 2>>$R
+            echo "== job-$J $(wc -c < job-$J.log) bytes" >> $R
+          done
+          echo "--- first error, with context ---" >> $R
+          grep -n -B25 -A6 '##\[error\]' job-*.log | cut -c1-300 | head -80 >> $R
+          echo "--- error / warning lines ---" >> $R
+          grep -n -E 'error:|Undefined symbols|duplicate symbol|patch failed|does not apply|No such file|Traceback' job-*.log | cut -c1-260 | head -40 >> $R
+          echo "--- last 40 lines ---" >> $R
+          tail -40 job-*.log | cut -c1-260 >> $R
+          head -c 16000 $R
       - name: commit
         if: always()
         run: |

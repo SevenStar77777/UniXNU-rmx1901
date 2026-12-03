@@ -34,8 +34,10 @@ jobs:
             curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" -o "job-$J.log" 2>>$R
             echo "== job-$J $(wc -c < job-$J.log) bytes" >> $R
           done
-          echo "--- first error, with context ---" >> $R
-          grep -n -B25 -A6 '##[error]' job-*.log | cut -c1-300 | head -80 >> $R
+          echo "--- undefined symbols ---" >> $R
+          grep -n -A14 'Undefined symbols' job-*.log | cut -c1-280 | head -60 >> $R
+          echo "--- patch application ---" >> $R
+          grep -n -E 'm25|mountroot-count|patch -|Applying|apply' job-*.log | grep -i 'vfs_subr|m25|mountroot|failed' | cut -c1-280 | head -40 >> $R
           echo "--- error / warning lines ---" >> $R
           grep -n -E 'error:|Undefined symbols|duplicate symbol|patch failed|does not apply|No such file|Traceback' job-*.log | cut -c1-260 | head -40 >> $R
           echo "--- last 40 lines ---" >> $R

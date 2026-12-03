@@ -1,9 +1,13 @@
 import json
 
+# The guard used to look for the m15 frame-pointer block ('m15: pid1' / 'P1B ').
+# m20 rewrote the panel patch from the pristine file, so those markers are gone and
+# the guard turned a clean apply into a zero-match grep -- exit 1, build dead in
+# two minutes (run 47109945655).  Guard on what the current patch actually writes.
 PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && "
-       "grep -c 'm15: pid1' package/BootProgress.c && "
-       "grep -c 'P1B ' package/BootProgress.c")
+       "grep -c 'm20: the storage rows' package/BootProgress.c && "
+       "grep -c 'P1 c=%llu' package/BootProgress.c")
 
 print(json.dumps({"ref": "main", "inputs": {
     "device_repository": "SevenStar77777/UniXNU-rmx1901",

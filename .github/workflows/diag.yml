@@ -15,7 +15,7 @@ permissions:
   contents: write
   actions: read
 env:
-  RID: "47132483005"
+  RID: "47144931245"
 jobs:
   diag:
     runs-on: ubuntu-latest

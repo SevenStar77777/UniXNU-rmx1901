@@ -65,8 +65,11 @@ jobs:
         run: |
           set +e
           R=33-report.txt
-          grep -q 'p16_is_last=1' $R || { echo "build_skipped=p16_not_last_patch" >> $R; exit 0; }
-          grep -q 'relevant=0' $R && { echo "build_skipped=no_build_relevant_change" >> $R; exit 0; }
+          # m29 fix: $R is the accumulated ledger, so a 'relevant=0' line written by any
+          # earlier run stayed there forever and every later push was skipped. Judge the
+          # guards on 33-gate.txt, which is rewritten from scratch on every run.
+          grep -q 'p16_is_last=1' 33-gate.txt || { echo "build_skipped=p16_not_last_patch" >> $R; exit 0; }
+          grep -q 'relevant=0' 33-gate.txt && { echo "build_skipped=no_build_relevant_change" >> $R; exit 0; }
           python3 tools/dispatch28.py > body.json
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json || echo "dispatch=failed" >> $R
           sleep 25

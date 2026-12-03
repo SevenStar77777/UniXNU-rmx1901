@@ -1,0 +1,29 @@
+m28 settled the storage layer, m29 asks why pid 1 leaves
+
+m28 shot (55 s):  UFS step=3 apfs=0/0 pub=4 win=1/0/2/0 vfs=apfs mr=1/1
+  - vfs=apfs        the mount that mr=1/1 reports is a real APFS mount
+  - apfs=0/0        the kext registered; this is success, not failure
+  - mr=1/1          vfs_mountroot entered once, reached bdevvp(), no retry
+  - procs=1         still one process, pid 1 gone two seconds after launchd exec
+
+So nothing is left in UFS/decmpfs/kext. What is left is pid 1: it execs, dyld
+maps it (last dyld v12am usz937056), and it disappears with exit status 0 while
+the machine idles.
+
+m29 probes (folded into the already-registered m28 xnu patch and m26 kit patch,
+so they cannot be silently skipped by the series resolver):
+
+  bsd/dev/arm/systemcalls.c  in unix_syscall(), when proc_pid(proc) == 1:
+      native_p1_sc_prev = native_p1_sc_last; native_p1_sc_last = code; ++counter
+  bsd/kern/kern_exit.c       at the top of exit1(), when proc_pid(p) == 1:
+      exit status, p_comm and a call counter are recorded
+  package/BootProgress.c     row 44 drops the constant GOP line and prints:
+      P1S sc=<n> last=<syscall> prev=<syscall> x=<status>/<exit1 hits> <comm>
+
+Reading the row:
+  sc=0          pid 1 never entered a unix syscall -> it never really ran in EL0
+  sc>0          it did run and died inside syscall 'last' (prev is the one before)
+  x=?/?         the exit status it passed to exit1() and how many times that fired
+  comm          p_comm at exit, i.e. whether launchd ever renamed itself
+
+Nothing else on the panel changed, so the rest of the table in README still holds.

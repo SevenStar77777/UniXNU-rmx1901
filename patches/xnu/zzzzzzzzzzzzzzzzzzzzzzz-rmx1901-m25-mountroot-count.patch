@@ -1,16 +1,21 @@
 --- a/bsd/vfs/vfs_subr.c
 +++ b/bsd/vfs/vfs_subr.c
-@@ -1206,6 +1206,9 @@
+@@ -1206,6 +1206,14 @@
   */
  extern int (*mountroot)(void);
  
-+volatile uint32_t native_mountroot_calls;
-+volatile uint32_t native_mountroot_bdev;
++/* m26: the storage for these lives in the boot-progress kit (libBootProgress.a,
++ * force-loaded). Declaring them extern here is enough: the increments stay in
++ * this patch, and a silently skipped patch then reads as 0/0 on the panel
++ * instead of as an undefined symbol at link time.
++ */
++extern volatile uint32_t native_mountroot_calls;
++extern volatile uint32_t native_mountroot_bdev;
 +
  int
  vfs_mountroot(void)
  {
-@@ -1219,6 +1222,8 @@
+@@ -1219,6 +1227,8 @@
  	mount_t mp;
  	vnode_t bdevvp_rootvp;
  
@@ -19,7 +24,7 @@
  	/*
  	 * RMX1971: make rootdev point at the internal UFS before anything tries to use it.
  	 *
-@@ -1300,6 +1305,7 @@
+@@ -1300,6 +1310,7 @@
  		if (&native_ufs_root_step && native_ufs_root_step == 3) {
  			native_ufs_root_step = 4;
  		}

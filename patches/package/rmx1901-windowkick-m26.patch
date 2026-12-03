@@ -1,0 +1,25 @@
+--- a/package/Rmx1901WindowKick.cpp
++++ b/package/Rmx1901WindowKick.cpp
+@@ -61,14 +61,14 @@
+ 	bool started = owner->Rmx1901WindowPublisher::start(resources);
+ 	rmx1901_window_kick_step = started ? 6u : 5u;
+ 
+-	/* m22: whatever the dispatch did, bring the storage up here. This is the same
+-	 * entry vfs_mountroot() calls at the top of its body, it is documented as
+-	 * idempotent, and it is the only writer of native_ufs_root_step. Its return
+-	 * goes to the panel as r, so one photograph separates "IOKit never got here"
+-	 * from "the transport itself refuses". A second call after a working start()
+-	 * is harmless; a first call when start() never ran is the whole point. */
+-	dev_t ignored = NODEV;
+-	rmx1901_window_kick_ufs_ret = sweet_ufs_rootdev(&ignored);
++	/* m26: m22 called sweet_ufs_rootdev() here, on the theory that a second
++	 * call was harmless. It is not: that entry is the only writer of
++	 * native_ufs_root_step, and it resets the step to 1 and then to 3 on
++	 * success. mountroot() runs about a second earlier, so this kick at 2s
++	 * overwrote whatever it had already advanced to and pinned the panel at 3.
++	 * start() above already points rootdev at the UFS device, so there is
++	 * nothing left to set up here; the panel reads r as 0 and step stays true.
++	 */
+ 	rmx1901_window_kick_step = started ? 7u : 8u;
+ 
+ 	if (!started) {

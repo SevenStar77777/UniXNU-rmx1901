@@ -1,0 +1,29 @@
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -151,8 +151,15 @@
+ extern volatile int native_apfs_load_status __attribute__((weak_import));
+ extern volatile uint32_t native_apfs_registered __attribute__((weak_import));
+ extern char native_vfs_names[] __attribute__((weak_import));
+-extern volatile uint32_t native_mountroot_calls __attribute__((weak_import));
+-extern volatile uint32_t native_mountroot_bdev __attribute__((weak_import));
++/* m26: these two counters live here, in the kit that draws them, and the kernel
++ * side only declares them extern. m25 put the definition in bsd/vfs/vfs_subr.c
++ * and the final link stopped on "Undefined symbols _native_mountroot_calls",
++ * which means the patch never reached .cache/xnu-work. Owning the storage in
++ * the force-loaded kit makes a patch that silently failed to apply read as 0/0
++ * on the panel instead of as a build failure.
++ */
++volatile uint32_t native_mountroot_calls;
++volatile uint32_t native_mountroot_bdev;
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -335,7 +342,7 @@
+       BP_WIN(rmx1901_window_probe_entered),BP_WIN(rmx1901_window_probe_gated),
+       BP_WIN(rmx1901_window_start_calls),BP_WIN(rmx1901_window_start_bail),
+       (&native_vfs_names[0] && native_vfs_names[0]) ? native_vfs_names : "(unset)",
+-        BP_WIN(native_mountroot_calls),BP_WIN(native_mountroot_bdev));
++        native_mountroot_calls,native_mountroot_bdev);
+     line(47,b,0xffffffff);
+   }
+   // 12an: the counter lines moved below the process block; row 24 is repainted there.

@@ -1,78 +1,72 @@
 diag run=47109945655
 144265723066 build failure
 == job-144265723066 72623 bytes
---- tail ---
-2026-12-03T12:54:41.8791840Z ##[group]Run rm -rf out/ipsw out/feeds device/.cache/firmware out/*/tree/.cache/firmware out/*/payload/data-skip-setup-* out/*/*/*/tree/.cache/firmware out/*/*/*/payload/data-skip-setup-*
-2026-12-03T12:54:41.8795750Z [36;1mrm -rf out/ipsw out/feeds device/.cache/firmware out/*/tree/.cache/firmware out/*/payload/data-skip-setup-* out/*/*/*/tree/.cache/firmware out/*/*/*/payload/data-skip-setup-*[0m
-2026-12-03T12:54:41.8798520Z [36;1mrm -f "$RUNNER_TEMP/trustcache" "$RUNNER_TEMP/data.dbr" "$RUNNER_TEMP/data-grow.dbr"[0m
-2026-12-03T12:54:41.8912420Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
-2026-12-03T12:54:41.8913500Z env:
-2026-12-03T12:54:41.8914110Z   HOMEBREW_NO_AUTO_UPDATE: 1
-2026-12-03T12:54:41.8915070Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
-2026-12-03T12:54:41.8915750Z   HOMEBREW_NO_ENV_HINTS: 1
-2026-12-03T12:54:41.8916550Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-2026-12-03T12:54:41.8918160Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
-2026-12-03T12:54:41.8919200Z   UNIXNU_IPSW: 
-2026-12-03T12:54:41.8919800Z   DEFCONFIG: rmx1901_defconfig
-2026-12-03T12:54:41.8920500Z   STEPS: kernel payload
-2026-12-03T12:54:41.8921540Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-2026-12-03T12:54:41.8923210Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.15/x64/lib/pkgconfig
-2026-12-03T12:54:41.8924730Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-2026-12-03T12:54:41.8926340Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-2026-12-03T12:54:41.8929210Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
-2026-12-03T12:54:41.8930470Z ##[endgroup]
-2026-12-03T12:54:42.4062110Z Post job cleanup.
-2026-12-03T12:54:42.8525220Z [command]/usr/local/bin/git version
-2026-12-03T12:54:42.8727770Z git version 2.55.0
-2026-12-03T12:54:42.8814910Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/9f6545b6-3cf1-4b22-ac13-7cbc445ba673/.gitconfig'
-2026-12-03T12:54:42.8858390Z Temporarily overriding HOME='/Users/runner/work/_temp/9f6545b6-3cf1-4b22-ac13-7cbc445ba673' before making global git config changes
-2026-12-03T12:54:42.8861660Z Adding repository directory to the temporary git global config as a safe directory
-2026-12-03T12:54:42.8878580Z [command]/usr/local/bin/git config --global --add safe.directory /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
-2026-12-03T12:54:42.9113870Z Removing SSH command configuration
-2026-12-03T12:54:42.9127030Z [command]/usr/local/bin/git config --local --name-only --get-regexp core\.sshCommand
-2026-12-03T12:54:42.9329220Z [command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-2026-12-03T12:54:43.2956510Z Removing HTTP extra header
-2026-12-03T12:54:43.2968550Z [command]/usr/local/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-2026-12-03T12:54:43.3209960Z [command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-2026-12-03T12:54:43.5708920Z Removing includeIf entries pointing to credentials config files
-2026-12-03T12:54:43.5718740Z [command]/usr/local/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T12:54:43.5886690Z includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git.path
-2026-12-03T12:54:43.5889530Z includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git/worktrees/*.path
-2026-12-03T12:54:43.5891780Z includeif.gitdir:/github/workspace/device/.git.path
-2026-12-03T12:54:43.5894160Z includeif.gitdir:/github/workspace/device/.git/worktrees/*.path
-2026-12-03T12:54:43.5905870Z [command]/usr/local/bin/git config --local --get-all includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git.path
-2026-12-03T12:54:43.6066210Z /Users/runner/work/_temp/git-credentials-1bfcfbab-cdc0-440d-888b-72682708ee54.config
-2026-12-03T12:54:43.6088860Z [command]/usr/local/bin/git config --local --unset includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git.path \/Users\/runner\/work\/_temp\/git\-credentials\-1bfcfbab\-cdc0\-440d\-888b\-72682708ee54\.config
-2026-12-03T12:54:43.6334190Z [command]/usr/local/bin/git config --local --get-all includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git/worktrees/*.path
-2026-12-03T12:54:43.6462830Z /Users/runner/work/_temp/git-credentials-1bfcfbab-cdc0-440d-888b-72682708ee54.config
-2026-12-03T12:54:43.6488320Z [command]/usr/local/bin/git config --local --unset includeif.gitdir:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/.git/worktrees/*.path \/Users\/runner\/work\/_temp\/git\-credentials\-1bfcfbab\-cdc0\-440d\-888b\-72682708ee54\.config
-2026-12-03T12:54:43.6674430Z [command]/usr/local/bin/git config --local --get-all includeif.gitdir:/github/workspace/device/.git.path
-2026-12-03T12:54:43.6854530Z /github/runner_temp/git-credentials-1bfcfbab-cdc0-440d-888b-72682708ee54.config
-2026-12-03T12:54:43.6866460Z [command]/usr/local/bin/git config --local --unset includeif.gitdir:/github/workspace/device/.git.path \/github\/runner_temp\/git\-credentials\-1bfcfbab\-cdc0\-440d\-888b\-72682708ee54\.config
-2026-12-03T12:54:43.7055490Z [command]/usr/local/bin/git config --local --get-all includeif.gitdir:/github/workspace/device/.git/worktrees/*.path
-2026-12-03T12:54:43.7224120Z /github/runner_temp/git-credentials-1bfcfbab-cdc0-440d-888b-72682708ee54.config
-2026-12-03T12:54:43.7239410Z [command]/usr/local/bin/git config --local --unset includeif.gitdir:/github/workspace/device/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-1bfcfbab\-cdc0\-440d\-888b\-72682708ee54\.config
-2026-12-03T12:54:43.7417820Z [command]/usr/local/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-2026-12-03T12:54:43.9699640Z Removing credentials config '/Users/runner/work/_temp/git-credentials-1bfcfbab-cdc0-440d-888b-72682708ee54.config'
-2026-12-03T12:54:44.0506120Z Post job cleanup.
-2026-12-03T12:54:44.2911360Z [command]/usr/local/bin/git version
-2026-12-03T12:54:44.3091010Z git version 2.55.0
-2026-12-03T12:54:44.3149520Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/e3291dbd-71d7-41f2-84be-19ca6f71e7b0/.gitconfig'
-2026-12-03T12:54:44.3173620Z Temporarily overriding HOME='/Users/runner/work/_temp/e3291dbd-71d7-41f2-84be-19ca6f71e7b0' before making global git config changes
-2026-12-03T12:54:44.3176700Z Adding repository directory to the temporary git global config as a safe directory
-2026-12-03T12:54:44.3184570Z [command]/usr/local/bin/git config --global --add safe.directory /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901
-2026-12-03T12:54:44.3367420Z Removing SSH command configuration
-2026-12-03T12:54:44.3379980Z [command]/usr/local/bin/git config --local --name-only --get-regexp core\.sshCommand
-2026-12-03T12:54:44.3682330Z [command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-2026-12-03T12:54:44.6705190Z Removing HTTP extra header
-2026-12-03T12:54:44.6745560Z [command]/usr/local/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-2026-12-03T12:54:44.7216430Z [command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-2026-12-03T12:54:44.9692010Z Removing includeIf entries pointing to credentials config files
-2026-12-03T12:54:44.9702590Z [command]/usr/local/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-03T12:54:44.9864220Z [command]/usr/local/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-2026-12-03T12:54:45.2784790Z Cleaning up orphan processes
-2026-12-03T12:54:45.6374440Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
---- errors ---
-353:2026-12-03T12:53:12.7996660Z [36;1mfail() { echo "::error::$1"; exit 1; }[0m
-374:2026-12-03T12:53:12.8086140Z [36;1m    sys.exit('::error::board.toml needs [board] name')[0m
-377:2026-12-03T12:53:12.8096910Z [36;1m    sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')[0m
+--- first error, with context ---
+608-2026-12-03T12:54:40.4437180Z [36;1m    python3 scripts/seed-data-grow.py --gib "$GROW_GIB" "$RUNNER_TEMP/data.dbr" "$RUNNER_TEMP/data-grow.dbr"[0m
+609-2026-12-03T12:54:40.4438950Z [36;1m    mv "$RUNNER_TEMP/data-grow.dbr" "$RUNNER_TEMP/data.dbr"[0m
+610-2026-12-03T12:54:40.4440910Z [36;1m  fi[0m
+611-2026-12-03T12:54:40.4441490Z [36;1mfi[0m
+612-2026-12-03T12:54:40.4560270Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+613-2026-12-03T12:54:40.4561900Z env:
+614-2026-12-03T12:54:40.4562300Z   HOMEBREW_NO_AUTO_UPDATE: 1
+615-2026-12-03T12:54:40.4562810Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
+616-2026-12-03T12:54:40.4563450Z   HOMEBREW_NO_ENV_HINTS: 1
+617-2026-12-03T12:54:40.4564070Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+618-2026-12-03T12:54:40.4565010Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+619-2026-12-03T12:54:40.4565760Z   UNIXNU_IPSW: 
+620-2026-12-03T12:54:40.4566180Z   DEFCONFIG: rmx1901_defconfig
+621-2026-12-03T12:54:40.4566680Z   STEPS: kernel payload
+622-2026-12-03T12:54:40.4567400Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+623-2026-12-03T12:54:40.4568350Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.15/x64/lib/pkgconfig
+624-2026-12-03T12:54:40.4569420Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+625-2026-12-03T12:54:40.4570350Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+626-2026-12-03T12:54:40.4571270Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+627-2026-12-03T12:54:40.4571980Z   GROW_GIB: 
+628-2026-12-03T12:54:40.4572570Z ##[endgroup]
+629-2026-12-03T12:54:40.5125640Z ##[group]Run bash -euo pipefail -c "$PRE_BUILD"
+630-2026-12-03T12:54:40.5126690Z [36;1mbash -euo pipefail -c "$PRE_BUILD"[0m
+631-2026-12-03T12:54:40.5214120Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+632-2026-12-03T12:54:40.5242190Z env:
+633-2026-12-03T12:54:40.5242830Z   HOMEBREW_NO_AUTO_UPDATE: 1
+634-2026-12-03T12:54:40.5243570Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
+635-2026-12-03T12:54:40.5244240Z   HOMEBREW_NO_ENV_HINTS: 1
+636-2026-12-03T12:54:40.5245080Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+637-2026-12-03T12:54:40.5246310Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+638-2026-12-03T12:54:40.5247320Z   UNIXNU_IPSW: 
+639-2026-12-03T12:54:40.5247850Z   DEFCONFIG: rmx1901_defconfig
+640-2026-12-03T12:54:40.5248640Z   STEPS: kernel payload
+641-2026-12-03T12:54:40.5249460Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+642-2026-12-03T12:54:40.5250810Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.15/x64/lib/pkgconfig
+643-2026-12-03T12:54:40.5252130Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+644-2026-12-03T12:54:40.5253230Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+645-2026-12-03T12:54:40.5254280Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+646-2026-12-03T12:54:40.5256680Z   PRE_BUILD: cd "$DEVICE_DIR" && git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && grep -c 'm15: pid1' package/BootProgress.c && grep -c 'P1B ' package/BootProgress.c
+647-2026-12-03T12:54:40.5259190Z   DEVICE_DIR: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+648-2026-12-03T12:54:40.5265900Z   GITHUB_TOKEN: ***
+649-2026-12-03T12:54:40.5266440Z ##[endgroup]
+650-2026-12-03T12:54:40.5750330Z Checking patch package/BootProgress.c...
+651-2026-12-03T12:54:40.5765920Z Applied patch package/BootProgress.c cleanly.
+652-2026-12-03T12:54:40.5857660Z 0
+653:2026-12-03T12:54:40.5895940Z ##[error]Process completed with exit code 1.
+654-2026-12-03T12:54:40.6191310Z ##[group]Run actions/upload-artifact@v4
+655-2026-12-03T12:54:40.6192270Z with:
+656-2026-12-03T12:54:40.6192950Z   name: rmx1971-xnu-1
+657-2026-12-03T12:54:40.6193590Z   if-no-files-found: warn
+658-2026-12-03T12:54:40.6194300Z   retention-days: 7
+659-2026-12-03T12:54:40.6199270Z   path: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/kernel.macho
+660-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/*.json
+661-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/payload/**
+--- failed step names ---
+35:2026-12-03T12:52:54.3512950Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+230:2026-12-03T12:53:07.6013640Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+325:2026-12-03T12:53:12.0958580Z ##[group]Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+346:2026-12-03T12:53:12.7958650Z ##[group]Run # The URLs can carry access tokens and the logs of a public repository are public: read them from the
+405:2026-12-03T12:53:17.0238840Z ##[group]Run # cmake and ninja come with the image. Homebrew LLVM is keg-only and stays off PATH: the driver finds it for
+539:2026-12-03T12:54:30.7948570Z ##[group]Run sw_vers
+596:2026-12-03T12:54:40.4422730Z ##[group]Run trust_cache_url=$(jq -r '.inputs.trust_cache_url // ""' "$GITHUB_EVENT_PATH")
+629:2026-12-03T12:54:40.5125640Z ##[group]Run bash -euo pipefail -c "$PRE_BUILD"
+654:2026-12-03T12:54:40.6191310Z ##[group]Run actions/upload-artifact@v4
+690:2026-12-03T12:54:41.0801590Z ##[group]Run # Only *.log files are copied, with the secrets and the input URLs replaced. Kernels, payloads, disk images,
+738:2026-12-03T12:54:41.2355400Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+764:2026-12-03T12:54:41.5952030Z ##[group]Run {
+801:2026-12-03T12:54:41.8791840Z ##[group]Run rm -rf out/ipsw out/feeds device/.cache/firmware out/*/tree/.cache/firmware out/*/payload/data-skip-setup-* out/*/*/*/tree/.cache/firmware out/*/*/*/payload/data-skip-setup-*

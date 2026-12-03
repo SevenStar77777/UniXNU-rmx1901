@@ -1,14 +1,6 @@
 chain33 m13 KA probe at handle_kernel_abort entry
-head=85f1801
+head=dd7c251
+pan=1
 patch_bytes=1607 patch_sha=8fbba3c40e163e0f21f54b1fae51596e742ec11f34e8a10bfc480784498a39e0
-5:@@ -1743,6 +1743,32 @@ handle_kernel_abort(arm_saved_state_t *state, uint32_t esr, vm_offset_t fault_ad
-curl_code=200 sleh_bytes=70967 sleh_sha=c190c36f36a0c799b7b13af8d485fd6bfce2d604b51bf3a4f0499eaf33377bfe
-abort_entry_line=1741
-apply_rc=0
-Checking patch osfmk/arm64/sleh.c...
-patch_applies_to_base=1
-run_id=46956024648
-conclusion=success
-kernel=out/kernel/kernel.macho bytes=52539392 sha=2000a9b47bd09a59a99c58f1a477b3379f501067ab9458c65015d4b3251a4d0b
-ka_line_in_kernel=0
-https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-46956024648
+curl_code=200 sleh_bytes=70967
+build_skipped=patch_does_not_apply

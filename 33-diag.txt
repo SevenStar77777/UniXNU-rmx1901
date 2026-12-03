@@ -1,5 +1,6 @@
 diag run=47095811307
-no valid artifacts found to download
---- tail kernel.log ---
---- undefined ---
---- decmpfs mentions ---
+144216341402 build failure
+the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+== job-144216341402 0
+--- tail ---
+--- errors ---

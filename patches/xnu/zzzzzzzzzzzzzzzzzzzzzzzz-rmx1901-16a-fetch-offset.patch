@@ -1,6 +1,6 @@
 --- a/bsd/kern/rmx1901_decmpfs_zlib.c
 +++ b/bsd/kern/rmx1901_decmpfs_zlib.c
-@@ -899,6 +899,10 @@
+@@ -899,6 +899,13 @@
  static int rmx_f_tb_bad;
  static unsigned char rmx_f_hd_b[8];
  static char rmx_f_nm[8];
@@ -8,17 +8,26 @@
 + * row per *distinct* page instead of one per retry. */
 +static off_t rmx_f_last_off = -1;
 +static int rmx_f_dist;
++volatile unsigned long long rmx16_last_off;
++volatile unsigned rmx16_calls;
++volatile unsigned rmx16_distinct;
  
  static int
  rmx_fetch(vnode_t vp, vfs_context_t ctx, decmpfs_header *hdr, off_t off,
-@@ -943,6 +947,20 @@
+@@ -943,6 +950,26 @@
  		rmx_f_nm[k] = '\0';
  	}
  
++	/* m17: counters that the panel prints on a fixed row, so the evidence no
++	 * longer rotates out of the character ring. */
++	rmx16_calls++;
++	rmx16_last_off = (unsigned long long)off;
++
 +	/* m16: first visit to this offset only.  A walk that keeps advancing
 +	 * through the file is progress; a repeat of one offset is a retry loop. */
 +	if (off != rmx_f_last_off) {
 +		rmx_f_last_off = off;
++		rmx16_distinct++;
 +		rmx_begin();
 +		rmx_s("rmxF o");
 +		rmx_d((long long)off);

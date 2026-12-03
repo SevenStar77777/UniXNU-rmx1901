@@ -1,14 +1,16 @@
 name: chain33 gate build publish
-# m16: rmx_fetch now prints one row per *distinct* offset (rmxF o<off> l<size> n<n>),
-# so a single photograph says whether the launchd page-in walk advances through the
-# file or keeps retrying the same page.
-# Trigger: a push that touches this file. The zlib patch is checked by glob order
-# (it must sort last) instead of git apply --check, because the file it edits is
-# created by the series itself during the build.
+# m17: the decmpfs fetch counters move to a fixed panel row (row 26,
+# "P1 lk=... f o=<offset> c=<calls> n=<distinct>") because the character ring
+# rotates every 6 seconds and kept taking the evidence away. c >> n and a still
+# offset means one page retried forever; c ~ n with the offset climbing means the
+# page-in walk is advancing.
+# Trigger: any patch, the dispatch payload, or this file.
+# The zlib patch is ordered by glob (it must sort last), not by git apply --check,
+# because the file it edits is created by the series itself during the build.
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/chain33.yml"]
+    paths: ["*", "patches/**", "tools/**", ".github/workflows/chain33.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -30,7 +32,7 @@ jobs:
           set +e
           R=33-report.txt
           {
-            echo "chain33 m16 rmxF distinct-offset rows"
+            echo "chain33 m17 decmpfs fetch counters on a fixed row"
             echo "head=$(git rev-parse --short HEAD)"
             echo "pan=$(grep -c 'CONFIG_XNU_NATIVE_PAN=y' configs/rmx1901_defconfig)"
             echo "p16_bytes=$(stat -c%s patches/xnu/$P16) p16_sha=$(sha256sum patches/xnu/$P16 | cut -d' ' -f1)"
@@ -62,7 +64,7 @@ jobs:
             F=$(find out -name "*.macho" | head -1)
             if [ -n "$F" ]; then
               echo "kernel=$F bytes=$(stat -c%s "$F") sha=$(sha256sum "$F" | cut -d' ' -f1)" >> $R
-              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "m16: rmxF offsets" >> $R 2>&1
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "m17: fetch counters" >> $R 2>&1
             fi
           else
             { echo "--- errors ---"; grep -n -E "error:|patch failed|does not apply|Undefined" build.log 2>/dev/null | head -40; } >> $R
@@ -75,7 +77,7 @@ jobs:
           git config user.name "rmx1901-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A 33-report.txt 33-gate.txt
-          git commit -m "chain33 report (m16)" || true
+          git commit -m "chain33 report (m17)" || true
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || git rebase --abort || true

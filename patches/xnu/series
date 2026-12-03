@@ -79,3 +79,8 @@ zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
 # success here and the type-4 resource publish is gone, so the kext is never
 # pulled back in. The tag reads rmxZ1q22.
 zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
+# m27: the built vfs_mountroot() prologue in k46 is byte-identical to k45, so the
+# counter patch never reached the tree: the build resolves patches/xnu/series, and
+# a file that is only present as a patch is not applied. Appended here instead; the
+# glob order is untouched, so the 16b gate still passes.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m25-mountroot-count.patch

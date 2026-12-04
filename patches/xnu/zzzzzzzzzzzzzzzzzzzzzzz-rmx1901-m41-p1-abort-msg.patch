@@ -1,0 +1,56 @@
+diff --git a/bsd/kern/kern_exit.c b/bsd/kern/kern_exit.c
+index 175d5df..e345af4 100644
+--- a/bsd/kern/kern_exit.c
++++ b/bsd/kern/kern_exit.c
+@@ -1432,10 +1432,51 @@ abort_with_payload_internal(proc_t p,
+ 	}
+ }
+ 
++/* m41: pid 1 died with status 6 / ns 6 (OS_REASON_DYLD) / code 1, i.e. dyld itself
++ * aborted. dyld ships the diagnosis in the reason string of abort_with_payload, so
++ * copy it out here instead of guessing at the next sysctl. Storage lives in the
++ * boot-progress kit (force-loaded).
++ */
++extern volatile uint32_t native_p1_abort_cnt;
++extern volatile uint32_t native_p1_abort_ns;
++extern volatile uint64_t native_p1_abort_code;
++extern volatile uint32_t native_p1_abort_len;
++extern char native_p1_abort_msg[64];
++
+ int
+ abort_with_payload(struct proc *cur_proc, struct abort_with_payload_args *args,
+     __unused void *retval)
+ {
++	if (proc_getpid(cur_proc) == 1) {
++		size_t len = 0;
++		native_p1_abort_cnt++;
++		native_p1_abort_ns = args->reason_namespace;
++		native_p1_abort_code = args->reason_code;
++		native_p1_abort_len = 0;
++		native_p1_abort_msg[0] = 0;
++		if (args->reason_string != 0 &&
++		    copyinstr(args->reason_string, native_p1_abort_msg,
++		    sizeof(native_p1_abort_msg) - 1, &len) == 0) {
++			native_p1_abort_msg[len] = 0;
++			native_p1_abort_len = (uint32_t)len;
++		} else if (args->payload != 0 && args->payload_size != 0) {
++			/* Some dyld failures carry the text in the payload instead. */
++			size_t n = args->payload_size;
++			if (n > sizeof(native_p1_abort_msg) - 1) {
++				n = sizeof(native_p1_abort_msg) - 1;
++			}
++			if (copyin(args->payload, native_p1_abort_msg, n) == 0) {
++				for (size_t i = 0; i < n; i++) {
++					char c = native_p1_abort_msg[i];
++					if (c < 0x20 || c > 0x7e) {
++						native_p1_abort_msg[i] = '.';
++					}
++				}
++				native_p1_abort_msg[n] = 0;
++				native_p1_abort_len = (uint32_t)n;
++			}
++		}
++	}
+ 	abort_with_payload_internal(cur_proc, args->reason_namespace,
+ 	    args->reason_code, args->payload, args->payload_size,
+ 	    args->reason_string, args->reason_flags, 0);

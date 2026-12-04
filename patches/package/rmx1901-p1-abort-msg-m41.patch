@@ -1,0 +1,37 @@
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index 0575dca..0c290f0 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -247,6 +247,15 @@ volatile char native_p1_n2_name[24];
+  */
+ volatile uint32_t native_p1_img4_hits;
+ volatile uint32_t native_p1_img4_oldlen;
++/* m41: pid 1 exits with status 6 and reason ns 6 (OS_REASON_DYLD) code 1, so dyld is
++ * the one aborting and it hands its diagnosis to abort_with_payload as a string.
++ * The kern_exit hook copies it here and row 29 prints it verbatim.
++ */
++volatile uint32_t native_p1_abort_cnt;
++volatile uint32_t native_p1_abort_ns;
++volatile uint64_t native_p1_abort_code;
++volatile uint32_t native_p1_abort_len;
++char native_p1_abort_msg[64];
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -581,9 +590,13 @@ static void draw(unsigned now) {
+       // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
+       // the last bulk completion event words a non-zero value proves transfers execute, chars counts
+       // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
+-      // m40: this row carried the unlinked USB console kit, then the name2oid steps; both
+-      // are settled, so it now carries the AppleImage4 refusal counter and its oldlen.
+-      snprintf(b,sizeof(b),"P1S I=%u L=%u",native_p1_img4_hits,native_p1_img4_oldlen);
++      // m41: the shim did its job (P1S I=1 L=132), so this row now carries dyld's own
++      // abort text for pid 1, the one thing that says why launchd still dies at once.
++      if(native_p1_abort_msg[0])
++        snprintf(b,sizeof(b),"P1A %.56s",native_p1_abort_msg);
++      else
++        snprintf(b,sizeof(b),"P1A n=%u ns=%u c=%llx l=%u",native_p1_abort_cnt,
++          native_p1_abort_ns,(unsigned long long)native_p1_abort_code,native_p1_abort_len);
+       line(29,b,0xff00ff88);
+     }
+     {

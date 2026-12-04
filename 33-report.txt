@@ -326,3 +326,16 @@ guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant
 run_id=47306015381
 conclusion=failure
 --- errors ---
+chain33 m18 decmpfs dispatch counters
+head=afd5ff1
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+changed=tools/dispatch28.py 
+relevant=1
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant=1
+run_id=47307654821
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52559872 sha=34b9793dc8246134c8f00f800313f5ead3dc7ef4895b3ebcfed8c38050a372f5
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47307654821

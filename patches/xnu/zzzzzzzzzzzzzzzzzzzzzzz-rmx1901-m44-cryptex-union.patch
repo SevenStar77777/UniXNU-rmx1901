@@ -5,17 +5,17 @@
  
  	(void) mach_vm_allocate_kernel(map, &scratch_addr, map_page_size, VM_FLAGS_ANYWHERE, VM_KERN_MEMORY_NONE);
  	user_addr_t init_envp = USER_ADDR_NULL;
-+	/* m44: the OS cryptex as the upper layer of "/". dyld's abort on pid 1 named
-+	 * /usr/lib/libSystem.B.dylib and both homes of the shared cache (m41-m43) and the
-+	 * filesystem probe found all three missing from the OS window, because iPadOS 17
-+	 * keeps them only in the SystemOS window's APFS volume. Mount that volume read-only
-+	 * with MNT_UNION over "/" here, once, before launchd is exec'd; stage and status
-+	 * reach rows 25/29 through the kit counters. Never fatal: a failure leaves the boot
-+	 * exactly where m43 left it, with the errno on the panel instead of a panic. */
++	/* m46: the SystemOS volume, at the mount point the core owner mount picked, with the
++	 * env dyld needs to find the shared cache there. m44 unioned the volume over "/" and
++	 * m45 tried /System/Cryptexes/OS: both mounted cleanly, both left libSystem ENOENT,
++	 * because this root carries neither /usr/lib nor /System/Cryptexes. The kit now walks
++	 * /private/preboot, /System/Cryptexes/OS and /private, mounts on the first that exists,
++	 * writes DYLD_SHARED_CACHE_DIR/DYLD_FALLBACK_LIBRARY_PATH for the env handed to launchd
++	 * here, and reports on rows 25/29. Never fatal: a failure leaves the boot as m43 left it. */
 +	{
-+		extern int rmx1901_cryptex_mount(void *, uint64_t);
++		extern int rmx1901_cryptex_mount(void *, uint64_t, void *);
 +
-+		(void)rmx1901_cryptex_mount(p, (uint64_t)scratch_addr);
++		(void)rmx1901_cryptex_mount(p, (uint64_t)scratch_addr, &init_envp);
 +	}
  #if defined(XNU_OWNER_CACHE_MOUNT) && XNU_OWNER_CACHE_MOUNT
  	boot_progress_stage("SystemOS mount enter");

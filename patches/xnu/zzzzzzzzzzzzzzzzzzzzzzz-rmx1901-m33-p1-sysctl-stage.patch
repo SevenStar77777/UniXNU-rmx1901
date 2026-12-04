@@ -1,1 +1,79 @@
-PLACEHOLDER
+diff --git a/bsd/kern/kern_newsysctl.c b/bsd/kern/kern_newsysctl.c
+index e4b17c6..750ca9a 100644
+--- a/bsd/kern/kern_newsysctl.c
++++ b/bsd/kern/kern_newsysctl.c
+@@ -1871,6 +1871,22 @@ sysctl_create_user_req(struct sysctl_req *req, struct proc *p, user_addr_t oldp,
+ 	return;
+ }
+ 
++/* m33: pid 1 sysctl trace. m31/m32 read the syscall argument slots and got
++ * namelen=4 with a MIB of 102.101.118.100 ("fevd"), which is not a MIB at all,
++ * so the slot layout is not what a 64-bit struct sysctl_args assumes. Record
++ * what this function itself sees: its own copyin result, the MIB it actually
++ * read, and a stage marker showing how far it got before it stopped.
++ */
++extern volatile uint32_t native_p1_c2_enter;
++extern volatile uint32_t native_p1_c2_namelen;
++extern volatile uint32_t native_p1_c2_namep;
++extern volatile uint32_t native_p1_c2_copyerr;
++extern volatile uint32_t native_p1_c2_stage;
++extern volatile uint32_t native_p1_c2_m0;
++extern volatile uint32_t native_p1_c2_m1;
++extern volatile uint32_t native_p1_c2_m2;
++extern volatile uint32_t native_p1_c2_m3;
++
+ int
+ sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
+ {
+@@ -1881,6 +1897,13 @@ sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
+ 	char *namestring;
+ 	size_t namestringlen = MAXPATHLEN;
+ 
++	if (proc_pid(p) == 1) {
++		native_p1_c2_enter++;
++		native_p1_c2_namelen = (uint32_t)uap->namelen;
++		native_p1_c2_namep = (uint32_t)(uintptr_t)uap->name;
++		native_p1_c2_stage = 0;
++	}
++
+ 	/*
+ 	 * all top-level sysctl names are non-terminal
+ 	 */
+@@ -1888,6 +1911,16 @@ sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
+ 		return EINVAL;
+ 	}
+ 	error = copyin(uap->name, &name[0], uap->namelen * sizeof(int));
++	if (proc_pid(p) == 1) {
++		native_p1_c2_copyerr = (uint32_t)error;
++		if (error == 0) {
++			native_p1_c2_m0 = (uint32_t)name[0];
++			native_p1_c2_m1 = (uint32_t)name[1];
++			native_p1_c2_m2 = (uint32_t)name[2];
++			native_p1_c2_m3 = (uint32_t)name[3];
++			native_p1_c2_stage = 1;
++		}
++	}
+ 	if (error) {
+ 		return error;
+ 	}
+@@ -1924,12 +1957,21 @@ sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
+ 	}
+ 
+ 	namestring = (char *)kalloc_data(namestringlen, Z_WAITOK);
++	if (namestring && proc_pid(p) == 1) {
++		native_p1_c2_stage = 2;
++	}
+ 	if (!namestring) {
+ 		oldlen = 0;
+ 		goto err;
+ 	}
+ 
++	if (proc_pid(p) == 1) {
++		native_p1_c2_stage = 3;
++	}
+ 	error = userland_sysctl(FALSE, namestring, namestringlen, name, uap->namelen, &req, &oldlen);
++	if (proc_pid(p) == 1) {
++		native_p1_c2_stage = 4;
++	}
+ 
+ 	kfree_data(namestring, namestringlen);

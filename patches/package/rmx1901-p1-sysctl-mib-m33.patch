@@ -1,0 +1,43 @@
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index ca47e11..8dab1fb 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -184,6 +184,17 @@ volatile uint32_t native_p1_sctl_m2;
+ volatile uint32_t native_p1_sctl_copyerr;
+ volatile uint32_t native_p1_sctl_namep;
+ volatile uint32_t native_p1_sctl_m3;
++/* m33: sysctl()'s own view -- entry count, namelen, name pointer, copyin result,
++ * the MIB it actually copied and a stage marker 0..4 (4 = userland_sysctl returned). */
++volatile uint32_t native_p1_c2_enter;
++volatile uint32_t native_p1_c2_namelen;
++volatile uint32_t native_p1_c2_namep;
++volatile uint32_t native_p1_c2_copyerr;
++volatile uint32_t native_p1_c2_stage;
++volatile uint32_t native_p1_c2_m0;
++volatile uint32_t native_p1_c2_m1;
++volatile uint32_t native_p1_c2_m2;
++volatile uint32_t native_p1_c2_m3;
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -650,11 +661,15 @@ static void draw(unsigned now) {
+     // m32: e/r/i/x already answered "stuck in sysctl, no exit path", so the row
+     // spends its width on the MIB instead: k = copyin's return (0 means the copy
+     // worked), p = the raw name pointer, m = four levels of the MIB.
+-    snprintf(b,sizeof(b),"P1 e=%u r=%u a=%u c=%u n=%u k=%u p=%x m=%u.%u.%u.%u",
+-      native_p1_syscalls,native_p1_sc_returns,native_p1_sc_last,
+-      native_p1_sctl_calls,native_p1_sctl_namelen,native_p1_sctl_copyerr,
+-      native_p1_sctl_namep,
+-      native_p1_sctl_m0,native_p1_sctl_m1,native_p1_sctl_m2,native_p1_sctl_m3);
++    // m33: the m31/m32 numbers came from the syscall argument slots and produced a
++    // bogus MIB ("fevd"), so the row now prints what sysctl() itself sees: c = its
++    // entry count, n = uap->namelen, p = uap->name, k = its own copyin result,
++    // s = stage reached (1 copyin done, 2 buffer allocated, 3 entering the walk,
++    // 4 the walk returned), m = the MIB it copied.
++    snprintf(b,sizeof(b),"P1 c=%u n=%u k=%u s=%u p=%x m=%u.%u.%u.%u",
++      native_p1_c2_enter,native_p1_c2_namelen,native_p1_c2_copyerr,
++      native_p1_c2_stage,native_p1_c2_namep,
++      native_p1_c2_m0,native_p1_c2_m1,native_p1_c2_m2,native_p1_c2_m3);
+     line(44,b,0xff88ffff);
+     // Existing passive formatter: cached software fields only, no MMIO/locks.
+     char io[1300];native_ufs_progress_text(io,sizeof(io));

@@ -1,77 +1,85 @@
 diag run=47296667869
 144917835636 build failure
 == job-144917835636 101124 bytes
---- around m34 ---
-764-2026-12-04T08:22:27.0847750Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m28-rootfs-name.patch
-765-2026-12-04T08:22:27.1023680Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m31-p1-sysctl-mib.patch
-766-2026-12-04T08:22:27.1176530Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m32-p1-sysctl-copyerr.patch
-767-2026-12-04T08:22:27.1325210Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m33-p1-sysctl-stage.patch
-768:2026-12-04T08:22:27.1499390Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m34-p1-sysctl-geom-lock.patch
-769-2026-12-04T08:22:27.1659470Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-xnu-source.py
-770-2026-12-04T08:22:29.3440480Z Restored 26 omitted public headers from Apple; blob hashes verified
-771-2026-12-04T08:22:30.0491730Z == kernel: bootstrap pass for compile records and kernel headers
-772-2026-12-04T08:22:30.0612650Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
-773-2026-12-04T08:33:10.5648770Z   529 |         SYSCTL_OID(parent, nbr, name, access, \
-774-2026-12-04T08:33:10.5689210Z       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-775-2026-12-04T08:33:10.5702890Z   530 |             ptr, arg, handler, fmt, descr)
-776-2026-12-04T08:33:10.5709160Z       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-777-2026-12-04T08:33:10.5717050Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/sys/sysctl.h:416:2: note: expanded from macro 'SYSCTL_OID'
-778-2026-12-04T08:33:10.5729400Z   416 |         __STARTUP_ARG(sysctl_##parent, _##name,                                 \
-779-2026-12-04T08:33:10.5742010Z       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-780-2026-12-04T08:33:10.5750580Z   417 |             SYSCTL, STARTUP_RANK_SECOND, sysctl_register_oid_early,             \
-781-2026-12-04T08:33:10.5757510Z       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-782-2026-12-04T08:33:10.5809930Z   418 |             &sysctl_##parent##_##name)
-783-2026-12-04T08:33:10.5817470Z       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~
-784-2026-12-04T08:33:10.5826350Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/startup.h:764:2: note: expanded from macro '__STARTUP_ARG'
-785-2026-12-04T08:33:10.5839910Z   764 |         __STARTUP1(name, line, subsystem, rank, func, arg, arg)
-786-2026-12-04T08:33:10.5847060Z       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-787-2026-12-04T08:33:10.5856780Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/startup.h:757:12: note: expanded from macro '__STARTUP1'
-788-2026-12-04T08:33:10.5860120Z   757 |             rank, __STARTUP_FUNC_CAST(func, a), b, \
-789-2026-12-04T08:33:10.5867260Z       |                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
-790-2026-12-04T08:33:10.5875950Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/startup.h:748:6: note: expanded from macro '__STARTUP_FUNC_CAST'
-791-2026-12-04T08:33:10.5885380Z   748 |             (typeof(func(a))(*)(const void *))func
-792-2026-12-04T08:33:10.5893320Z       |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-793-2026-12-04T08:33:10.5894720Z 114 warnings generated.
-794-2026-12-04T08:33:10.5908060Z 419 warnings generated.
-795-2026-12-04T08:33:10.5919840Z make[6]: *** [build_all] Error 2
-796-2026-12-04T08:33:10.5926480Z make[5]: *** [do_all] Error 2
-797-2026-12-04T08:33:10.5940190Z make[4]: *** [build_all] Error 2
-798-2026-12-04T08:33:10.5947040Z make[3]: *** [build_all_recurse_into_conf] Error 2
---- patch application ---
-594:2026-12-04T08:21:50.1754300Z   PRE_BUILD: cd "$DEVICE_DIR" && git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && git apply -v patches/package/rmx1901-p1-kernel-backtrace-m22.patch && git apply -v patches/package/rmx1901-p
+--- window 700..775 ---
+2026-12-04T08:22:25.8309000Z == kernel: patch native-union-getattrlistbulk.patch
+2026-12-04T08:22:25.8466840Z == kernel: patch native-union-lower-directory.patch
+2026-12-04T08:22:25.8608960Z == kernel: patch native-work-interval-soft-fail.patch
+2026-12-04T08:22:25.8751160Z == kernel: patch native-work-interval-trace.patch
+2026-12-04T08:22:25.8900210Z == kernel: patch native-work-interval-instance.patch
+2026-12-04T08:22:25.9041110Z == kernel: patch non-apple-cache-monitor.patch
+2026-12-04T08:22:25.9190070Z == kernel: patch non-apple-iommu-bootstrap.patch
+2026-12-04T08:22:25.9357790Z == kernel: patch non-apple-pmap-field.patch
+2026-12-04T08:22:25.9523110Z == kernel: patch null-root-media.patch
+2026-12-04T08:22:25.9679880Z == kernel: patch offline-component-load-probes.patch
+2026-12-04T08:22:25.9845250Z == kernel: patch offline-legacy-start.patch
+2026-12-04T08:22:26.0003250Z == kernel: patch offline-native-gpu-broker.patch
+2026-12-04T08:22:26.0188770Z == kernel: patch offline-owner-boot-manifest.patch
+2026-12-04T08:22:26.0351680Z == kernel: patch offline-owner-cache-carrier.patch
+2026-12-04T08:22:26.0546080Z == kernel: patch offline-owner-root-binding-audit.patch
+2026-12-04T08:22:26.0780060Z == kernel: patch offline-owner-root-crypto-probe.patch
+2026-12-04T08:22:26.0934330Z == kernel: patch offline-owner-systemos-mount.patch
+2026-12-04T08:22:26.1104560Z == kernel: patch offline-owner-z-air-init.patch
+2026-12-04T08:22:26.1258380Z == kernel: patch offline-pgz-alignment-probe.patch
+2026-12-04T08:22:26.1414240Z == kernel: patch pgz-aligned-validation.patch
+2026-12-04T08:22:26.1574100Z == kernel: patch public-entitlements-header.patch
+2026-12-04T08:22:26.1776820Z == kernel: patch published-freezer-condition.patch
+2026-12-04T08:22:26.1966260Z == kernel: patch source-corecrypto14-bootstrap.patch
+2026-12-04T08:22:26.2200410Z == kernel: patch source-machine-layer.patch
+2026-12-04T08:22:26.2357750Z == kernel: patch source-pthread-bootstrap.patch
+2026-12-04T08:22:26.2496680Z == kernel: patch zzw-native-adreno-sandbox-grant.patch
+2026-12-04T08:22:26.2662420Z == kernel: patch zzwb-native-sandbox-grant-set-properties.patch
+2026-12-04T08:22:26.2818840Z == kernel: patch zzx-pmap-sync-64bit-pa.patch
+2026-12-04T08:22:26.3019140Z == kernel: patch zzy-native-gpu-addon-mount.patch
+2026-12-04T08:22:26.3207360Z == kernel: patch zzy-staged-system-apps.patch
+2026-12-04T08:22:26.3396950Z == kernel: patch zzyb-native-cryptex-os-view.patch
+2026-12-04T08:22:26.3675930Z == kernel: patch zzyc-owner-skip-launch-constraints.patch
+2026-12-04T08:22:26.3846920Z == kernel: patch native-smp-secondary.patch
+2026-12-04T08:22:26.4126060Z == kernel: patch sheng-platform-power.patch
+2026-12-04T08:22:26.4272850Z == kernel: patch zzz-boot-progress.patch
+2026-12-04T08:22:26.4485830Z == kernel: patch xnu-10063.141.1-security-init.patch
+2026-12-04T08:22:26.4650060Z == kernel: patch xnu-10063.141.1-sparse-index.patch
+2026-12-04T08:22:26.4825550Z == kernel: patch rmx1901-decmpfs-type4-zlib.patch
+2026-12-04T08:22:26.5605590Z == kernel: patch zzzzz-rmx1901-12ae-fetch.patch
+2026-12-04T08:22:26.5891870Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
+2026-12-04T08:22:26.6893650Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
+2026-12-04T08:22:26.6996590Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+2026-12-04T08:22:26.7070380Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+2026-12-04T08:22:26.7112970Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+2026-12-04T08:22:26.7301210Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+2026-12-04T08:22:26.7328350Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+2026-12-04T08:22:26.7366520Z == kernel: patch sweet-ufs-root.patch
+2026-12-04T08:22:26.7565840Z == kernel: patch zzz-rmx1901-window-personality.patch
+2026-12-04T08:22:26.8340880Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
+2026-12-04T08:22:26.8386460Z == kernel: patch rmx1901-trust-cache-guard.patch
+2026-12-04T08:22:26.8391180Z == kernel: patch rmx1901-trust-cache-init.patch
+2026-12-04T08:22:26.8575910Z == kernel: patch rmx1901-exec-panel.patch
+2026-12-04T08:22:26.8746050Z == kernel: patch rmx1901-skip-exec-policy.patch
+2026-12-04T08:22:26.8961910Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
+2026-12-04T08:22:26.9176610Z == kernel: patch rmx1901-launchd-magic-probe.patch
+2026-12-04T08:22:26.9363130Z == kernel: patch rmx1901-launchd-read-probe.patch
+2026-12-04T08:22:26.9565410Z == kernel: patch rmx1901-decmpfs-state-probe.patch
+2026-12-04T08:22:26.9723420Z == kernel: patch rmx1901-decmpfs-result-probe.patch
+2026-12-04T08:22:26.9883470Z == kernel: patch zzzz-rmx1901-12ac-validate.patch
+2026-12-04T08:22:27.0037980Z == kernel: patch zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
+2026-12-04T08:22:27.0200820Z == kernel: patch zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
+2026-12-04T08:22:27.0350960Z == kernel: patch zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+2026-12-04T08:22:27.0504080Z == kernel: patch zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
+2026-12-04T08:22:27.0686890Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m25-mountroot-count.patch
+2026-12-04T08:22:27.0847750Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m28-rootfs-name.patch
+2026-12-04T08:22:27.1023680Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m31-p1-sysctl-mib.patch
+2026-12-04T08:22:27.1176530Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m32-p1-sysctl-copyerr.patch
+2026-12-04T08:22:27.1325210Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m33-p1-sysctl-stage.patch
+2026-12-04T08:22:27.1499390Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m34-p1-sysctl-geom-lock.patch
+2026-12-04T08:22:27.1659470Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-xnu-source.py
+2026-12-04T08:22:29.3440480Z Restored 26 omitted public headers from Apple; blob hashes verified
+2026-12-04T08:22:30.0491730Z == kernel: bootstrap pass for compile records and kernel headers
+2026-12-04T08:22:30.0612650Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
+2026-12-04T08:33:10.5648770Z   529 |         SYSCTL_OID(parent, nbr, name, access, \
+2026-12-04T08:33:10.5689210Z       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-04T08:33:10.5702890Z   530 |             ptr, arg, handler, fmt, descr)
 --- error / warning lines ---
 301:2026-12-04T08:20:44.8628670Z [36;1mfail() { echo "::error::$1"; exit 1; }[0m
 322:2026-12-04T08:20:44.8657180Z [36;1m    sys.exit('::error::board.toml needs [board] name')[0m
 325:2026-12-04T08:20:44.8662890Z [36;1m    sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')[0m
 810:2026-12-04T08:33:56.1440690Z ##[error]Process completed with exit code 1.
---- last 30 lines ---
-2026-12-04T08:34:14.6528130Z Entering 'kits/AirNir'
-2026-12-04T08:34:14.6831800Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AirNir/config	remote.origin.url
-2026-12-04T08:34:14.6999260Z Entering 'kits/ArmSmmu4K'
-2026-12-04T08:34:14.7241080Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/ArmSmmu4K/config	remote.origin.url
-2026-12-04T08:34:14.7430810Z Entering 'kits/VerifiedRoot'
-2026-12-04T08:34:14.7719230Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/VerifiedRoot/config	remote.origin.url
-2026-12-04T08:34:14.7932530Z Entering 'kits/XnuPrelink'
-2026-12-04T08:34:14.8211430Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/XnuPrelink/config	remote.origin.url
-2026-12-04T08:34:14.8426830Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/Adreno740/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:14.8573360Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/AdrenoMetal/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:14.8736290Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/AppleKeyStoreState/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:14.8885260Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmCpu/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:14.9055960Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmDTPlatform/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:14.9261100Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/ArmVirtPlatform/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:14.9461470Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/DarwinBoot/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:14.9617470Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/GopFramebuffer/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:14.9764880Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/QcomBaseband/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:14.9951140Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/QcomGeniSpi/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:15.0101310Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/RamBlock/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:15.0292110Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/SoftwareAES/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:15.0498730Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioBlock/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:15.0706530Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioConsole/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:15.0893430Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoFirmware/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:15.1069130Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoPM4/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:15.1267040Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AirNir/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:15.1443040Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/ArmSmmu4K/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:15.1590240Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/VerifiedRoot/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:15.1781450Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/XnuPrelink/config --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-04T08:34:15.2291680Z Cleaning up orphan processes
-2026-12-04T08:34:15.9848270Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09

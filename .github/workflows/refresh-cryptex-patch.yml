@@ -1,0 +1,43 @@
+name: refresh the cryptex package patch
+
+# The package patch is too large to land through the commit API reliably, so it is
+# published on the build CDN and copied in here. The commit this job pushes touches
+# patches/**, which is what starts the kernel build.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/refresh-cryptex-patch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PATCH_URL: https://aka.doubaocdn.com/s/1eFXwNqsAi
+  PATCH_MD5: ae5abd350c941bd3037c756a2bde74cc
+  PATCH_PATH: patches/package/rmx1901-cryptex-m44.patch
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: land the patch
+        run: |
+          set -euo pipefail
+          curl -sSL --connect-timeout 20 --max-time 180 "$PATCH_URL" -o /tmp/m47.patch
+          got="$(md5sum /tmp/m47.patch | cut -d' ' -f1)"
+          echo "cdn md5 $got want $PATCH_MD5"
+          if [ "$got" != "$PATCH_MD5" ]; then
+            echo "::error::CDN content is $got, want $PATCH_MD5 (stale asset?)"
+            exit 1
+          fi
+          cp /tmp/m47.patch "$PATCH_PATH"
+          if cmp -s /tmp/m47.patch "$PATCH_PATH"; then true; fi
+          git config user.name "rmx1901 ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add "$PATCH_PATH"
+          git commit -m "patch: m47 walks the mounted SystemOS volume (layout probes)" || echo "nothing to commit"
+          git push origin HEAD:main

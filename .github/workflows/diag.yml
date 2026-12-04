@@ -15,7 +15,7 @@ permissions:
   contents: write
   actions: read
 env:
-  RID: "47276847995"
+  RID: "47296667869"
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -37,9 +37,9 @@ jobs:
           echo "--- undefined symbols ---" >> $R
           grep -n -A14 'Undefined symbols' job-*.log | cut -c1-280 | head -60 >> $R
           echo "--- patch application ---" >> $R
-          grep -n -E 'corrupt patch|does not apply|patch failed|Applying patch|git apply|sheng-build-tag|P1 e=' job-*.log | cut -c1-280 | head -40 >> $R
+          grep -n -E 'corrupt patch|does not apply|patch failed|Applying patch|git apply|sheng-build-tag|P1 e=|m34' job-*.log | cut -c1-280 | head -40 >> $R
           echo "--- error / warning lines ---" >> $R
-          grep -n -E 'error:|Undefined symbols|duplicate symbol|patch failed|does not apply|corrupt patch|No such file|Traceback|fatal:' job-*.log | cut -c1-260 | head -60 >> $R
+          grep -n -E 'error:|##\[error\]|Undefined symbols|duplicate symbol|patch failed|does not apply|corrupt patch|No such file|Traceback|fatal:' job-*.log | cut -c1-260 | head -60 >> $R
           echo "--- last 40 lines ---" >> $R
           tail -40 job-*.log | cut -c1-260 >> $R
           head -c 16000 $R

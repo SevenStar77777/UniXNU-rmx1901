@@ -246,3 +246,16 @@ glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
 p16_is_last=1
 changed=patches/package/rmx1901-p1-sysctl-mib-m31.patch patches/xnu/series patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m31-p1-sysctl-mib.patch tools/dispatch28.py 
 relevant=4
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant=4
+run_id=47282832221
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52543488 sha=c8591f79eefc3f2cf840fda855b58581947f8ef0f954c55c3d0ccb1f0ead73bb
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47282832221
+chain33 m18 decmpfs dispatch counters
+head=6db010c
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+changed=patches/package/rmx1901-p1-sysctl-mib-m32.patch patches/xnu/series patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m32-p1-sysctl-copyerr.patch tools/dispatch28.py 
+relevant=4

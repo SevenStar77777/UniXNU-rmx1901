@@ -1,4 +1,7 @@
-m47 (rmx1901 cryptex volume layout): the package patch patches/package/rmx1901-cryptex-m44.patch
-now also walks the volume that was mounted and reports, on rows 27/29, whether <mountpoint>/System,
-/usr, /bin, /Applications, /private, the dyld cache directory and CoreServices/SystemVersion.plist
-exist. This file only carries the change under patches/** that starts the kernel build; it is not a patch.
+m48 (rmx1901 cryptex volume layout, second pass): m47 proved the mount lands a real tree
+( System, usr, the dyld cache directory and CoreServices/SystemVersion.plist all resolve ),
+so the package patch now asks the volume for the names this A10 image actually uses:
+  row 27  K/k/m  = dyld_shared_cache_arm64, .development, .map
+  row 27  d/n/y  = usr/lib/dyld, usr/lib/system/libsystem_kernel.dylib, System/Library/dyld
+  row 26  A/P/d/v/x = Applications, private, cache dir, SystemVersion.plist, System/Cryptexes
+This file is only the change under patches/** that starts the kernel build; it is not a patch.

@@ -417,3 +417,16 @@ run_id=47340514897
 conclusion=success
 kernel=out/kernel/kernel.macho bytes=52559872 sha=4c3316f5c0aeed90c9bbf6c02e83e270b452ed7611083d4527682b5ff77f8c9a
 https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47340514897
+chain33 m18 decmpfs dispatch counters
+head=2149cfb
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+changed=patches/package/rmx1901-p1-abort-digest-m42.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m42-p1-abort-digest.patch tools/dispatch28.py 
+relevant=3
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant=3
+run_id=47349250424
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52559872 sha=09fdd7f89c0b736e9774f6a955d807c7ada272155d3ff3621031daf5923f6392
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47349250424

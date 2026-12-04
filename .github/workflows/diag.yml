@@ -30,14 +30,10 @@ jobs:
             curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" -o "job-$J.log" 2>>$R
             echo "== job-$J $(wc -c < job-$J.log) bytes" >> $R
           done
-          echo "--- around m34 ---" >> $R
-          grep -n -B4 -A30 'm34-p1-sysctl-geom-lock' job-*.log | cut -c1-240 | head -80 >> $R
-          echo "--- patch application ---" >> $R
-          grep -n -E 'corrupt patch|does not apply|patch failed|did not apply|Applying patch|git apply|sheng-build-tag' job-*.log | cut -c1-240 | head -60 >> $R
+          echo "--- window 700..775 ---" >> $R
+          sed -n '700,775p' job-*.log | cut -c1-300 >> $R
           echo "--- error / warning lines ---" >> $R
-          grep -n -E 'error:|##\[error\]|Undefined symbols|duplicate symbol|Traceback|fatal:' job-*.log | cut -c1-240 | head -60 >> $R
-          echo "--- last 30 lines ---" >> $R
-          tail -30 job-*.log | cut -c1-240 >> $R
+          grep -n -E 'error:|##\[error\]|fatal:' job-*.log | cut -c1-260 | head -40 >> $R
           head -c 20000 $R
       - name: commit
         if: always()

@@ -1,0 +1,22 @@
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -7393,7 +7393,19 @@ load_init_program(proc_t p)
+ 	mach_vm_size_t map_page_size = vm_map_page_size(map);
+ 
+ 	(void) mach_vm_allocate_kernel(map, &scratch_addr, map_page_size, VM_FLAGS_ANYWHERE, VM_KERN_MEMORY_NONE);
+ 	user_addr_t init_envp = USER_ADDR_NULL;
++	/* m44: the OS cryptex as the upper layer of "/". dyld's abort on pid 1 named
++	 * /usr/lib/libSystem.B.dylib and both homes of the shared cache (m41-m43) and the
++	 * filesystem probe found all three missing from the OS window, because iPadOS 17
++	 * keeps them only in the SystemOS window's APFS volume. Mount that volume read-only
++	 * with MNT_UNION over "/" here, once, before launchd is exec'd; stage and status
++	 * reach rows 25/29 through the kit counters. Never fatal: a failure leaves the boot
++	 * exactly where m43 left it, with the errno on the panel instead of a panic. */
++	{
++		extern int rmx1901_cryptex_mount(void *, uint64_t);
++
++		(void)rmx1901_cryptex_mount(p, (uint64_t)scratch_addr);
++	}
+ #if defined(XNU_OWNER_CACHE_MOUNT) && XNU_OWNER_CACHE_MOUNT
+ 	boot_progress_stage("SystemOS mount enter");
+ 	int cache_error = native_owner_cache_prepare(p, (user_addr_t)scratch_addr, &init_envp);

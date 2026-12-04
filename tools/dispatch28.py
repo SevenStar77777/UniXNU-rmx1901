@@ -5,6 +5,10 @@ import json
 # m21b one against the pristine file, then a small delta -- because retyping a whole
 # 4 hunk patch is how m21b lost a build to `use of undeclared identifier`.
 #
+# m44 stops asking about files and mounts the volume that has them: m43's probe found
+# libSystem, both shared cache homes and the executable all ENOENT in the OS window, so
+# load_init_program unions the SystemOS cryptex over "/" before launchd is exec'd.
+#
 # m43 stops asking dyld and asks the filesystem: the payload named libSystem.B.dylib and
 # launchd and nothing else, so the kernel now resolves libSystem and both homes of the
 # shared cache at abort time and the panel shows errno/size for each.
@@ -41,6 +45,8 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m42-p1-abort-digest.patch' >> patches/xnu/series; } && "
        "{ grep -q 'm43-p1-paths' patches/xnu/series || "
        "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m43-p1-paths.patch' >> patches/xnu/series; } && "
+       "{ grep -q 'm44-cryptex-union' patches/xnu/series || "
+       "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m44-cryptex-union.patch' >> patches/xnu/series; } && "
        "grep -c 'm37-p1-sysctl-handler' patches/xnu/series && "
        "grep -c 'm38-p1-sysctl-path' patches/xnu/series && "
        "grep -c 'm39-p1-sysctl-name2oid' patches/xnu/series && "
@@ -48,6 +54,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'm41-p1-abort-msg' patches/xnu/series && "
        "grep -c 'm42-p1-abort-digest' patches/xnu/series && "
        "grep -c 'm43-p1-paths' patches/xnu/series && "
+       "grep -c 'm44-cryptex-union' patches/xnu/series && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace-m22.patch && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace-m23.patch && "
@@ -67,6 +74,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-p1-abort-msg-m41.patch && "
        "git apply -v patches/package/rmx1901-p1-abort-digest-m42.patch && "
        "git apply -v patches/package/rmx1901-p1-paths-m43.patch && "
+       "git apply -v patches/package/rmx1901-cryptex-m44.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m22.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m26.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
@@ -81,9 +89,10 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'k=%x h=%llx' package/BootProgress.c && "
        "grep -c 'native_p1_path' package/BootProgress.c && "
        "grep -c 'native_p1_abort_psz' package/BootProgress.c && "
-       "grep -c 'P1F a=' package/BootProgress.c && "
-       "grep -c 'P1F c=' package/BootProgress.c && "
+       "grep -c 'P1M st=' package/BootProgress.c && "
+       "grep -c 'P1M %.14s' package/BootProgress.c && "
        "grep -c 'native_p1_pf_err' package/BootProgress.c && "
+       "grep -c 'rmx1901_cryptex_mount' package/BootWatchdogPolicy.c && "
        "grep -c 'native_p1_img4_hits' package/BootProgress.c && "
        "grep -c 'native_p1_n2_step' package/BootProgress.c && "
        "grep -c 'nothing left to set up here' package/Rmx1901WindowKick.cpp && "

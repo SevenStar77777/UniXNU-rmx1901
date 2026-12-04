@@ -1,0 +1,161 @@
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index 4a1ce33..a8bc215 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -261,6 +261,18 @@ char native_p1_abort_msg[192];
+ volatile uint32_t native_p1_pf_err[3] = {0xee, 0xee, 0xee};
+ volatile uint32_t native_p1_pf_kb[3];
+ volatile uint32_t native_p1_pf_h[2] = {0xee, 0xee};
++/* m44: the SystemOS union mount inside load_init_program, just before launchd is exec'd.
++ * stage walks it (0 not run, 1 volume device resolved, 2 request copied out, 3 mount(2)
++ * returned, 4 paths probed), status is its caller's errno, me mount(2)'s own errno, dev the
++ * device the publisher's volume hook answered, l/c the errnos of libSystem.B.dylib and the
++ * shared cache after the mount (0 found, 0xee never probed). Defined in BootWatchdogPolicy.c. */
++extern volatile int rmx1901_cryptex_stage;
++extern volatile int rmx1901_cryptex_status;
++extern volatile int rmx1901_cryptex_mount_status;
++extern volatile uint32_t rmx1901_cryptex_device;
++extern volatile uint32_t rmx1901_cryptex_lib_err;
++extern volatile uint32_t rmx1901_cryptex_cache_err;
++extern char rmx1901_cryptex_path[64];
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -543,11 +555,12 @@ static void draw(unsigned now) {
+   // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
+   // from boot_process_rows every frame, and those strings are empty until a process is
+   // captured - which is how the 12am line at row 24 got erased by its own frame.
+-  // m43: dyld's payload had no sentence in it, only an image path and the executable path,
+-  // so the question moved to the filesystem. a = /usr/lib/libSystem.B.dylib,
+-  // b = /System/Library/dyld/dyld_shared_cache_arm64e, as errno/size-in-KB.
+-  snprintf(b,sizeof(b),"P1F a=%x/%uk b=%x/%uk",
+-    native_p1_pf_err[0],native_p1_pf_kb[0],native_p1_pf_err[1],native_p1_pf_kb[1]);
++  // m44: m43 proved the OS window carries none of the three files dyld asked for, and the
++  // shared cache physically lives in the SystemOS window, so the kernel now mounts that
++  // volume over "/" before launchd runs. st = stage/status of that mount, dev = the volume
++  // device the publisher resolved, me = mount(2)'s own errno.
++  snprintf(b,sizeof(b),"P1M st=%d/%d dev=%x me=%d",
++    rmx1901_cryptex_stage,rmx1901_cryptex_status,rmx1901_cryptex_device,rmx1901_cryptex_mount_status);
+   line(25,b,0xff88ffff);
+   // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
+   // read (block, count), f/b = first and last block that came back zero.
+@@ -594,10 +607,11 @@ static void draw(unsigned now) {
+       // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
+       // the last bulk completion event words a non-zero value proves transfers execute, chars counts
+       // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
+-      // m43: the cache's other home plus the two words at the head of dyld's payload
+-      // (version, flags). c = the cryptex copy of the shared cache.
+-      snprintf(b,sizeof(b),"P1F c=%x/%uk h=%x.%x",
+-        native_p1_pf_err[2],native_p1_pf_kb[2],native_p1_pf_h[0],native_p1_pf_h[1]);
++      // m44: the device the SystemOS volume was mounted from, and whether the two files dyld
++      // named are reachable through the union afterwards: l = libSystem.B.dylib,
++      // c = dyld_shared_cache_arm64e, 0 = found, 0xee = the mount never got that far.
++      snprintf(b,sizeof(b),"P1M %.14s l=%x c=%x",
++        rmx1901_cryptex_path,rmx1901_cryptex_lib_err,rmx1901_cryptex_cache_err);
+       line(29,b,0xff00ff88);
+     }
+     {
+diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
+index 948467b..97145cf 100644
+--- a/package/BootWatchdogPolicy.c
++++ b/package/BootWatchdogPolicy.c
+@@ -136,3 +136,99 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
+   return error;
+ }
++
++// m44: the OS cryptex as the upper layer of "/". iPadOS 17 keeps /usr/lib/libSystem.B.dylib
++// and the dyld shared cache only in the SystemOS window of the flashed userdata; the OS
++// window that /chosen/root-matching mounts carries neither, which is exactly what dyld
++// reported to pid 1 from m41 to m43 (abort_with_payload naming /sbin/launchd and
++// /usr/lib/libSystem.B.dylib, and three ENOENTs from the path probe). The SystemOS window is
++// a separate APFS container that Rmx1901WindowPublisher already publishes, so the volume it
++// holds is mounted read-only with MNT_UNION over "/" once, before launchd is exec'd: lookups
++// then find /System/Library/dyld and /usr/lib in the upper layer while everything the cryptex
++// does not carry (/sbin/launchd, /System/Library/CoreServices) still comes from the OS layer
++// below. The mount(2) payload is the one the core owner cache mount uses (apfs, read-only,
++// union, anonymous owner), entered directly with the init task's scratch page as its argument
++// area. Never fatal: on failure the boot stays where m43 left it and the panel carries the
++// errno instead.
++#include <sys/mount.h>
++#include <sys/vnode.h>
++
++extern int native_verified_block_volume_device(const char *, dev_t *, char *, size_t);
++
++volatile int rmx1901_cryptex_stage;
++volatile int rmx1901_cryptex_status = -1;
++volatile int rmx1901_cryptex_mount_status = -1;
++volatile uint32_t rmx1901_cryptex_device;
++volatile uint32_t rmx1901_cryptex_lib_err = 0xee;
++volatile uint32_t rmx1901_cryptex_cache_err = 0xee;
++char rmx1901_cryptex_path[64];
++
++int rmx1901_cryptex_mount(void *process, uint64_t scratch_addr) {
++ proc_t p = (proc_t)process;
++ user_addr_t scratch = (user_addr_t)scratch_addr;
++ static const char volume[] = "8846FE78-2910-4297-AF97-D59BB6F8FC16";
++ static const char libsystem[] = "/usr/lib/libSystem.B.dylib";
++ static const char cache[] = "/System/Library/dyld/dyld_shared_cache_arm64e";
++ char device_path[64] = {0};
++ uint8_t data[0x150];
++ user64_addr_t spec = scratch + 0x160;
++ uint64_t mount_flags = MNT_RDONLY | MNT_UNION;
++ uint16_t mount_mode = 1;
++ uint32_t anonymous_owner = 99;
++ struct mount_args request = {.type = scratch + 0x100, .path = scratch + 0x120,
++     .flags = MNT_RDONLY | MNT_UNION, .data = scratch + 0x200};
++ int32_t result = 0;
++ int allow = 0, error = 0;
++ dev_t device = NODEV;
++ vnode_t vp = NULLVP;
++ vfs_context_t ctx;
++ if (!PE_parse_boot_argn("rmx1901-allow-unverified", &allow, sizeof(allow)) || allow != 1) {
++  rmx1901_cryptex_status = EPERM;
++  return EPERM;
++ }
++ if (!native_verified_block_volume_device(volume, &device, device_path,
++     sizeof(device_path))) {
++  rmx1901_cryptex_status = ENOENT;
++  return ENOENT;
++ }
++ rmx1901_cryptex_device = (uint32_t)device;
++ strlcpy(rmx1901_cryptex_path, device_path, sizeof(rmx1901_cryptex_path));
++ rmx1901_cryptex_stage = 1;
++ memset(data, 0, sizeof(data));
++ memcpy(data, &spec, sizeof(spec));
++ memcpy(data + 8, &mount_flags, sizeof(mount_flags));
++ memcpy(data + 16, &mount_mode, sizeof(mount_mode));
++ memcpy(data + 0x144, &anonymous_owner, sizeof(anonymous_owner));
++ memcpy(data + 0x148, &anonymous_owner, sizeof(anonymous_owner));
++ if (!(error = copyout("apfs", request.type, 5)) &&
++     !(error = copyout("/", request.path, 2)) &&
++     !(error = copyout(device_path, spec, strlen(device_path) + 1)) &&
++     !(error = copyout(data, request.data, sizeof(data)))) {
++  rmx1901_cryptex_stage = 2;
++ }
++ if (error) goto done;
++ error = mount(p, &request, &result);
++ rmx1901_cryptex_mount_status = error;
++ if (error) goto done;
++ rmx1901_cryptex_stage = 3;
++ ctx = vfs_context_current();
++ error = vnode_lookup(libsystem, 0, &vp, ctx);
++ rmx1901_cryptex_lib_err = (uint32_t)error;
++ if (!error) {
++  vnode_put(vp);
++  vp = NULLVP;
++ }
++ error = vnode_lookup(cache, 0, &vp, ctx);
++ rmx1901_cryptex_cache_err = (uint32_t)error;
++ if (!error) {
++  vnode_put(vp);
++ }
++ rmx1901_cryptex_stage = 4;
++ rmx1901_cryptex_status = 0;
++ return 0;
++done:
++ rmx1901_cryptex_status = error ? error : EINVAL;
++ printf("rmx1901 cryptex mount: stage %d status %d\n", rmx1901_cryptex_stage,
++     rmx1901_cryptex_status);
++ return rmx1901_cryptex_status;
++}

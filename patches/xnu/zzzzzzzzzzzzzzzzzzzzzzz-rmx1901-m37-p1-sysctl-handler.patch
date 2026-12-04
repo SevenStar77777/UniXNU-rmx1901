@@ -1,0 +1,39 @@
+diff --git a/bsd/kern/kern_newsysctl.c b/bsd/kern/kern_newsysctl.c
+index 3e15486..e1c1921 100644
+--- a/bsd/kern/kern_newsysctl.c
++++ b/bsd/kern/kern_newsysctl.c
+@@ -131,6 +131,11 @@ extern volatile uint32_t native_p1_r_oname;
+  */
+ extern volatile uint64_t native_p1_thr;
+ extern volatile uint32_t native_p1_r_skip;
++/* m37: b=9 says pid 1 reached the handler call and never returned. Record which handler
++ * that is (PAC stripped) and its kind, so it can be symbolicated without another build.
++ */
++extern volatile uint64_t native_p1_h;
++extern volatile uint32_t native_p1_kind;
+ 
+ /*
+  * Conditionally allow dtrace to see these functions for debugging purposes.
+@@ -1892,6 +1897,13 @@ found:
+ 
+ 	if (p1_mine) {
+ 		native_p1_r_sub = 9;
++#if defined(HAS_APPLE_PAC)
++		native_p1_h = (uint64_t)(uintptr_t)ptrauth_strip(oid_handler,
++		    ptrauth_function_pointer_type_discriminator(typeof(oid_handler)));
++#else
++		native_p1_h = (uint64_t)(uintptr_t)oid_handler;
++#endif
++		native_p1_kind = (uint32_t)oid->oid_kind;
+ 	}
+ 	if ((oid->oid_kind & CTLTYPE) == CTLTYPE_NODE) {
+ 		i = oid_handler(oid, name + indx, (int)(namelen - indx), req);
+@@ -2005,6 +2017,8 @@ sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
+ 		native_p1_r_lock = 0;
+ 		native_p1_r_iter = 0;
+ 		native_p1_rw0 = 0;
++		native_p1_h = 0;
++		native_p1_kind = 0;
+ 		native_p1_c2_namelen = (uint32_t)uap->namelen;
+ 		native_p1_c2_namep = (uint32_t)(uintptr_t)uap->name;
+ 		native_p1_c2_stage = 0;

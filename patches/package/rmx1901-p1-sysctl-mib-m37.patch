@@ -1,0 +1,28 @@
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index c85b64f..be3b113 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -219,6 +219,11 @@ volatile uint32_t native_p1_r_oname;
+  */
+ volatile uint64_t native_p1_thr;
+ volatile uint32_t native_p1_r_skip;
++/* m37: b=9 with no b=10 means the leaf's handler never returned. Record the handler
++ * address (PAC stripped) and the oid kind so the stuck call can be named.
++ */
++volatile uint64_t native_p1_h;
++volatile uint32_t native_p1_kind;
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -696,9 +701,9 @@ static void draw(unsigned now) {
+     // l = walk iterations, o/n = the matched leaf's oid_number and four name bytes.
+     // m36: only pid 1's own thread counts now; sk = walks with the window open that were
+     // somebody else's, i.e. how much of the m34/m35 reading was theirs.
+-    snprintf(b,sizeof(b),"P1 c=%u s=%u b=%u l=%u f=%u o=%u sk=%u n=%x",
++    snprintf(b,sizeof(b),"P1 c=%u s=%u b=%u l=%u f=%u o=%u k=%x h=%llx",
+       native_p1_c2_enter,native_p1_c2_stage,native_p1_r_sub,native_p1_r_loop,
+-      native_p1_r_found,native_p1_r_onum,native_p1_r_skip,native_p1_r_oname);
++      native_p1_r_found,native_p1_r_onum,native_p1_kind,native_p1_h);
+     line(44,b,0xff88ffff);
+     // Existing passive formatter: cached software fields only, no MMIO/locks.
+     char io[1300];native_ufs_progress_text(io,sizeof(io));

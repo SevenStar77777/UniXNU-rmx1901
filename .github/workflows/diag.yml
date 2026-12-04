@@ -1,8 +1,4 @@
 name: diag failed kernel run
-# One-shot: pull the job logs of a failed kernel run into 33-diag.txt so the build loop
-# can read the real error without shell access to the runner.  A failed run uploads no
-# artifacts, so the per-job log endpoint is the only source.  `gh api` refuses to print
-# logs containing terminal escapes, hence the raw REST call via curl.
 on:
   push:
     branches: [main]
@@ -34,15 +30,15 @@ jobs:
             curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" -o "job-$J.log" 2>>$R
             echo "== job-$J $(wc -c < job-$J.log) bytes" >> $R
           done
-          echo "--- undefined symbols ---" >> $R
-          grep -n -A14 'Undefined symbols' job-*.log | cut -c1-280 | head -60 >> $R
+          echo "--- around m34 ---" >> $R
+          grep -n -B4 -A30 'm34-p1-sysctl-geom-lock' job-*.log | cut -c1-240 | head -80 >> $R
           echo "--- patch application ---" >> $R
-          grep -n -E 'corrupt patch|does not apply|patch failed|Applying patch|git apply|sheng-build-tag|P1 e=|m34' job-*.log | cut -c1-280 | head -40 >> $R
+          grep -n -E 'corrupt patch|does not apply|patch failed|did not apply|Applying patch|git apply|sheng-build-tag' job-*.log | cut -c1-240 | head -60 >> $R
           echo "--- error / warning lines ---" >> $R
-          grep -n -E 'error:|##\[error\]|Undefined symbols|duplicate symbol|patch failed|does not apply|corrupt patch|No such file|Traceback|fatal:' job-*.log | cut -c1-260 | head -60 >> $R
-          echo "--- last 40 lines ---" >> $R
-          tail -40 job-*.log | cut -c1-260 >> $R
-          head -c 16000 $R
+          grep -n -E 'error:|##\[error\]|Undefined symbols|duplicate symbol|Traceback|fatal:' job-*.log | cut -c1-240 | head -60 >> $R
+          echo "--- last 30 lines ---" >> $R
+          tail -30 job-*.log | cut -c1-240 >> $R
+          head -c 20000 $R
       - name: commit
         if: always()
         run: |

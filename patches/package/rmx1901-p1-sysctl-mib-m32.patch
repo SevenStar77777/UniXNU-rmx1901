@@ -1,0 +1,35 @@
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index aba3dc2..ca47e11 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -180,6 +180,10 @@ volatile uint32_t native_p1_sctl_namelen;
+ volatile uint32_t native_p1_sctl_m0;
+ volatile uint32_t native_p1_sctl_m1;
+ volatile uint32_t native_p1_sctl_m2;
++/* m32: m=0.0.0 came back with c=4, so keep copyin's error, the raw pointer and a 4th MIB word. */
++volatile uint32_t native_p1_sctl_copyerr;
++volatile uint32_t native_p1_sctl_namep;
++volatile uint32_t native_p1_sctl_m3;
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -643,11 +647,14 @@ static void draw(unsigned now) {
+     // m31: append the sysctl MIB (calls / namelen / mib) so the row names the knob
+     // that pid 1 never came back from; the command name already prints on the stage
+     // lines, so it is traded for those five numbers.
+-    snprintf(b,sizeof(b),"P1 e=%u r=%u a=%u b=%u i=%u x=%u/%u c=%u n=%u m=%u.%u.%u",
+-      native_p1_syscalls,native_p1_sc_returns,native_p1_sc_last,native_p1_sc_ret_last,
+-      native_p1_exitint_calls,native_p1_exit_status,native_p1_exit_calls,
+-      native_p1_sctl_calls,native_p1_sctl_namelen,
+-      native_p1_sctl_m0,native_p1_sctl_m1,native_p1_sctl_m2);
++    // m32: e/r/i/x already answered "stuck in sysctl, no exit path", so the row
++    // spends its width on the MIB instead: k = copyin's return (0 means the copy
++    // worked), p = the raw name pointer, m = four levels of the MIB.
++    snprintf(b,sizeof(b),"P1 e=%u r=%u a=%u c=%u n=%u k=%u p=%x m=%u.%u.%u.%u",
++      native_p1_syscalls,native_p1_sc_returns,native_p1_sc_last,
++      native_p1_sctl_calls,native_p1_sctl_namelen,native_p1_sctl_copyerr,
++      native_p1_sctl_namep,
++      native_p1_sctl_m0,native_p1_sctl_m1,native_p1_sctl_m2,native_p1_sctl_m3);
+     line(44,b,0xff88ffff);
+     // Existing passive formatter: cached software fields only, no MMIO/locks.
+     char io[1300];native_ufs_progress_text(io,sizeof(io));

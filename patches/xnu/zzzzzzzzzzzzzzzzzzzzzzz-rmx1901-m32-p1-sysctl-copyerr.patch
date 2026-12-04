@@ -1,0 +1,42 @@
+diff --git a/bsd/dev/arm/systemcalls.c b/bsd/dev/arm/systemcalls.c
+index f62fa5a..be5cbb0 100644
+--- a/bsd/dev/arm/systemcalls.c
++++ b/bsd/dev/arm/systemcalls.c
+@@ -89,6 +89,12 @@ extern volatile uint32_t native_p1_sctl_namelen;
+ extern volatile uint32_t native_p1_sctl_m0;
+ extern volatile uint32_t native_p1_sctl_m1;
+ extern volatile uint32_t native_p1_sctl_m2;
++/* m32: the m31 shot read c=4 with m=0.0.0, so the copy either failed or the
++ * argument slot is not what the ABI promised. Record the raw pointer, the 4th
++ * MIB entry and copyin's own return value before blaming the layout. */
++extern volatile uint32_t native_p1_sctl_copyerr;
++extern volatile uint32_t native_p1_sctl_namep;
++extern volatile uint32_t native_p1_sctl_m3;
+ extern volatile uint32_t native_p1_sc_returns;
+ extern volatile uint32_t native_p1_sc_ret_last;
+ 
+@@ -178,16 +184,21 @@ unix_syscall(
+ 	 * wedges pid 1 instead of guessing which sysctl the loader asked for.
+ 	 */
+ 	if (pid == 1 && code == 202) {
+-		int mib[3] = { 0, 0, 0 };
++		int mib[4] = { 0, 0, 0, 0 };
+ 		uint32_t namelen = (uint32_t)uthread->uu_arg[1];
++		user_addr_t namep = (user_addr_t)uthread->uu_arg[0];
++		int err = 0xdead;
+ 
+ 		native_p1_sctl_namelen = namelen;
+-		if (namelen >= 1 && namelen <= 3) {
+-			(void)copyin((user_addr_t)uthread->uu_arg[0], mib, namelen * sizeof(int));
++		native_p1_sctl_namep = (uint32_t)namep;
++		if (namelen >= 1 && namelen <= 4) {
++			err = copyin(namep, mib, namelen * sizeof(int));
+ 		}
++		native_p1_sctl_copyerr = (uint32_t)err;
+ 		native_p1_sctl_m0 = (uint32_t)mib[0];
+ 		native_p1_sctl_m1 = (uint32_t)mib[1];
+ 		native_p1_sctl_m2 = (uint32_t)mib[2];
++		native_p1_sctl_m3 = (uint32_t)mib[3];
+ 		native_p1_sctl_calls++;
+ 	}
+ 

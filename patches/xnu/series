@@ -93,3 +93,7 @@ zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m28-rootfs-name.patch
 # while exit1()/exit1_internal() stayed 0. This decodes the MIB out of the kernel copy of
 # the arguments, so row 44 names the knob the loader is stuck on instead of a guess.
 zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m31-p1-sysctl-mib.patch
+# m32: the m31 shot gave c=4 with m=0.0.0, so copyin either failed or the argument slot lies.
+# Keep copyin's return, the raw name pointer and a fourth MIB word; k=0 with a sane p means the
+# MIB is genuinely zeros, k=14 means the copy faulted and the ABI is fine.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m32-p1-sysctl-copyerr.patch

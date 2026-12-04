@@ -500,3 +500,16 @@ glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
 p16_is_last=1
 changed=patches/package/rmx1901-m47-note.txt 
 relevant=1
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant=1
+run_id=47395790973
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52563968 sha=7b664f697c467443901da1d4d95661c49c3c1cd1e72e76b52a6dc116da8b3ecf
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47395790973
+chain33 m18 decmpfs dispatch counters
+head=b015491
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+changed=patches/package/rmx1901-m47-note.txt 
+relevant=1

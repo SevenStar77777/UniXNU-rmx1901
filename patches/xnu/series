@@ -105,3 +105,7 @@ zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m33-p1-sysctl-stage.patch
 # should have returned ENOENT instantly. sysctl_root() grabs sysctl_geometry_lock first --
 # count how far into it pid 1 gets and snapshot the lock word.
 zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m34-p1-sysctl-geom-lock.patch
+# m35: m34 read g=8 q=8 h=8 w=33000000 -- every entry got the geometry lock and finished the
+# iterator setup, so the stall is deeper in: the oid walk, the matched leaf, the MACF check or
+# the handler. Breadcrumbs 1..11 through sysctl_root plus the matched leaf name.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m35-p1-sysctl-walk.patch

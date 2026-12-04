@@ -1,8 +1,27 @@
 diff --git a/bsd/kern/kern_newsysctl.c b/bsd/kern/kern_newsysctl.c
-index 750ca9a..0904317 100644
+index 750ca9a..d4f0496 100644
 --- a/bsd/kern/kern_newsysctl.c
 +++ b/bsd/kern/kern_newsysctl.c
-@@ -1603,8 +1603,16 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+@@ -104,6 +104,18 @@ static LCK_GRP_DECLARE(sysctl_lock_group, "sysctl");
+ static LCK_RW_DECLARE(sysctl_geometry_lock, &sysctl_lock_group);
+ static LCK_MTX_DECLARE(sysctl_unlocked_node_lock, &sysctl_lock_group);
+ 
++/* m34: m33 stopped at stage 3, i.e. inside userland_sysctl, with a MIB (102.101.118.100,
++ * "fevd") that cannot match any real oid -- so the walk should have returned ENOENT at
++ * once. sysctl_root() takes sysctl_geometry_lock before it ever looks at the MIB, so count
++ * how far in we get and snapshot the lock word. These live in package/BootProgress.c and
++ * must be declared before sysctl_root(), which is far above the sysctl() entry point.
++ */
++extern volatile uint32_t native_p1_ctx;
++extern volatile uint32_t native_p1_r_enter;
++extern volatile uint32_t native_p1_r_lock;
++extern volatile uint32_t native_p1_r_iter;
++extern volatile uint32_t native_p1_rw0;
++
+ /*
+  * Conditionally allow dtrace to see these functions for debugging purposes.
+  */
+@@ -1603,8 +1615,16 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
  	boolean_t unlocked_node_found = FALSE;
  	boolean_t namestring_started = FALSE;
  
@@ -19,7 +38,7 @@ index 750ca9a..0904317 100644
  
  	if (string_is_canonical) {
  		/* namestring is actually canonical, name/namelen needs to be populated */
-@@ -1615,6 +1623,9 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+@@ -1615,6 +1635,9 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
  	}
  
  	it = sysctl_oid_iterator_begin(&sysctl__children);
@@ -29,24 +48,7 @@ index 750ca9a..0904317 100644
  	oid = sysctl_oid_iterator_next_system_order(&it);
  
  	indx = 0;
-@@ -1886,6 +1897,16 @@ extern volatile uint32_t native_p1_c2_m0;
- extern volatile uint32_t native_p1_c2_m1;
- extern volatile uint32_t native_p1_c2_m2;
- extern volatile uint32_t native_p1_c2_m3;
-+/* m34: m33 stopped at stage 3, i.e. inside userland_sysctl, with a MIB (102.101.118.100,
-+ * "fevd") that cannot match any real oid -- so the walk should have returned ENOENT at
-+ * once. sysctl_root() takes sysctl_geometry_lock before it ever looks at the MIB, so count
-+ * how far in we get and snapshot the lock word.
-+ */
-+extern volatile uint32_t native_p1_ctx;
-+extern volatile uint32_t native_p1_r_enter;
-+extern volatile uint32_t native_p1_r_lock;
-+extern volatile uint32_t native_p1_r_iter;
-+extern volatile uint32_t native_p1_rw0;
- 
- int
- sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
-@@ -1967,8 +1988,10 @@ sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
+@@ -1967,8 +1990,10 @@ sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
  
  	if (proc_pid(p) == 1) {
  		native_p1_c2_stage = 3;

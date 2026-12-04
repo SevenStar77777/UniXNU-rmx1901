@@ -1,5 +1,5 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..3300c28 100644
+index 4a1ce33..bd051d2 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
 @@ -261,6 +261,20 @@ char native_p1_abort_msg[192];
@@ -18,7 +18,7 @@ index 4a1ce33..3300c28 100644
 +extern volatile uint32_t rmx1901_cryptex_lib_err;
 +extern volatile uint32_t rmx1901_cryptex_cache_err;
 +extern char rmx1901_cryptex_path[64];
-+extern volatile uint32_t rmx1901_cryptex_probe[8];
++extern volatile uint32_t rmx1901_cryptex_probe[16];
 +extern volatile int rmx1901_cryptex_union;
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
@@ -42,7 +42,7 @@ index 4a1ce33..3300c28 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +610,21 @@ static void draw(unsigned now) {
+@@ -594,11 +610,27 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -61,18 +61,24 @@ index 4a1ce33..3300c28 100644
 +        rmx1901_cryptex_path,rmx1901_cryptex_lib_err,rmx1901_cryptex_cache_err,
 +        rmx1901_cryptex_probe[0],rmx1901_cryptex_probe[1],rmx1901_cryptex_probe[2]);
        line(29,b,0xff00ff88);
++      // m48: k/K/m = the arm64 cache under its three names in this image; d/k/c = usr/lib/dyld,
++      // usr/lib/system/libsystem_kernel.dylib and System/Library/dyld.
++      snprintf(b,sizeof(b),"P1L k=%x K=%x m=%x d=%x n=%x y=%x",
++        rmx1901_cryptex_probe[8],rmx1901_cryptex_probe[9],rmx1901_cryptex_probe[10],
++        rmx1901_cryptex_probe[11],rmx1901_cryptex_probe[12],rmx1901_cryptex_probe[13]);
++      line(27,b,0xff00ff88);
 +      snprintf(b,sizeof(b),"P1L A=%x P=%x d=%x v=%x x=%x",
 +        rmx1901_cryptex_probe[3],rmx1901_cryptex_probe[6],rmx1901_cryptex_probe[4],
 +        rmx1901_cryptex_probe[5],rmx1901_cryptex_probe[7]);
-+      line(27,b,0xff00ff88);
++      line(26,b,0xff00ff88);
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..ce1cf2b 100644
+index 948467b..37438a0 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,182 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,204 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -105,7 +111,8 @@ index 948467b..ce1cf2b 100644
 +char rmx1901_cryptex_path[64];
 +// m47: what the mounted SystemOS volume actually holds. One lookup per candidate child, kept
 +// as the lookup errno (0 = the path is there). Rows 27 and 29 print them; 0xee = never ran.
-+volatile uint32_t rmx1901_cryptex_probe[8] = {0xee, 0xee, 0xee, 0xee, 0xee, 0xee, 0xee, 0xee};
++volatile uint32_t rmx1901_cryptex_probe[16] = {0xee, 0xee, 0xee, 0xee, 0xee, 0xee, 0xee, 0xee,
++    0xee, 0xee, 0xee, 0xee, 0xee, 0xee, 0xee, 0xee};
 +
 +int rmx1901_cryptex_mount(void *process, uint64_t scratch_addr, void *envp_out) {
 + proc_t p = (proc_t)process;
@@ -197,6 +204,27 @@ index 948467b..ce1cf2b 100644
 +   snprintf(probe, sizeof(probe), "%s%s", base, children[i]);
 +   int err = vnode_lookup(probe, 0, &vp, ctx);
 +   rmx1901_cryptex_probe[i] = (uint32_t)err;
++   if (!err) {
++    vnode_put(vp);
++    vp = NULLVP;
++   }
++  }
++ }
++ // m48: the names this image really uses. The image is the A10 build, so its cache is the
++ // arm64 one (the whole image has no arm64e string) and libSystem sits beside dyld.
++ {
++  static const char *const names[] = {
++   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64",
++   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.development",
++   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.map",
++   "/usr/lib/dyld",
++   "/usr/lib/system/libsystem_kernel.dylib",
++   "/System/Library/dyld",
++  };
++  for (unsigned i = 0; i < 6; i++) {
++   snprintf(probe, sizeof(probe), "%s%s", base, names[i]);
++   int err = vnode_lookup(probe, 0, &vp, ctx);
++   rmx1901_cryptex_probe[8 + i] = (uint32_t)err;
 +   if (!err) {
 +    vnode_put(vp);
 +    vp = NULLVP;

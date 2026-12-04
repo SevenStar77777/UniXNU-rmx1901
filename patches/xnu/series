@@ -89,3 +89,7 @@ zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m25-mountroot-count.patch
 # f_fstypename into the weak panel buffer, so "vfs=(unset)" should become "vfs=apfs" or
 # whatever actually mounted, and any name at all proves bsd_init() passed VFS_ROOT.
 zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m28-rootfs-name.patch
+# m31: m30 reads r=e-1 with a=b=202 and i=0, so pid 1 entered sysctl and never came back
+# while exit1()/exit1_internal() stayed 0. This decodes the MIB out of the kernel copy of
+# the arguments, so row 44 names the knob the loader is stuck on instead of a guess.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m31-p1-sysctl-mib.patch

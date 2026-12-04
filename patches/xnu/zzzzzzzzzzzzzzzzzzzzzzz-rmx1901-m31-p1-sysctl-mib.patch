@@ -1,0 +1,42 @@
+diff --git a/bsd/dev/arm/systemcalls.c b/bsd/dev/arm/systemcalls.c
+index b77ca70..f62fa5a 100644
+--- a/bsd/dev/arm/systemcalls.c
++++ b/bsd/dev/arm/systemcalls.c
+@@ -83,6 +83,12 @@ extern int mach_trap_count;
+ extern volatile uint32_t native_p1_syscalls;
+ extern volatile uint32_t native_p1_sc_last;
+ extern volatile uint32_t native_p1_sc_prev;
++/* m31: pid 1 profile, sysctl MIB. Storage in the boot-progress kit (force-loaded). */
++extern volatile uint32_t native_p1_sctl_calls;
++extern volatile uint32_t native_p1_sctl_namelen;
++extern volatile uint32_t native_p1_sctl_m0;
++extern volatile uint32_t native_p1_sctl_m1;
++extern volatile uint32_t native_p1_sctl_m2;
+ extern volatile uint32_t native_p1_sc_returns;
+ extern volatile uint32_t native_p1_sc_ret_last;
+ 
+@@ -167,6 +173,24 @@ unix_syscall(
+ 		native_p1_syscalls++;
+ 	}
+ 
++	/* m31: sysctl is the single call that never came back (m30: r=e-1, a=202), so
++	 * decode its MIB from the kernel copy of the arguments and name the knob that
++	 * wedges pid 1 instead of guessing which sysctl the loader asked for.
++	 */
++	if (pid == 1 && code == 202) {
++		int mib[3] = { 0, 0, 0 };
++		uint32_t namelen = (uint32_t)uthread->uu_arg[1];
++
++		native_p1_sctl_namelen = namelen;
++		if (namelen >= 1 && namelen <= 3) {
++			(void)copyin((user_addr_t)uthread->uu_arg[0], mib, namelen * sizeof(int));
++		}
++		native_p1_sctl_m0 = (uint32_t)mib[0];
++		native_p1_sctl_m1 = (uint32_t)mib[1];
++		native_p1_sctl_m2 = (uint32_t)mib[2];
++		native_p1_sctl_calls++;
++	}
++
+ #ifdef CONFIG_IOCOUNT_TRACE
+ 	uthread->uu_iocount = 0;
+ 	uthread->uu_vpindex = 0;

@@ -62,8 +62,8 @@ index 948467b..904ea3c 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
 @@ -136,3 +136,119 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
-   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
-   return error;
+  printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
+  return error;
  }
 +
 +// m44: the OS cryptex as the upper layer of "/". iPadOS 17 keeps /usr/lib/libSystem.B.dylib

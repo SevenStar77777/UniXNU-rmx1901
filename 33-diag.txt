@@ -1,45 +1,105 @@
 diag run=47296667869
 144917835636 build failure
 == job-144917835636 101124 bytes / 1138 lines
---- first error with context ---
-295-2026-12-04T08:20:44.8617660Z [36;1m# The URLs can carry access tokens and the logs of a public repository are public: read them from the[0m
-296-2026-12-04T08:20:44.8620220Z [36;1m# event payload, never from step environments, and mask them before any later step prints its env.[0m
-297-2026-12-04T08:20:44.8622500Z [36;1mtrust_cache_url=$(jq -r '.inputs.trust_cache_url // ""' "$GITHUB_EVENT_PATH")[0m
-298-2026-12-04T08:20:44.8624400Z [36;1mdata_seed_url=$(jq -r '.inputs.data_seed_url // ""' "$GITHUB_EVENT_PATH")[0m
-299-2026-12-04T08:20:44.8626290Z [36;1mif [ -n "$trust_cache_url" ]; then echo "::add-mask::$trust_cache_url"; fi[0m
-300-2026-12-04T08:20:44.8627590Z [36;1mif [ -n "$data_seed_url" ]; then echo "::add-mask::$data_seed_url"; fi[0m
-301:2026-12-04T08:20:44.8628670Z [36;1mfail() { echo "::error::$1"; exit 1; }[0m
-302-2026-12-04T08:20:44.8629960Z [36;1m[ -f device/board.toml ] || fail "the device repository has no board.toml"[0m
-303-2026-12-04T08:20:44.8632250Z [36;1m[ -f "device/configs/$DEFCONFIG" ] || fail "device/configs/$DEFCONFIG not found: $(cd device/configs 2>/dev/null && printf '%s ' *_defconfig)"[0m
-304-2026-12-04T08:20:44.8634960Z [36;1m[ -d "$DEVELOPER_DIR" ] || fail "Xcode not found at $DEVELOPER_DIR; installed: $(printf '%s ' /Applications/Xcode_*.app)"[0m
-305-2026-12-04T08:20:44.8636830Z [36;1mif [ -n "$GROW_GIB" ] && ! [[ "$GROW_GIB" =~ ^[0-9]+$ ]]; then fail "grow_gib must be a whole number of GiB"; fi[0m
-306-2026-12-04T08:20:44.8638400Z [36;1mif [ -n "$GROW_GIB" ] && [ -z "$data_seed_url" ]; then fail "grow_gib needs data_seed_url"; fi[0m
-307-2026-12-04T08:20:44.8639950Z [36;1mif [ "$SKIP_SETUP" = true ] && [ -z "$data_seed_url" ]; then fail "skip_setup needs data_seed_url"; fi[0m
-308-2026-12-04T08:20:44.8641820Z [36;1mif [ "$OWNER_TRUST_CACHE" = true ] && [ -z "$trust_cache_url" ]; then fail "owner_trust_cache needs trust_cache_url"; fi[0m
-309-2026-12-04T08:20:44.8643700Z [36;1mif [[ "$STEPS" != *payload* ]] && { [ -n "$trust_cache_url" ] || [ -n "$data_seed_url" ] || [ "$SKIP_SETUP" = true ]; }; then[0m
-310-2026-12-04T08:20:44.8645740Z [36;1m  fail "trust_cache_url, data_seed_url and skip_setup only apply to the payload step"[0m
-311-2026-12-04T08:20:44.8647120Z [36;1mfi[0m
-312-2026-12-04T08:20:44.8647780Z [36;1mpython3 - <<'PY'[0m
-313-2026-12-04T08:20:44.8648600Z [36;1mimport os, sys[0m
-314-2026-12-04T08:20:44.8649480Z [36;1msys.path.insert(0, 'scripts')[0m
-315-2026-12-04T08:20:44.8650660Z [36;1mfrom unixnu.cli import parser, cmd_defconfig[0m
-316-2026-12-04T08:20:44.8651900Z [36;1mfrom unixnu.config import Context[0m
-317-2026-12-04T08:20:44.8653270Z [36;1mctx = Context(parser().parse_args(['defconfig', os.environ['DEFCONFIG']]))[0m
-318-2026-12-04T08:20:44.8654340Z [36;1mcmd_defconfig(ctx)[0m
-319-2026-12-04T08:20:44.8655050Z [36;1mboard = ctx.board[0m
-320-2026-12-04T08:20:44.8655710Z [36;1mname = board.get('board', {}).get('name')[0m
-321-2026-12-04T08:20:44.8656480Z [36;1mif not name:[0m
-322-2026-12-04T08:20:44.8657180Z [36;1m    sys.exit('::error::board.toml needs [board] name')[0m
-323-2026-12-04T08:20:44.8658130Z [36;1madt = board.get('payload', {}).get('adt', {})[0m
-324-2026-12-04T08:20:44.8660010Z [36;1mif 'payload' in os.environ['STEPS'] and adt.get('unique_chip_id') == 'required' and os.environ['HAS_CHIP_ID'] != 'true':[0m
-325-2026-12-04T08:20:44.8662890Z [36;1m    sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')[0m
-326-2026-12-04T08:20:44.8664450Z [36;1mwith open(os.environ['GITHUB_OUTPUT'], 'a') as out:[0m
-327-2026-12-04T08:20:44.8665330Z [36;1m    out.write(f'board={name}\n')[0m
-328-2026-12-04T08:20:44.8667840Z [36;1m    out.write(f'work={ctx.work}\n')[0m
-329-2026-12-04T08:20:44.8669440Z [36;1mPY[0m
-330-2026-12-04T08:20:44.8828280Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
-331-2026-12-04T08:20:44.8829500Z env:
-332-2026-12-04T08:20:44.8830250Z   HOMEBREW_NO_AUTO_UPDATE: 1
-333-2026-12-04T08:20:44.8831050Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
-334-2026-12-04T08:20:44.8833250Z   HOMEBREW_NO_ENV_HINTS: 1
-335-2026-12-04T08:20:44.8834150Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+--- 735..835 ---
+2026-12-04T08:22:26.4485830Z == kernel: patch xnu-10063.141.1-security-init.patch
+2026-12-04T08:22:26.4650060Z == kernel: patch xnu-10063.141.1-sparse-index.patch
+2026-12-04T08:22:26.4825550Z == kernel: patch rmx1901-decmpfs-type4-zlib.patch
+2026-12-04T08:22:26.5605590Z == kernel: patch zzzzz-rmx1901-12ae-fetch.patch
+2026-12-04T08:22:26.5891870Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
+2026-12-04T08:22:26.6893650Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
+2026-12-04T08:22:26.6996590Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+2026-12-04T08:22:26.7070380Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+2026-12-04T08:22:26.7112970Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+2026-12-04T08:22:26.7301210Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+2026-12-04T08:22:26.7328350Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+2026-12-04T08:22:26.7366520Z == kernel: patch sweet-ufs-root.patch
+2026-12-04T08:22:26.7565840Z == kernel: patch zzz-rmx1901-window-personality.patch
+2026-12-04T08:22:26.8340880Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
+2026-12-04T08:22:26.8386460Z == kernel: patch rmx1901-trust-cache-guard.patch
+2026-12-04T08:22:26.8391180Z == kernel: patch rmx1901-trust-cache-init.patch
+2026-12-04T08:22:26.8575910Z == kernel: patch rmx1901-exec-panel.patch
+2026-12-04T08:22:26.8746050Z == kernel: patch rmx1901-skip-exec-policy.patch
+2026-12-04T08:22:26.8961910Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
+2026-12-04T08:22:26.9176610Z == kernel: patch rmx1901-launchd-magic-probe.patch
+2026-12-04T08:22:26.9363130Z == kernel: patch rmx1901-launchd-read-probe.patch
+2026-12-04T08:22:26.9565410Z == kernel: patch rmx1901-decmpfs-state-probe.patch
+2026-12-04T08:22:26.9723420Z == kernel: patch rmx1901-decmpfs-result-probe.patch
+2026-12-04T08:22:26.9883470Z == kernel: patch zzzz-rmx1901-12ac-validate.patch
+2026-12-04T08:22:27.0037980Z == kernel: patch zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
+2026-12-04T08:22:27.0200820Z == kernel: patch zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
+2026-12-04T08:22:27.0350960Z == kernel: patch zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+2026-12-04T08:22:27.0504080Z == kernel: patch zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
+2026-12-04T08:22:27.0686890Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m25-mountroot-count.patch
+2026-12-04T08:22:27.0847750Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m28-rootfs-name.patch
+2026-12-04T08:22:27.1023680Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m31-p1-sysctl-mib.patch
+2026-12-04T08:22:27.1176530Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m32-p1-sysctl-copyerr.patch
+2026-12-04T08:22:27.1325210Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m33-p1-sysctl-stage.patch
+2026-12-04T08:22:27.1499390Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m34-p1-sysctl-geom-lock.patch
+2026-12-04T08:22:27.1659470Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-xnu-source.py
+2026-12-04T08:22:29.3440480Z Restored 26 omitted public headers from Apple; blob hashes verified
+2026-12-04T08:22:30.0491730Z == kernel: bootstrap pass for compile records and kernel headers
+2026-12-04T08:22:30.0612650Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
+2026-12-04T08:33:10.5648770Z   529 |         SYSCTL_OID(parent, nbr, name, access, \
+2026-12-04T08:33:10.5689210Z       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-04T08:33:10.5702890Z   530 |             ptr, arg, handler, fmt, descr)
+2026-12-04T08:33:10.5709160Z       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-04T08:33:10.5717050Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/sys/sysctl.h:416:2: note: expanded from macro 'SYSCTL_OID'
+2026-12-04T08:33:10.5729400Z   416 |         __STARTUP_ARG(sysctl_##parent, _##name,                                 \
+2026-12-04T08:33:10.5742010Z       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-04T08:33:10.5750580Z   417 |             SYSCTL, STARTUP_RANK_SECOND, sysctl_register_oid_early,             \
+2026-12-04T08:33:10.5757510Z       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-04T08:33:10.5809930Z   418 |             &sysctl_##parent##_##name)
+2026-12-04T08:33:10.5817470Z       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-04T08:33:10.5826350Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/startup.h:764:2: note: expanded from macro '__STARTUP_ARG'
+2026-12-04T08:33:10.5839910Z   764 |         __STARTUP1(name, line, subsystem, rank, func, arg, arg)
+2026-12-04T08:33:10.5847060Z       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-04T08:33:10.5856780Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/startup.h:757:12: note: expanded from macro '__STARTUP1'
+2026-12-04T08:33:10.5860120Z   757 |             rank, __STARTUP_FUNC_CAST(func, a), b, \
+2026-12-04T08:33:10.5867260Z       |                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-04T08:33:10.5875950Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/startup.h:748:6: note: expanded from macro '__STARTUP_FUNC_CAST'
+2026-12-04T08:33:10.5885380Z   748 |             (typeof(func(a))(*)(const void *))func
+2026-12-04T08:33:10.5893320Z       |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-04T08:33:10.5894720Z 114 warnings generated.
+2026-12-04T08:33:10.5908060Z 419 warnings generated.
+2026-12-04T08:33:10.5919840Z make[6]: *** [build_all] Error 2
+2026-12-04T08:33:10.5926480Z make[5]: *** [do_all] Error 2
+2026-12-04T08:33:10.5940190Z make[4]: *** [build_all] Error 2
+2026-12-04T08:33:10.5947040Z make[3]: *** [build_all_recurse_into_conf] Error 2
+2026-12-04T08:33:10.5954280Z make[2]: *** [build_all_recurse_into_bsd] Error 2
+2026-12-04T08:33:10.5983510Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+2026-12-04T08:33:10.5991120Z make: *** [build] Error 2
+2026-12-04T08:33:10.6011870Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_
+2026-12-04T08:33:10.6045280Z == kernel: prepare storage headers
+2026-12-04T08:33:10.6054360Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-storage-headers.py
+2026-12-04T08:33:12.1505200Z == kernel: archive-01-build-corecrypto-14
+2026-12-04T08:33:12.2514000Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py
+2026-12-04T08:33:55.8652080Z 529 kernel C sources; 0 failures
+2026-12-04T08:33:55.8668860Z No XNU symbol names: run a kernel pass first (it writes link.filelist)
+2026-12-04T08:33:55.8784890Z unixnu: python3 failed (1); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/archive-01-build-corecrypto-14.log
+2026-12-04T08:33:56.1440690Z ##[error]Process completed with exit code 1.
+2026-12-04T08:33:56.8518590Z ##[group]Run actions/upload-artifact@v4
+2026-12-04T08:33:56.8520240Z with:
+2026-12-04T08:33:56.8520720Z   name: rmx1971-xnu-1
+2026-12-04T08:33:56.8521400Z   if-no-files-found: warn
+2026-12-04T08:33:56.8522190Z   retention-days: 7
+2026-12-04T08:33:56.8534330Z   path: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/kernel.macho
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/*.json
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/payload/**
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/package/Build/Out/AARCH64-*/*.efi
+
+2026-12-04T08:33:56.8541290Z   compression-level: 6
+2026-12-04T08:33:56.8542560Z   overwrite: false
+2026-12-04T08:33:56.8544150Z   include-hidden-files: false
+2026-12-04T08:33:56.8544850Z env:
+2026-12-04T08:33:56.8545450Z   HOMEBREW_NO_AUTO_UPDATE: 1
+2026-12-04T08:33:56.8553290Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
+2026-12-04T08:33:56.8555850Z   HOMEBREW_NO_ENV_HINTS: 1
+2026-12-04T08:33:56.8558040Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+2026-12-04T08:33:56.8562620Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+2026-12-04T08:33:56.8565090Z   UNIXNU_IPSW: 
+2026-12-04T08:33:56.8566810Z   DEFCONFIG: rmx1901_defconfig
+2026-12-04T08:33:56.8569730Z   STEPS: kernel payload
+2026-12-04T08:33:56.8571280Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.15/x64
+2026-12-04T08:33:56.8575090Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.15/x64/lib/pkgconfig
+2026-12-04T08:33:56.8577230Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.15/x64

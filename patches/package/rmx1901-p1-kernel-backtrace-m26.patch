@@ -79,7 +79,7 @@
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -630,9 +634,9 @@
+@@ -630,12 +634,12 @@
      // can no longer answer any open question. It now carries the pid 1 profile:
      // sc = syscalls entered by pid 1, last/prev = the final two syscall numbers,
      // x = exit status / how many times pid 1 was seen in exit1() / command name.

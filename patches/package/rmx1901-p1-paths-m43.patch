@@ -1,0 +1,52 @@
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index 400bd48..4a1ce33 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -257,6 +257,10 @@ volatile uint64_t native_p1_abort_code;
+ volatile uint32_t native_p1_abort_len;
+ volatile uint32_t native_p1_abort_psz;
+ char native_p1_abort_msg[192];
++/* m43: filled by the kernel's path probe at pid 1's abort. 0xee = never probed. */
++volatile uint32_t native_p1_pf_err[3] = {0xee, 0xee, 0xee};
++volatile uint32_t native_p1_pf_kb[3];
++volatile uint32_t native_p1_pf_h[2] = {0xee, 0xee};
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -539,12 +543,11 @@ static void draw(unsigned now) {
+   // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
+   // from boot_process_rows every frame, and those strings are empty until a process is
+   // captured - which is how the 12am line at row 24 got erased by its own frame.
+-  // m38: row 25 carried the m9-era fault snapshot, which three rounds of evidence have
+-  // replaced. It now names the sysctl pid 1 actually resolved: path = the canonical name the
+-  // walk built, m = the MIB it started from, i = the index the walk stopped at.
+-  snprintf(b,sizeof(b),"P1N %.26s m=%x.%x.%x.%x i=%u",
+-    (const char *)native_p1_path,
+-    native_p1_c2_m0,native_p1_c2_m1,native_p1_c2_m2,native_p1_c2_m3,native_p1_ix);
++  // m43: dyld's payload had no sentence in it, only an image path and the executable path,
++  // so the question moved to the filesystem. a = /usr/lib/libSystem.B.dylib,
++  // b = /System/Library/dyld/dyld_shared_cache_arm64e, as errno/size-in-KB.
++  snprintf(b,sizeof(b),"P1F a=%x/%uk b=%x/%uk",
++    native_p1_pf_err[0],native_p1_pf_kb[0],native_p1_pf_err[1],native_p1_pf_kb[1]);
+   line(25,b,0xff88ffff);
+   // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
+   // read (block, count), f/b = first and last block that came back zero.
+@@ -591,14 +594,10 @@ static void draw(unsigned now) {
+       // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
+       // the last bulk completion event words a non-zero value proves transfers execute, chars counts
+       // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
+-      // m42: m41 showed dyld's payload starts with a struct and holds its sentences at
+-      // the tail, so the kernel now hands us those sentences last-first: this row prints
+-      // the verdict dyld gave first and the paths it named after the first bar.
+-      if(native_p1_abort_msg[0])
+-        snprintf(b,sizeof(b),"P1A %.56s",native_p1_abort_msg);
+-      else
+-        snprintf(b,sizeof(b),"P1A n=%u ns=%u c=%llx p=%u",native_p1_abort_cnt,
+-          native_p1_abort_ns,(unsigned long long)native_p1_abort_code,native_p1_abort_psz);
++      // m43: the cache's other home plus the two words at the head of dyld's payload
++      // (version, flags). c = the cryptex copy of the shared cache.
++      snprintf(b,sizeof(b),"P1F c=%x/%uk h=%x.%x",
++        native_p1_pf_err[2],native_p1_pf_kb[2],native_p1_pf_h[0],native_p1_pf_h[1]);
+       line(29,b,0xff00ff88);
+     }
+     {

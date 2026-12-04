@@ -1,0 +1,77 @@
+diff --git a/bsd/kern/kern_exit.c b/bsd/kern/kern_exit.c
+index 5acf202..da4652f 100644
+--- a/bsd/kern/kern_exit.c
++++ b/bsd/kern/kern_exit.c
+@@ -1443,6 +1443,35 @@ extern volatile uint64_t native_p1_abort_code;
+ extern volatile uint32_t native_p1_abort_len;
+ extern volatile uint32_t native_p1_abort_psz;
+ extern char native_p1_abort_msg[192];
++extern volatile uint32_t native_p1_pf_err[3];
++extern volatile uint32_t native_p1_pf_kb[3];
++extern volatile uint32_t native_p1_pf_h[2];
++
++/* m43: dyld's payload named exactly two things, an image and an executable, and said
++ * nothing else, so the open question is no longer what dyld thinks but what is on disk.
++ * On 16.x the shared cache and the cache-only dylibs live in the OS cryptex, and a root
++ * volume booted without that mount fails precisely this way: silently, at the first
++ * cache-only import. Resolve the likely homes from inside the kernel. errno 0 means the
++ * path exists, and the size tells a real dylib from a stand-in.
++ */
++static void
++p1_path_probe(const char *path, uint32_t idx)
++{
++	vfs_context_t ctx = vfs_context_current();
++	vnode_t vp = NULLVP;
++	off_t sz = 0;
++	uint32_t e;
++
++	e = (uint32_t)vnode_lookup(path, 0, &vp, ctx);
++	native_p1_pf_err[idx] = e;
++	native_p1_pf_kb[idx] = 0;
++	if (e == 0 && vp != NULLVP) {
++		if (vnode_size(vp, &sz, ctx) == 0 && sz > 0) {
++			native_p1_pf_kb[idx] = (uint32_t)(sz >> 10);
++		}
++		vnode_put(vp);
++	}
++}
+ 
+ int
+ abort_with_payload(struct proc *cur_proc, struct abort_with_payload_args *args,
+@@ -1471,11 +1500,24 @@ abort_with_payload(struct proc *cur_proc, struct abort_with_payload_args *args,
+ 			 */
+ 			uint8_t raw[512];
+ 			size_t n = args->payload_size;
++			uint32_t off = 0;
+ 
++			/* m43: read the last window rather than the first, so a payload larger
++			 * than the buffer is still judged by its tail, where dyld puts its words.
++			 */
+ 			if (n > sizeof(raw)) {
++				off = (uint32_t)(n - sizeof(raw));
+ 				n = sizeof(raw);
+ 			}
+-			if (copyin(args->payload, raw, n) == 0) {
++			if (copyin(args->payload + off, raw, n) == 0) {
++				if (off == 0 && n >= 8) {
++					native_p1_pf_h[0] = (uint32_t)raw[0] |
++					    ((uint32_t)raw[1] << 8) | ((uint32_t)raw[2] << 16) |
++					    ((uint32_t)raw[3] << 24);
++					native_p1_pf_h[1] = (uint32_t)raw[4] |
++					    ((uint32_t)raw[5] << 8) | ((uint32_t)raw[6] << 16) |
++					    ((uint32_t)raw[7] << 24);
++				}
+ 				size_t out = 0;
+ 				size_t i = n;
+ 
+@@ -1513,6 +1555,10 @@ abort_with_payload(struct proc *cur_proc, struct abort_with_payload_args *args,
+ 				native_p1_abort_len = (uint32_t)out;
+ 			}
+ 		}
++		/* m43: ask the filesystem, not dyld. */
++		p1_path_probe("/usr/lib/libSystem.B.dylib", 0);
++		p1_path_probe("/System/Library/dyld/dyld_shared_cache_arm64e", 1);
++		p1_path_probe("/System/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e", 2);
+ 	}
+ 	abort_with_payload_internal(cur_proc, args->reason_namespace,
+ 	    args->reason_code, args->payload, args->payload_size,

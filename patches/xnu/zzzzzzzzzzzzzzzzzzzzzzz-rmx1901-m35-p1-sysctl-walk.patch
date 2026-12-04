@@ -1,0 +1,129 @@
+diff --git a/bsd/kern/kern_newsysctl.c b/bsd/kern/kern_newsysctl.c
+index d4f0496..a9c757b 100644
+--- a/bsd/kern/kern_newsysctl.c
++++ b/bsd/kern/kern_newsysctl.c
+@@ -115,6 +115,16 @@ extern volatile uint32_t native_p1_r_enter;
+ extern volatile uint32_t native_p1_r_lock;
+ extern volatile uint32_t native_p1_r_iter;
+ extern volatile uint32_t native_p1_rw0;
++/* m35: the m34 panel came back g=8 q=8 h=8 w=33000000, i.e. every entry got the
++ * geometry lock and finished the iterator setup, so the stall is further in: the oid walk,
++ * the returned leaf, the MACF check or the handler. Leave a breadcrumb at each of those
++ * milestones and remember which leaf matched.
++ */
++extern volatile uint32_t native_p1_r_sub;
++extern volatile uint32_t native_p1_r_loop;
++extern volatile uint32_t native_p1_r_found;
++extern volatile uint32_t native_p1_r_onum;
++extern volatile uint32_t native_p1_r_oname;
+ 
+ /*
+  * Conditionally allow dtrace to see these functions for debugging purposes.
+@@ -1625,6 +1635,9 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 	if (native_p1_ctx) {
+ 		native_p1_r_lock++;
+ 	}
++	if (native_p1_ctx) {
++		native_p1_r_sub = 1;
++	}
+ 
+ 	if (string_is_canonical) {
+ 		/* namestring is actually canonical, name/namelen needs to be populated */
+@@ -1637,12 +1650,27 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 	it = sysctl_oid_iterator_begin(&sysctl__children);
+ 	if (native_p1_ctx) {
+ 		native_p1_r_iter++;
++		native_p1_r_sub = 2;
+ 	}
+ 	oid = sysctl_oid_iterator_next_system_order(&it);
+ 
+ 	indx = 0;
+ 	while (oid && indx < CTL_MAXNAME) {
++		if (native_p1_ctx) {
++			native_p1_r_loop++;
++			native_p1_r_sub = 3;
++		}
+ 		if (oid->oid_number == name[indx]) {
++			if (native_p1_ctx) {
++				native_p1_r_sub = 4;
++				native_p1_r_onum = (uint32_t)oid->oid_number;
++				if (oid->oid_name) {
++					native_p1_r_oname = ((uint32_t)(unsigned char)oid->oid_name[0] << 24) |
++					    ((uint32_t)(unsigned char)oid->oid_name[1] << 16) |
++					    ((uint32_t)(unsigned char)oid->oid_name[2] << 8) |
++					    (uint32_t)(unsigned char)oid->oid_name[3];
++				}
++			}
+ 			if (!from_kernel && !string_is_canonical) {
+ 				if (namestring_started) {
+ 					if (strlcat(namestring, ".", namestringlen) >= namestringlen) {
+@@ -1686,6 +1714,9 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 					goto err;
+ 				}
+ 
++				if (native_p1_ctx) {
++					native_p1_r_sub = 5;
++				}
+ 				it = sysctl_oid_iterator_begin(oid->oid_arg1);
+ 				oid = sysctl_oid_iterator_next_system_order(&it);
+ 			} else {
+@@ -1702,6 +1733,10 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 	error = ENOENT;
+ 	goto err;
+ found:
++	if (native_p1_ctx) {
++		native_p1_r_found++;
++		native_p1_r_sub = 6;
++	}
+ 
+ 	/*
+ 	 * indx is the index of the first remaining OID name,
+@@ -1729,6 +1764,9 @@ found:
+ 		}
+ 	}
+ 
++	if (native_p1_ctx) {
++		native_p1_r_sub = 7;
++	}
+ 	/* If writing isn't allowed */
+ 	if (req->newptr && (!(oid->oid_kind & CTLFLAG_WR) ||
+ 	    ((oid->oid_kind & CTLFLAG_SECURE) && securelevel > 0))) {
+@@ -1807,6 +1845,9 @@ found:
+ 		}
+ 	}
+ #endif
++	if (native_p1_ctx) {
++		native_p1_r_sub = 8;
++	}
+ 
+ 	/*
+ 	 * ...however, we still have to grab the mutex for those calls which
+@@ -1828,12 +1869,18 @@ found:
+ 	    ptrauth_function_pointer_type_discriminator(typeof(oid_handler)));
+ #endif /* defined(HAS_APPLE_PAC) */
+ 
++	if (native_p1_ctx) {
++		native_p1_r_sub = 9;
++	}
+ 	if ((oid->oid_kind & CTLTYPE) == CTLTYPE_NODE) {
+ 		i = oid_handler(oid, name + indx, (int)(namelen - indx), req);
+ 	} else {
+ 		i = oid_handler(oid, oid->oid_arg1, oid->oid_arg2, req);
+ 	}
+ 	error = i;
++	if (native_p1_ctx) {
++		native_p1_r_sub = 10;
++	}
+ 
+ 	if (unlocked_node_found) {
+ 		lck_mtx_unlock(&sysctl_unlocked_node_lock);
+@@ -1867,6 +1914,9 @@ dropref:
+ 	}
+ 
+ err:
++	if (native_p1_ctx) {
++		native_p1_r_sub = 11;
++	}
+ 	lck_rw_done(&sysctl_geometry_lock);
+ 	return error;
+ }

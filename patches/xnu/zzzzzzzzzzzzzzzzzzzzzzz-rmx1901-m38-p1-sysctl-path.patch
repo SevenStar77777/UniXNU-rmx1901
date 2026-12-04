@@ -1,0 +1,65 @@
+diff --git a/bsd/kern/kern_newsysctl.c b/bsd/kern/kern_newsysctl.c
+index e1c1921..e69669a 100644
+--- a/bsd/kern/kern_newsysctl.c
++++ b/bsd/kern/kern_newsysctl.c
+@@ -136,6 +136,20 @@ extern volatile uint32_t native_p1_r_skip;
+  */
+ extern volatile uint64_t native_p1_h;
+ extern volatile uint32_t native_p1_kind;
++/* m38: m37 came back b=9 o=100 k=f5c00005 h=fffffff004a948ec, i.e. a leaf inside prelinked
++ * kext text whose handler never returned. The walk already builds the canonical path in
++ * namestring for a MIB call, so keep it plus the MIB itself, and then refuse the handler
++ * call: if pid 1 moves on without it, this leaf is the whole blocker and the fix belongs
++ * here instead of in whatever the handler is waiting on.
++ */
++extern volatile char native_p1_path[48];
++extern volatile uint32_t native_p1_pathlen;
++extern volatile uint32_t native_p1_ix;
++/* declared again down in the sysctl() block: the m38 snapshot above needs them first */
++extern volatile uint32_t native_p1_c2_m0;
++extern volatile uint32_t native_p1_c2_m1;
++extern volatile uint32_t native_p1_c2_m2;
++extern volatile uint32_t native_p1_c2_m3;
+ 
+ /*
+  * Conditionally allow dtrace to see these functions for debugging purposes.
+@@ -1760,8 +1774,29 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 	goto err;
+ found:
+ 	if (p1_mine) {
++		uint32_t pk = 0;
++
+ 		native_p1_r_found++;
+ 		native_p1_r_sub = 6;
++		/* m38: snapshot the path the walk actually resolved, then leave through err
++		 * without calling the handler. Nothing has been referenced or locked at this
++		 * point, so err: only drops the geometry lock.
++		 */
++		if (namestring) {
++			while (pk < 47 && namestring[pk]) {
++				native_p1_path[pk] = namestring[pk];
++				pk++;
++			}
++		}
++		native_p1_path[pk] = 0;
++		native_p1_pathlen = pk;
++		native_p1_ix = (uint32_t)indx;
++		native_p1_c2_m0 = (uint32_t)name[0];
++		native_p1_c2_m1 = (uint32_t)name[1];
++		native_p1_c2_m2 = (uint32_t)name[2];
++		native_p1_c2_m3 = (uint32_t)name[3];
++		error = ENOENT;
++		goto err;
+ 	}
+ 
+ 	/*
+@@ -2019,6 +2054,9 @@ sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
+ 		native_p1_rw0 = 0;
+ 		native_p1_h = 0;
+ 		native_p1_kind = 0;
++		native_p1_path[0] = 0;
++		native_p1_pathlen = 0;
++		native_p1_ix = 0;
+ 		native_p1_c2_namelen = (uint32_t)uap->namelen;
+ 		native_p1_c2_namep = (uint32_t)(uintptr_t)uap->name;
+ 		native_p1_c2_stage = 0;

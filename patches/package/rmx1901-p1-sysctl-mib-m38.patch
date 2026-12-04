@@ -1,0 +1,37 @@
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index be3b113..44f4c9f 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -224,6 +224,13 @@ volatile uint32_t native_p1_r_skip;
+  */
+ volatile uint64_t native_p1_h;
+ volatile uint32_t native_p1_kind;
++/* m38: b=9 with no b=10 left two candidates -- the handler itself, or the copy of its answer
++ * back to user space. Keep the canonical path the walk resolved and the MIB it used, and
++ * have sysctl_root() refuse the call, so the next shot says whether pid 1 can move on.
++ */
++volatile char native_p1_path[48];
++volatile uint32_t native_p1_pathlen;
++volatile uint32_t native_p1_ix;
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -506,11 +513,13 @@ static void draw(unsigned now) {
+   // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
+   // from boot_process_rows every frame, and those strings are empty until a process is
+   // captured - which is how the 12am line at row 24 got erased by its own frame.
+-  snprintf(b,sizeof(b),"P1 u=%u k=%u far=%llx esr=%lx s=%llx",
+-    __atomic_load_n(&bp_p1_user,__ATOMIC_RELAXED),__atomic_load_n(&bp_p1_kernel,__ATOMIC_RELAXED),
+-    (unsigned long long)__atomic_load_n(&bp_p1_far,__ATOMIC_RELAXED),
+-    (unsigned long)__atomic_load_n(&bp_p1_esr,__ATOMIC_RELAXED),
+-    (unsigned long long)__atomic_load_n(&bp_p1_sp0,__ATOMIC_RELAXED)); line(25,b,0xff88ffff);
++  // m38: row 25 carried the m9-era fault snapshot, which three rounds of evidence have
++  // replaced. It now names the sysctl pid 1 actually resolved: path = the canonical name the
++  // walk built, m = the MIB it started from, i = the index the walk stopped at.
++  snprintf(b,sizeof(b),"P1N %.26s m=%x.%x.%x.%x i=%u",
++    (const char *)native_p1_path,
++    native_p1_c2_m0,native_p1_c2_m1,native_p1_c2_m2,native_p1_c2_m3,native_p1_ix);
++  line(25,b,0xff88ffff);
+   // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
+   // read (block, count), f/b = first and last block that came back zero.
+   {   /* weak_import data: read only when the driver is actually linked in */

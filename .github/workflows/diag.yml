@@ -30,8 +30,13 @@ jobs:
             curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" -o "job-$J.log" 2>>$R
             echo "== job-$J $(wc -c < job-$J.log) bytes / $(wc -l < job-$J.log) lines" >> $R
           done
-          echo "--- 735..835 ---" >> $R
-          sed -n '735,835p' job-*.log | cut -c1-300 >> $R
+          echo "--- error line numbers ---" >> $R
+          grep -n -E '[0-9]+:[0-9]+: (fatal )?error:' job-*.log | cut -c1-120 >> $R
+          N=$(grep -n -m1 -E '[0-9]+:[0-9]+: (fatal )?error:' job-*.log | cut -d: -f1)
+          echo "--- around line $N ---" >> $R
+          sed -n "$((N-16)),$((N+6))p" job-*.log | cut -c1-300 >> $R
+          echo "--- test: which file ---" >> $R
+          grep -n -m3 -B2 -A2 'error:' job-*.log | grep -v 'echo' | cut -c1-300 >> $R
           head -c 20000 $R
       - name: commit
         if: always()

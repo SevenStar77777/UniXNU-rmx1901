@@ -4,7 +4,14 @@ import json
 # also the trigger for a build. m22 keeps the panel edits split in two patches -- the
 # m21b one against the pristine file, then a small delta -- because retyping a whole
 # 4 hunk patch is how m21b lost a build to `use of undeclared identifier`.
+#
+# m36 appends its own line to patches/xnu/series here instead of editing the file:
+# the kernel build resolves series after these pre-build steps run, and a 4 line
+# append is a lot less fragile than retyping 107 lines of z-prefixed file names.
 PRE = ("cd \"$DEVICE_DIR\" && "
+       "{ grep -q 'm36-p1-sysctl-thread' patches/xnu/series || "
+       "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m36-p1-sysctl-thread.patch' >> patches/xnu/series; } && "
+       "grep -c 'm36-p1-sysctl-thread' patches/xnu/series && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace-m22.patch && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace-m23.patch && "
@@ -16,6 +23,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-p1-sysctl-mib-m33.patch && "
        "git apply -v patches/package/rmx1901-p1-sysctl-mib-m34.patch && "
        "git apply -v patches/package/rmx1901-p1-sysctl-mib-m35.patch && "
+       "git apply -v patches/package/rmx1901-p1-sysctl-mib-m36.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m22.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m26.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
@@ -24,9 +32,10 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'pub=%u' package/BootProgress.c && "
        "grep -c 'mr=%u/%u' package/BootProgress.c && "
        "grep -c 'm26: these two counters live here' package/BootProgress.c && "
-       "grep -c 'o=%u n=%x' package/BootProgress.c && "
        "grep -c 'b=%u l=%u' package/BootProgress.c && "
+       "grep -c 'sk=%u n=%x' package/BootProgress.c && "
        "grep -c 'native_p1_r_oname' package/BootProgress.c && "
+       "grep -c 'native_p1_thr' package/BootProgress.c && "
        "grep -c 'nothing left to set up here' package/Rmx1901WindowKick.cpp && "
        "grep -c 'rmx1901_window_kick_ufs_ret' package/Rmx1901WindowKick.cpp && "
        "python3 tools/lint-rmx1901-kits.py")

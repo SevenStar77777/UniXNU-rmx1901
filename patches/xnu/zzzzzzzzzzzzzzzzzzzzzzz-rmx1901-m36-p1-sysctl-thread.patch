@@ -1,0 +1,167 @@
+diff --git a/bsd/kern/kern_newsysctl.c b/bsd/kern/kern_newsysctl.c
+index a9c757b..3e15486 100644
+--- a/bsd/kern/kern_newsysctl.c
++++ b/bsd/kern/kern_newsysctl.c
+@@ -68,6 +68,7 @@
+ 
+ 
+ #include <kern/counter.h>
++#include <kern/thread.h>
+ #include <sys/param.h>
+ #include <sys/buf.h>
+ #include <sys/kernel.h>
+@@ -125,6 +126,11 @@ extern volatile uint32_t native_p1_r_loop;
+ extern volatile uint32_t native_p1_r_found;
+ extern volatile uint32_t native_p1_r_onum;
+ extern volatile uint32_t native_p1_r_oname;
++/* m36: the m35 readout was produced while another process was allowed to walk the tree
++ * inside pid 1's window, so it cannot be trusted. Bind the window to pid 1's thread.
++ */
++extern volatile uint64_t native_p1_thr;
++extern volatile uint32_t native_p1_r_skip;
+ 
+ /*
+  * Conditionally allow dtrace to see these functions for debugging purposes.
+@@ -1624,18 +1630,33 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 	int error;
+ 	boolean_t unlocked_node_found = FALSE;
+ 	boolean_t namestring_started = FALSE;
++	int p1_mine;
++
++	/* m36: native_p1_ctx stays set while pid 1 is blocked, so every other
++	 * process walking the tree in the same window was counted as pid 1. Count only
++	 * this thread's own walks, and remember if the call never even got the lock. */
++	p1_mine = (native_p1_ctx &&
++	    (uint64_t)(uintptr_t)current_thread() == native_p1_thr);
++
++	if (p1_mine) {
++		native_p1_r_sub = 12;
++	}
++
++	if (native_p1_ctx && !p1_mine) {
++		native_p1_r_skip++;
++	}
+ 
+-	if (native_p1_ctx) {
++	if (p1_mine) {
+ 		native_p1_r_enter++;
+ 		native_p1_rw0 = *(volatile uint32_t *)&sysctl_geometry_lock;
+ 	}
+ 
+ 	/* Get the read lock on the geometry */
+ 	lck_rw_lock_shared(&sysctl_geometry_lock);
+-	if (native_p1_ctx) {
++	if (p1_mine) {
+ 		native_p1_r_lock++;
+ 	}
+-	if (native_p1_ctx) {
++	if (p1_mine) {
+ 		native_p1_r_sub = 1;
+ 	}
+ 
+@@ -1648,7 +1669,7 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 	}
+ 
+ 	it = sysctl_oid_iterator_begin(&sysctl__children);
+-	if (native_p1_ctx) {
++	if (p1_mine) {
+ 		native_p1_r_iter++;
+ 		native_p1_r_sub = 2;
+ 	}
+@@ -1656,12 +1677,12 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 
+ 	indx = 0;
+ 	while (oid && indx < CTL_MAXNAME) {
+-		if (native_p1_ctx) {
++		if (p1_mine) {
+ 			native_p1_r_loop++;
+ 			native_p1_r_sub = 3;
+ 		}
+ 		if (oid->oid_number == name[indx]) {
+-			if (native_p1_ctx) {
++			if (p1_mine) {
+ 				native_p1_r_sub = 4;
+ 				native_p1_r_onum = (uint32_t)oid->oid_number;
+ 				if (oid->oid_name) {
+@@ -1714,7 +1735,7 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 					goto err;
+ 				}
+ 
+-				if (native_p1_ctx) {
++				if (p1_mine) {
+ 					native_p1_r_sub = 5;
+ 				}
+ 				it = sysctl_oid_iterator_begin(oid->oid_arg1);
+@@ -1733,7 +1754,7 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 	error = ENOENT;
+ 	goto err;
+ found:
+-	if (native_p1_ctx) {
++	if (p1_mine) {
+ 		native_p1_r_found++;
+ 		native_p1_r_sub = 6;
+ 	}
+@@ -1764,7 +1785,7 @@ found:
+ 		}
+ 	}
+ 
+-	if (native_p1_ctx) {
++	if (p1_mine) {
+ 		native_p1_r_sub = 7;
+ 	}
+ 	/* If writing isn't allowed */
+@@ -1845,7 +1866,7 @@ found:
+ 		}
+ 	}
+ #endif
+-	if (native_p1_ctx) {
++	if (p1_mine) {
+ 		native_p1_r_sub = 8;
+ 	}
+ 
+@@ -1869,7 +1890,7 @@ found:
+ 	    ptrauth_function_pointer_type_discriminator(typeof(oid_handler)));
+ #endif /* defined(HAS_APPLE_PAC) */
+ 
+-	if (native_p1_ctx) {
++	if (p1_mine) {
+ 		native_p1_r_sub = 9;
+ 	}
+ 	if ((oid->oid_kind & CTLTYPE) == CTLTYPE_NODE) {
+@@ -1878,7 +1899,7 @@ found:
+ 		i = oid_handler(oid, oid->oid_arg1, oid->oid_arg2, req);
+ 	}
+ 	error = i;
+-	if (native_p1_ctx) {
++	if (p1_mine) {
+ 		native_p1_r_sub = 10;
+ 	}
+ 
+@@ -1914,7 +1935,7 @@ dropref:
+ 	}
+ 
+ err:
+-	if (native_p1_ctx) {
++	if (p1_mine) {
+ 		native_p1_r_sub = 11;
+ 	}
+ 	lck_rw_done(&sysctl_geometry_lock);
+@@ -1972,6 +1993,18 @@ sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
+ 
+ 	if (proc_pid(p) == 1) {
+ 		native_p1_c2_enter++;
++		/* m36: describe only the newest call, and only its own thread's walks */
++		native_p1_thr = (uint64_t)(uintptr_t)current_thread();
++		native_p1_r_skip = 0;
++		native_p1_r_sub = 0;
++		native_p1_r_loop = 0;
++		native_p1_r_found = 0;
++		native_p1_r_onum = 0;
++		native_p1_r_oname = 0;
++		native_p1_r_enter = 0;
++		native_p1_r_lock = 0;
++		native_p1_r_iter = 0;
++		native_p1_rw0 = 0;
+ 		native_p1_c2_namelen = (uint32_t)uap->namelen;
+ 		native_p1_c2_namep = (uint32_t)(uintptr_t)uap->name;
+ 		native_p1_c2_stage = 0;

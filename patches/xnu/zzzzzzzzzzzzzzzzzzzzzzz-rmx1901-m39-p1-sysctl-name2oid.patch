@@ -1,0 +1,103 @@
+diff --git a/bsd/kern/kern_newsysctl.c b/bsd/kern/kern_newsysctl.c
+index e69669a..c9235e5 100644
+--- a/bsd/kern/kern_newsysctl.c
++++ b/bsd/kern/kern_newsysctl.c
+@@ -150,6 +150,16 @@ extern volatile uint32_t native_p1_c2_m0;
+ extern volatile uint32_t native_p1_c2_m1;
+ extern volatile uint32_t native_p1_c2_m2;
+ extern volatile uint32_t native_p1_c2_m3;
++/* m39: m38 came back `P1N sysctl.name2oid m=0.3.0.0 i=2` -- launchd is in
++ * sysctlbyname(), and the leaf it blocks on is the string->MIB translator, whose body
++ * is SYSCTL_IN(user name string) -> name2oid(walk) -> SYSCTL_OUT(MIB to user memory).
++ * Mark those three steps and keep the string: whichever mark is the last one printed
++ * names the step that never returns, and the string names the sysctl launchd wanted.
++ */
++extern volatile uint32_t native_p1_n2_step;
++extern volatile uint32_t native_p1_n2_err;
++extern volatile uint32_t native_p1_n2_newlen;
++extern volatile char native_p1_n2_name[24];
+ 
+ /*
+  * Conditionally allow dtrace to see these functions for debugging purposes.
+@@ -1235,7 +1245,16 @@ sysctl_sysctl_name2oid(__unused struct sysctl_oid *oidp, __unused void *arg1,
+ 	char *p;
+ 	int error, oid[CTL_MAXNAME] = {};
+ 	size_t len = 0;          /* set by name2oid() */
++	/* m39: same thread binding sysctl_root() uses; ctx is still 1 while handlers run */
++	int n2_mine = (native_p1_ctx &&
++	    (uint64_t)(uintptr_t)current_thread() == native_p1_thr);
+ 
++	if (n2_mine) {
++		native_p1_n2_step = 1;          /* entered */
++		native_p1_n2_err = 0;
++		native_p1_n2_newlen = (uint32_t)req->newlen;
++		native_p1_n2_name[0] = 0;
++	}
+ 	if (req->newlen < 1) {
+ 		return ENOENT;
+ 	}
+@@ -1247,14 +1266,30 @@ sysctl_sysctl_name2oid(__unused struct sysctl_oid *oidp, __unused void *arg1,
+ 	if (!p) {
+ 		return ENOMEM;
+ 	}
++	if (n2_mine) {
++		native_p1_n2_step = 2;          /* work area allocated */
++	}
+ 
+ 	error = SYSCTL_IN(req, p, req->newlen);
++	if (n2_mine) {
++		native_p1_n2_step = 3;          /* user name string copied in */
++		native_p1_n2_err = (uint32_t)error;
++	}
+ 	if (error) {
+ 		kfree_data(p, req->newlen + 1);
+ 		return error;
+ 	}
+ 
+ 	p[req->newlen] = '\0';
++	if (n2_mine) {
++		unsigned n2i = 0;
++
++		while (n2i < 23 && p[n2i]) {
++			native_p1_n2_name[n2i] = p[n2i];
++			n2i++;
++		}
++		native_p1_n2_name[n2i] = 0;
++	}
+ 
+ 	/*
+ 	 * Note:	We acquire and release the geometry lock here to
+@@ -1263,6 +1298,10 @@ sysctl_sysctl_name2oid(__unused struct sysctl_oid *oidp, __unused void *arg1,
+ 	lck_rw_lock_shared(&sysctl_geometry_lock);
+ 	error = name2oid(p, oid, &len);
+ 	lck_rw_done(&sysctl_geometry_lock);
++	if (n2_mine) {
++		native_p1_n2_step = 4;          /* tree walk done */
++		native_p1_n2_err = (uint32_t)error;
++	}
+ 
+ 	kfree_data(p, req->newlen + 1);
+ 
+@@ -1271,6 +1310,10 @@ sysctl_sysctl_name2oid(__unused struct sysctl_oid *oidp, __unused void *arg1,
+ 	}
+ 
+ 	error = SYSCTL_OUT(req, oid, len * sizeof *oid);
++	if (n2_mine) {
++		native_p1_n2_step = 5;          /* MIB copied back to the user buffer */
++		native_p1_n2_err = (uint32_t)error;
++	}
+ 	return error;
+ }
+ 
+@@ -1795,8 +1838,9 @@ found:
+ 		native_p1_c2_m1 = (uint32_t)name[1];
+ 		native_p1_c2_m2 = (uint32_t)name[2];
+ 		native_p1_c2_m3 = (uint32_t)name[3];
+-		error = ENOENT;
+-		goto err;
++		/* m39: m38 returned ENOENT right here and pid 1 moved on (c went 4 -> 5), so this
++		 * leaf is the blocker and its handler is ours to instrument: let it run again.
++		 */
+ 	}
+ 
+ 	/*

@@ -1,0 +1,34 @@
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index 44f4c9f..07fc6ae 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -231,6 +231,16 @@ volatile uint32_t native_p1_kind;
+ volatile char native_p1_path[48];
+ volatile uint32_t native_p1_pathlen;
+ volatile uint32_t native_p1_ix;
++/* m39: m38 named the blocker (sysctl.name2oid) and proved that skipping it lets pid 1
++ * move on. Its body is three blocking candidates in a row -- SYSCTL_IN copies the name in
++ * from user memory, name2oid() walks the tree, SYSCTL_OUT copies the MIB back out -- so
++ * the handler now stamps a step before each and keeps the name string it was handed.
++ * Last stamp wins: 1/2 means SYSCTL_IN never returned, 3 means the walk, 4 the copy out.
++ */
++volatile uint32_t native_p1_n2_step;
++volatile uint32_t native_p1_n2_err;
++volatile uint32_t native_p1_n2_newlen;
++volatile char native_p1_n2_name[24];
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -565,8 +575,10 @@ static void draw(unsigned now) {
+       // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
+       // the last bulk completion event words a non-zero value proves transfers execute, chars counts
+       // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
+-      snprintf(b,sizeof(b),"USB step=%u txev=%08x rxev=%08x chars=%u echo=%u poll=%u",
+-        rmx1971_usb_step,rmx1971_usb_gcc,rmx1971_usb_clk,rmx1971_usb_smmu,rmx1971_usb_pll,rmx1971_usb_dwc);
++      // m39: this row carried the USB console bring-up, which reads 0/0/0 every boot because
++      // that kit is not linked into this build. It now carries the name2oid() breadcrumbs.
++      snprintf(b,sizeof(b),"P1S st=%u e=%x nl=%u %.20s",
++        native_p1_n2_step,native_p1_n2_err,native_p1_n2_newlen,(const char *)native_p1_n2_name);
+       line(29,b,0xff00ff88);
+     }
+     {

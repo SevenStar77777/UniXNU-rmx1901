@@ -101,3 +101,7 @@ zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m32-p1-sysctl-copyerr.patch
 # syscall argument slots are not a valid MIB at all. Stop decoding the slots and record what
 # sysctl() itself sees: its own copyin result, the MIB it read, and the stage it reached.
 zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m33-p1-sysctl-stage.patch
+# m34: m33 parks at stage 3 (inside userland_sysctl) while the MIB is junk, so the walk
+# should have returned ENOENT instantly. sysctl_root() grabs sysctl_geometry_lock first --
+# count how far into it pid 1 gets and snapshot the lock word.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m34-p1-sysctl-geom-lock.patch

@@ -1,0 +1,33 @@
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index 0c290f0..400bd48 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -255,7 +255,8 @@ volatile uint32_t native_p1_abort_cnt;
+ volatile uint32_t native_p1_abort_ns;
+ volatile uint64_t native_p1_abort_code;
+ volatile uint32_t native_p1_abort_len;
+-char native_p1_abort_msg[64];
++volatile uint32_t native_p1_abort_psz;
++char native_p1_abort_msg[192];
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -590,13 +591,14 @@ static void draw(unsigned now) {
+       // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
+       // the last bulk completion event words a non-zero value proves transfers execute, chars counts
+       // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
+-      // m41: the shim did its job (P1S I=1 L=132), so this row now carries dyld's own
+-      // abort text for pid 1, the one thing that says why launchd still dies at once.
++      // m42: m41 showed dyld's payload starts with a struct and holds its sentences at
++      // the tail, so the kernel now hands us those sentences last-first: this row prints
++      // the verdict dyld gave first and the paths it named after the first bar.
+       if(native_p1_abort_msg[0])
+         snprintf(b,sizeof(b),"P1A %.56s",native_p1_abort_msg);
+       else
+-        snprintf(b,sizeof(b),"P1A n=%u ns=%u c=%llx l=%u",native_p1_abort_cnt,
+-          native_p1_abort_ns,(unsigned long long)native_p1_abort_code,native_p1_abort_len);
++        snprintf(b,sizeof(b),"P1A n=%u ns=%u c=%llx p=%u",native_p1_abort_cnt,
++          native_p1_abort_ns,(unsigned long long)native_p1_abort_code,native_p1_abort_psz);
+       line(29,b,0xff00ff88);
+     }
+     {

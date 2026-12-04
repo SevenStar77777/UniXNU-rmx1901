@@ -5,6 +5,9 @@ import json
 # m21b one against the pristine file, then a small delta -- because retyping a whole
 # 4 hunk patch is how m21b lost a build to `use of undeclared identifier`.
 #
+# m42 keeps the m41 hook but reads the payload tail-first as a bar-separated digest, because
+# m41 proved dyld's sentences live past the struct at the head of that payload.
+#
 # m41 stops guessing about sysctls: pid 1 dies with reason ns 6 (OS_REASON_DYLD) code 1,
 # so kern_exit copies dyld's own abort string into the kit and row 29 prints it.
 #
@@ -30,11 +33,14 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m40-p1-sysctl-img4.patch' >> patches/xnu/series; } && "
        "{ grep -q 'm41-p1-abort-msg' patches/xnu/series || "
        "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m41-p1-abort-msg.patch' >> patches/xnu/series; } && "
+       "{ grep -q 'm42-p1-abort-digest' patches/xnu/series || "
+       "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m42-p1-abort-digest.patch' >> patches/xnu/series; } && "
        "grep -c 'm37-p1-sysctl-handler' patches/xnu/series && "
        "grep -c 'm38-p1-sysctl-path' patches/xnu/series && "
        "grep -c 'm39-p1-sysctl-name2oid' patches/xnu/series && "
        "grep -c 'm40-p1-sysctl-img4' patches/xnu/series && "
        "grep -c 'm41-p1-abort-msg' patches/xnu/series && "
+       "grep -c 'm42-p1-abort-digest' patches/xnu/series && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace-m22.patch && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace-m23.patch && "
@@ -52,6 +58,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-p1-sysctl-name2oid-m39.patch && "
        "git apply -v patches/package/rmx1901-p1-sysctl-img4-m40.patch && "
        "git apply -v patches/package/rmx1901-p1-abort-msg-m41.patch && "
+       "git apply -v patches/package/rmx1901-p1-abort-digest-m42.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m22.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m26.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
@@ -66,8 +73,8 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'k=%x h=%llx' package/BootProgress.c && "
        "grep -c 'P1N ' package/BootProgress.c && "
        "grep -c 'native_p1_path' package/BootProgress.c && "
+       "grep -c 'native_p1_abort_psz' package/BootProgress.c && "
        "grep -c 'P1A ' package/BootProgress.c && "
-       "grep -c 'native_p1_abort_msg' package/BootProgress.c && "
        "grep -c 'native_p1_img4_hits' package/BootProgress.c && "
        "grep -c 'native_p1_n2_step' package/BootProgress.c && "
        "grep -c 'nothing left to set up here' package/Rmx1901WindowKick.cpp && "

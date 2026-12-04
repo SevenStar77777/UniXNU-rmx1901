@@ -1,0 +1,88 @@
+diff --git a/bsd/kern/kern_exit.c b/bsd/kern/kern_exit.c
+index e345af4..5acf202 100644
+--- a/bsd/kern/kern_exit.c
++++ b/bsd/kern/kern_exit.c
+@@ -1441,7 +1441,8 @@ extern volatile uint32_t native_p1_abort_cnt;
+ extern volatile uint32_t native_p1_abort_ns;
+ extern volatile uint64_t native_p1_abort_code;
+ extern volatile uint32_t native_p1_abort_len;
+-extern char native_p1_abort_msg[64];
++extern volatile uint32_t native_p1_abort_psz;
++extern char native_p1_abort_msg[192];
+ 
+ int
+ abort_with_payload(struct proc *cur_proc, struct abort_with_payload_args *args,
+@@ -1452,6 +1453,7 @@ abort_with_payload(struct proc *cur_proc, struct abort_with_payload_args *args,
+ 		native_p1_abort_cnt++;
+ 		native_p1_abort_ns = args->reason_namespace;
+ 		native_p1_abort_code = args->reason_code;
++		native_p1_abort_psz = args->payload_size;
+ 		native_p1_abort_len = 0;
+ 		native_p1_abort_msg[0] = 0;
+ 		if (args->reason_string != 0 &&
+@@ -1460,20 +1462,55 @@ abort_with_payload(struct proc *cur_proc, struct abort_with_payload_args *args,
+ 			native_p1_abort_msg[len] = 0;
+ 			native_p1_abort_len = (uint32_t)len;
+ 		} else if (args->payload != 0 && args->payload_size != 0) {
+-			/* Some dyld failures carry the text in the payload instead. */
++			/* m42: m41's dump showed that the payload is a struct followed by C
++			 * strings -- a path for libSystem.B.dylib, one for launchd -- and that
++			 * dyld's own sentences sit at its tail, past what one row can hold.
++			 * So walk the payload backwards, keep each printable run, and store the
++			 * runs in reverse order of appearance: the first thing the panel prints
++			 * is the last thing dyld said, which is the verdict.
++			 */
++			uint8_t raw[512];
+ 			size_t n = args->payload_size;
+-			if (n > sizeof(native_p1_abort_msg) - 1) {
+-				n = sizeof(native_p1_abort_msg) - 1;
++
++			if (n > sizeof(raw)) {
++				n = sizeof(raw);
+ 			}
+-			if (copyin(args->payload, native_p1_abort_msg, n) == 0) {
+-				for (size_t i = 0; i < n; i++) {
+-					char c = native_p1_abort_msg[i];
+-					if (c < 0x20 || c > 0x7e) {
+-						native_p1_abort_msg[i] = '.';
++			if (copyin(args->payload, raw, n) == 0) {
++				size_t out = 0;
++				size_t i = n;
++
++				while (i > 0 && out + 2 < sizeof(native_p1_abort_msg)) {
++					size_t end, start;
++
++					while (i > 0) {
++						uint8_t c = raw[i - 1];
++						if (c >= 0x20 && c <= 0x7e && c != '|') {
++							break;
++						}
++						i--;
++					}
++					end = i;
++					start = end;
++					while (start > 0) {
++						uint8_t c = raw[start - 1];
++						if (c < 0x20 || c > 0x7e || c == '|') {
++							break;
++						}
++						start--;
++					}
++					if (end - start >= 2) {
++						size_t k;
++						if (out != 0) {
++							native_p1_abort_msg[out++] = '|';
++						}
++						for (k = start; k < end && out + 1 < sizeof(native_p1_abort_msg); k++) {
++							native_p1_abort_msg[out++] = (char)raw[k];
++						}
+ 					}
++					i = start;
+ 				}
+-				native_p1_abort_msg[n] = 0;
+-				native_p1_abort_len = (uint32_t)n;
++				native_p1_abort_msg[out] = 0;
++				native_p1_abort_len = (uint32_t)out;
+ 			}
+ 		}
+ 	}

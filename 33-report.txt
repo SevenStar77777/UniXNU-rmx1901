@@ -443,3 +443,15 @@ run_id=47355397583
 conclusion=success
 kernel=out/kernel/kernel.macho bytes=52559872 sha=d1ca8531e61b291e1158bc977a806c204675473652a98b34a450be71887d3bb8
 https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47355397583
+chain33 m18 decmpfs dispatch counters
+head=f6940d3
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+changed=patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m44-cryptex-union.patch tools/dispatch28.py 
+relevant=3
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant=3
+run_id=47366225236
+conclusion=failure
+--- errors ---

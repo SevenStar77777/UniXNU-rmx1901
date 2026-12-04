@@ -1,0 +1,4 @@
+m47 (rmx1901 cryptex volume layout): the package patch patches/package/rmx1901-cryptex-m44.patch
+now also walks the volume that was mounted and reports, on rows 27/29, whether <mountpoint>/System,
+/usr, /bin, /Applications, /private, the dyld cache directory and CoreServices/SystemVersion.plist
+exist. This file only carries the change under patches/** that starts the kernel build; it is not a patch.

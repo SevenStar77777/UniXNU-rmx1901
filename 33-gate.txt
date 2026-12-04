@@ -399,3 +399,16 @@ glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
 p16_is_last=1
 changed=patches/package/rmx1901-p1-sysctl-img4-m40.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m40-p1-sysctl-img4.patch tools/dispatch28.py 
 relevant=3
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant=3
+run_id=47336308090
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52559872 sha=8238f3c589cb39cae9212ff7cb02d8c4506e707a3fd8c03b3fbf6340f13dbd5d
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47336308090
+chain33 m18 decmpfs dispatch counters
+head=7ac6631
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+changed=patches/package/rmx1901-p1-abort-msg-m41.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m41-p1-abort-msg.patch tools/dispatch28.py 
+relevant=3

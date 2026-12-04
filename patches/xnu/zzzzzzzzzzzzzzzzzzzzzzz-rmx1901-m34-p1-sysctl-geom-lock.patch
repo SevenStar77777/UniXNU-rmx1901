@@ -1,0 +1,59 @@
+diff --git a/bsd/kern/kern_newsysctl.c b/bsd/kern/kern_newsysctl.c
+index 750ca9a..0904317 100644
+--- a/bsd/kern/kern_newsysctl.c
++++ b/bsd/kern/kern_newsysctl.c
+@@ -1603,8 +1603,16 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 	boolean_t unlocked_node_found = FALSE;
+ 	boolean_t namestring_started = FALSE;
+ 
++	if (native_p1_ctx) {
++		native_p1_r_enter++;
++		native_p1_rw0 = *(volatile uint32_t *)&sysctl_geometry_lock;
++	}
++
+ 	/* Get the read lock on the geometry */
+ 	lck_rw_lock_shared(&sysctl_geometry_lock);
++	if (native_p1_ctx) {
++		native_p1_r_lock++;
++	}
+ 
+ 	if (string_is_canonical) {
+ 		/* namestring is actually canonical, name/namelen needs to be populated */
+@@ -1615,6 +1623,9 @@ sysctl_root(boolean_t from_kernel, boolean_t string_is_canonical,
+ 	}
+ 
+ 	it = sysctl_oid_iterator_begin(&sysctl__children);
++	if (native_p1_ctx) {
++		native_p1_r_iter++;
++	}
+ 	oid = sysctl_oid_iterator_next_system_order(&it);
+ 
+ 	indx = 0;
+@@ -1886,6 +1897,16 @@ extern volatile uint32_t native_p1_c2_m0;
+ extern volatile uint32_t native_p1_c2_m1;
+ extern volatile uint32_t native_p1_c2_m2;
+ extern volatile uint32_t native_p1_c2_m3;
++/* m34: m33 stopped at stage 3, i.e. inside userland_sysctl, with a MIB (102.101.118.100,
++ * "fevd") that cannot match any real oid -- so the walk should have returned ENOENT at
++ * once. sysctl_root() takes sysctl_geometry_lock before it ever looks at the MIB, so count
++ * how far in we get and snapshot the lock word.
++ */
++extern volatile uint32_t native_p1_ctx;
++extern volatile uint32_t native_p1_r_enter;
++extern volatile uint32_t native_p1_r_lock;
++extern volatile uint32_t native_p1_r_iter;
++extern volatile uint32_t native_p1_rw0;
+ 
+ int
+ sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
+@@ -1967,8 +1988,10 @@ sysctl(proc_t p, struct sysctl_args *uap, __unused int32_t *retval)
+ 
+ 	if (proc_pid(p) == 1) {
+ 		native_p1_c2_stage = 3;
++		native_p1_ctx = 1;
+ 	}
+ 	error = userland_sysctl(FALSE, namestring, namestringlen, name, uap->namelen, &req, &oldlen);
++	native_p1_ctx = 0;
+ 	if (proc_pid(p) == 1) {
+ 		native_p1_c2_stage = 4;
+ 	}

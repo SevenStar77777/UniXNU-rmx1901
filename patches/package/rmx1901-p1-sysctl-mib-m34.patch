@@ -1,0 +1,38 @@
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index 8dab1fb..09d2c9f 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -195,6 +195,15 @@ volatile uint32_t native_p1_c2_m0;
+ volatile uint32_t native_p1_c2_m1;
+ volatile uint32_t native_p1_c2_m2;
+ volatile uint32_t native_p1_c2_m3;
++/* m34: sysctl_root() takes sysctl_geometry_lock before it looks at the MIB, so a held
++ * exclusive lock parks pid 1 before any oid comparison happens. ctx gates the counters to
++ * the one sysctl() call owned by pid 1; rw0 is the raw first word of that rw lock.
++ */
++volatile uint32_t native_p1_ctx;
++volatile uint32_t native_p1_r_enter;
++volatile uint32_t native_p1_r_lock;
++volatile uint32_t native_p1_r_iter;
++volatile uint32_t native_p1_rw0;
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -666,10 +675,13 @@ static void draw(unsigned now) {
+     // entry count, n = uap->namelen, p = uap->name, k = its own copyin result,
+     // s = stage reached (1 copyin done, 2 buffer allocated, 3 entering the walk,
+     // 4 the walk returned), m = the MIB it copied.
+-    snprintf(b,sizeof(b),"P1 c=%u n=%u k=%u s=%u p=%x m=%u.%u.%u.%u",
+-      native_p1_c2_enter,native_p1_c2_namelen,native_p1_c2_copyerr,
+-      native_p1_c2_stage,native_p1_c2_namep,
+-      native_p1_c2_m0,native_p1_c2_m1,native_p1_c2_m2,native_p1_c2_m3);
++    // m34: the MIB is garbage but sysctl_root() takes sysctl_geometry_lock first, so the
++    // interesting split is g = sysctl_root entries, q = entries that got the lock,
++    // h = entries that got past the iterator setup, w = the lock word as found.
++    snprintf(b,sizeof(b),"P1 c=%u s=%u g=%u q=%u h=%u w=%x m=%u.%u.%u",
++      native_p1_c2_enter,native_p1_c2_stage,
++      native_p1_r_enter,native_p1_r_lock,native_p1_r_iter,native_p1_rw0,
++      native_p1_c2_m0,native_p1_c2_m1,native_p1_c2_m2);
+     line(44,b,0xff88ffff);
+     // Existing passive formatter: cached software fields only, no MMIO/locks.
+     char io[1300];native_ufs_progress_text(io,sizeof(io));

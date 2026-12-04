@@ -1,26 +1,50 @@
 diag run=47296667869
 144917835636 build failure
 == job-144917835636 101124 bytes
---- undefined symbols ---
---- patch application ---
-594:2026-12-04T08:21:50.1754300Z   PRE_BUILD: cd "$DEVICE_DIR" && git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && git apply -v patches/package/rmx1901-p1-kernel-backtrace-m22.patch && git apply -v patches/package/rmx1901-p1-kernel-backtrace-m23.patch && git appl
+--- around m34 ---
+764-2026-12-04T08:22:27.0847750Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m28-rootfs-name.patch
+765-2026-12-04T08:22:27.1023680Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m31-p1-sysctl-mib.patch
+766-2026-12-04T08:22:27.1176530Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m32-p1-sysctl-copyerr.patch
+767-2026-12-04T08:22:27.1325210Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m33-p1-sysctl-stage.patch
 768:2026-12-04T08:22:27.1499390Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m34-p1-sysctl-geom-lock.patch
+769-2026-12-04T08:22:27.1659470Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-xnu-source.py
+770-2026-12-04T08:22:29.3440480Z Restored 26 omitted public headers from Apple; blob hashes verified
+771-2026-12-04T08:22:30.0491730Z == kernel: bootstrap pass for compile records and kernel headers
+772-2026-12-04T08:22:30.0612650Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
+773-2026-12-04T08:33:10.5648770Z   529 |         SYSCTL_OID(parent, nbr, name, access, \
+774-2026-12-04T08:33:10.5689210Z       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+775-2026-12-04T08:33:10.5702890Z   530 |             ptr, arg, handler, fmt, descr)
+776-2026-12-04T08:33:10.5709160Z       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+777-2026-12-04T08:33:10.5717050Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/sys/sysctl.h:416:2: note: expanded from macro 'SYSCTL_OID'
+778-2026-12-04T08:33:10.5729400Z   416 |         __STARTUP_ARG(sysctl_##parent, _##name,                                 \
+779-2026-12-04T08:33:10.5742010Z       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+780-2026-12-04T08:33:10.5750580Z   417 |             SYSCTL, STARTUP_RANK_SECOND, sysctl_register_oid_early,             \
+781-2026-12-04T08:33:10.5757510Z       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+782-2026-12-04T08:33:10.5809930Z   418 |             &sysctl_##parent##_##name)
+783-2026-12-04T08:33:10.5817470Z       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~
+784-2026-12-04T08:33:10.5826350Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/startup.h:764:2: note: expanded from macro '__STARTUP_ARG'
+785-2026-12-04T08:33:10.5839910Z   764 |         __STARTUP1(name, line, subsystem, rank, func, arg, arg)
+786-2026-12-04T08:33:10.5847060Z       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+787-2026-12-04T08:33:10.5856780Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/startup.h:757:12: note: expanded from macro '__STARTUP1'
+788-2026-12-04T08:33:10.5860120Z   757 |             rank, __STARTUP_FUNC_CAST(func, a), b, \
+789-2026-12-04T08:33:10.5867260Z       |                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+790-2026-12-04T08:33:10.5875950Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/startup.h:748:6: note: expanded from macro '__STARTUP_FUNC_CAST'
+791-2026-12-04T08:33:10.5885380Z   748 |             (typeof(func(a))(*)(const void *))func
+792-2026-12-04T08:33:10.5893320Z       |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+793-2026-12-04T08:33:10.5894720Z 114 warnings generated.
+794-2026-12-04T08:33:10.5908060Z 419 warnings generated.
+795-2026-12-04T08:33:10.5919840Z make[6]: *** [build_all] Error 2
+796-2026-12-04T08:33:10.5926480Z make[5]: *** [do_all] Error 2
+797-2026-12-04T08:33:10.5940190Z make[4]: *** [build_all] Error 2
+798-2026-12-04T08:33:10.5947040Z make[3]: *** [build_all_recurse_into_conf] Error 2
+--- patch application ---
+594:2026-12-04T08:21:50.1754300Z   PRE_BUILD: cd "$DEVICE_DIR" && git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && git apply -v patches/package/rmx1901-p1-kernel-backtrace-m22.patch && git apply -v patches/package/rmx1901-p
 --- error / warning lines ---
 301:2026-12-04T08:20:44.8628670Z [36;1mfail() { echo "::error::$1"; exit 1; }[0m
 322:2026-12-04T08:20:44.8657180Z [36;1m    sys.exit('::error::board.toml needs [board] name')[0m
 325:2026-12-04T08:20:44.8662890Z [36;1m    sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')[0m
 810:2026-12-04T08:33:56.1440690Z ##[error]Process completed with exit code 1.
---- last 40 lines ---
-2026-12-04T08:34:14.4258920Z Entering 'drivers/SoftwareAES'
-2026-12-04T08:34:14.4556910Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/SoftwareAES/config	remote.origin.url
-2026-12-04T08:34:14.4754910Z Entering 'drivers/VirtioMmioBlock'
-2026-12-04T08:34:14.5030360Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioBlock/config	remote.origin.url
-2026-12-04T08:34:14.5194550Z Entering 'drivers/VirtioMmioConsole'
-2026-12-04T08:34:14.5455920Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/drivers/VirtioMmioConsole/config	remote.origin.url
-2026-12-04T08:34:14.5635580Z Entering 'kits/AdrenoFirmware'
-2026-12-04T08:34:14.5946920Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoFirmware/config	remote.origin.url
-2026-12-04T08:34:14.6098930Z Entering 'kits/AdrenoPM4'
-2026-12-04T08:34:14.6361750Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AdrenoPM4/config	remote.origin.url
+--- last 30 lines ---
 2026-12-04T08:34:14.6528130Z Entering 'kits/AirNir'
 2026-12-04T08:34:14.6831800Z file:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/AirNir/config	remote.origin.url
 2026-12-04T08:34:14.6999260Z Entering 'kits/ArmSmmu4K'
@@ -50,4 +74,4 @@ diag run=47296667869
 2026-12-04T08:34:15.1590240Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/VerifiedRoot/config --name-only --get-regexp ^includeIf\.gitdir:
 2026-12-04T08:34:15.1781450Z [command]/usr/local/bin/git config --file /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/modules/kits/XnuPrelink/config --name-only --get-regexp ^includeIf\.gitdir:
 2026-12-04T08:34:15.2291680Z Cleaning up orphan processes
-2026-12-04T08:34:15.9848270Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-n
+2026-12-04T08:34:15.9848270Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09

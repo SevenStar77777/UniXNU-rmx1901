@@ -77,3 +77,4 @@ index e4b17c6..750ca9a 100644
 +	}
  
  	kfree_data(namestring, namestringlen);
+ 

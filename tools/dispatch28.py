@@ -5,6 +5,9 @@ import json
 # m21b one against the pristine file, then a small delta -- because retyping a whole
 # 4 hunk patch is how m21b lost a build to `use of undeclared identifier`.
 #
+# m40 is a shim, not a probe: it refuses AppleImage4's ignition_blob knob (that handler
+# never returns) and counts it, so the row that watched name2oid now shows I=/L=.
+#
 # m39 keeps the same trick and drops m38's bypass: the handler runs again, but this time its
 # three blocking steps each stamp a breadcrumb, so the last stamp names the step that hangs.
 #
@@ -20,9 +23,12 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m38-p1-sysctl-path.patch' >> patches/xnu/series; } && "
        "{ grep -q 'm39-p1-sysctl-name2oid' patches/xnu/series || "
        "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m39-p1-sysctl-name2oid.patch' >> patches/xnu/series; } && "
+       "{ grep -q 'm40-p1-sysctl-img4' patches/xnu/series || "
+       "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m40-p1-sysctl-img4.patch' >> patches/xnu/series; } && "
        "grep -c 'm37-p1-sysctl-handler' patches/xnu/series && "
        "grep -c 'm38-p1-sysctl-path' patches/xnu/series && "
        "grep -c 'm39-p1-sysctl-name2oid' patches/xnu/series && "
+       "grep -c 'm40-p1-sysctl-img4' patches/xnu/series && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace.patch && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace-m22.patch && "
        "git apply -v patches/package/rmx1901-p1-kernel-backtrace-m23.patch && "
@@ -38,6 +44,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-p1-sysctl-mib-m37.patch && "
        "git apply -v patches/package/rmx1901-p1-sysctl-mib-m38.patch && "
        "git apply -v patches/package/rmx1901-p1-sysctl-name2oid-m39.patch && "
+       "git apply -v patches/package/rmx1901-p1-sysctl-img4-m40.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m22.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m26.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
@@ -52,7 +59,8 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'k=%x h=%llx' package/BootProgress.c && "
        "grep -c 'P1N ' package/BootProgress.c && "
        "grep -c 'native_p1_path' package/BootProgress.c && "
-       "grep -c 'P1S st=' package/BootProgress.c && "
+       "grep -c 'P1S I=' package/BootProgress.c && "
+       "grep -c 'native_p1_img4_hits' package/BootProgress.c && "
        "grep -c 'native_p1_n2_step' package/BootProgress.c && "
        "grep -c 'nothing left to set up here' package/Rmx1901WindowKick.cpp && "
        "grep -c 'rmx1901_window_kick_ufs_ret' package/Rmx1901WindowKick.cpp && "

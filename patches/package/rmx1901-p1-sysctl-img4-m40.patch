@@ -1,0 +1,31 @@
+diff --git a/package/BootProgress.c b/package/BootProgress.c
+index 07fc6ae..0575dca 100644
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -241,6 +241,12 @@ volatile uint32_t native_p1_n2_step;
+ volatile uint32_t native_p1_n2_err;
+ volatile uint32_t native_p1_n2_newlen;
+ volatile char native_p1_n2_name[24];
++/* m40: m39 closed the name2oid question (st=5 e=0), so the row that watched it now
++ * watches the shim instead: hits = how many times the AppleImage4 ignition_blob leaf
++ * was refused, oldlen = what that call asked for (0 means it wanted the size first).
++ */
++volatile uint32_t native_p1_img4_hits;
++volatile uint32_t native_p1_img4_oldlen;
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -575,10 +581,9 @@ static void draw(unsigned now) {
+       // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
+       // the last bulk completion event words a non-zero value proves transfers execute, chars counts
+       // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
+-      // m39: this row carried the USB console bring-up, which reads 0/0/0 every boot because
+-      // that kit is not linked into this build. It now carries the name2oid() breadcrumbs.
+-      snprintf(b,sizeof(b),"P1S st=%u e=%x nl=%u %.20s",
+-        native_p1_n2_step,native_p1_n2_err,native_p1_n2_newlen,(const char *)native_p1_n2_name);
++      // m40: this row carried the unlinked USB console kit, then the name2oid steps; both
++      // are settled, so it now carries the AppleImage4 refusal counter and its oldlen.
++      snprintf(b,sizeof(b),"P1S I=%u L=%u",native_p1_img4_hits,native_p1_img4_oldlen);
+       line(29,b,0xff00ff88);
+     }
+     {

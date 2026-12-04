@@ -1,0 +1,36 @@
+diff --git a/bsd/kern/kern_newsysctl.c b/bsd/kern/kern_newsysctl.c
+index c9235e5..d3d17f9 100644
+--- a/bsd/kern/kern_newsysctl.c
++++ b/bsd/kern/kern_newsysctl.c
+@@ -160,6 +160,15 @@ extern volatile uint32_t native_p1_n2_step;
+ extern volatile uint32_t native_p1_n2_err;
+ extern volatile uint32_t native_p1_n2_newlen;
+ extern volatile char native_p1_n2_name[24];
++/* m40: m39 cleared name2oid (st=5 e=0) and left one leaf: the call sysctlbyname()
++ * makes a moment later, security.mac.img4.ignition_blob -- num 100, CTLTYPE_OPAQUE,
++ * handler 0xfffffff004a948ec in kext text, i.e. AppleImage4 (the kernel carries its
++ * "com.apple.private.img4.ignition-blob" and "caller not entitled to get ignition
++ * blob" strings). That handler never returns on this port. Refuse just that leaf the
++ * way a device without AppleImage4 does, and count it so the panel shows the shim ran.
++ */
++extern volatile uint32_t native_p1_img4_hits;
++extern volatile uint32_t native_p1_img4_oldlen;
+ 
+ /*
+  * Conditionally allow dtrace to see these functions for debugging purposes.
+@@ -1841,6 +1850,15 @@ found:
+ 		/* m39: m38 returned ENOENT right here and pid 1 moved on (c went 4 -> 5), so this
+ 		 * leaf is the blocker and its handler is ours to instrument: let it run again.
+ 		 */
++		if (oid->oid_name && strcmp(oid->oid_name, "ignition_blob") == 0) {
++			/* m40: this is AppleImage4's knob; its handler waits on state a
++			 * non-img4 port never provides. Answer ENOENT for it alone.
++			 */
++			native_p1_img4_hits++;
++			native_p1_img4_oldlen = (uint32_t)req->oldlen;
++			error = ENOENT;
++			goto err;
++		}
+ 	}
+ 
+ 	/*

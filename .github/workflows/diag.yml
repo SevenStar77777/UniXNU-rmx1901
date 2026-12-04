@@ -28,12 +28,10 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.conclusion)"' >> $R
           for J in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID/jobs" --jq '.jobs[].id'); do
             curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/jobs/$J/logs" -o "job-$J.log" 2>>$R
-            echo "== job-$J $(wc -c < job-$J.log) bytes" >> $R
+            echo "== job-$J $(wc -c < job-$J.log) bytes / $(wc -l < job-$J.log) lines" >> $R
           done
-          echo "--- window 700..775 ---" >> $R
-          sed -n '700,775p' job-*.log | cut -c1-300 >> $R
-          echo "--- error / warning lines ---" >> $R
-          grep -n -E 'error:|##\[error\]|fatal:' job-*.log | cut -c1-260 | head -40 >> $R
+          echo "--- first error with context ---" >> $R
+          grep -n -m1 -B6 -A34 'error:' job-*.log | cut -c1-300 >> $R
           head -c 20000 $R
       - name: commit
         if: always()

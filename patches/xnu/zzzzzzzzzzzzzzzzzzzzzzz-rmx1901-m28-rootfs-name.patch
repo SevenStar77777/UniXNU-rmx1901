@@ -73,3 +73,49 @@
  	return exit1_internal(p, rv, retval, FALSE, TRUE, 0);
  }
  
+--- a/bsd/dev/arm/systemcalls.c
++++ b/bsd/dev/arm/systemcalls.c
+@@ -83,6 +83,8 @@
+ extern volatile uint32_t native_p1_syscalls;
+ extern volatile uint32_t native_p1_sc_last;
+ extern volatile uint32_t native_p1_sc_prev;
++extern volatile uint32_t native_p1_sc_returns;
++extern volatile uint32_t native_p1_sc_ret_last;
+ 
+ /*
+  * Function:	unix_syscall
+@@ -239,6 +241,13 @@
+ 		    error, uthread->uu_rval[0], uthread->uu_rval[1], pid);
+ 	}
+ 
++	/* m30: did the last call come back? Two counters plus the two codes tell a
++	 * blocked syscall (entered, never returned) from a completed one. */
++	if (pid == 1) {
++		native_p1_sc_ret_last = (uint32_t)code;
++		native_p1_sc_returns++;
++	}
++
+ 	uthread_assert_zero_proc_refcount(uthread);
+ }
+ 
+--- a/bsd/kern/kern_exit.c
++++ b/bsd/kern/kern_exit.c
+@@ -1480,6 +1480,7 @@
+ /* m29: pid 1 profile, storage in the boot-progress kit (force-loaded). */
+ extern volatile uint32_t native_p1_exit_status;
+ extern volatile uint32_t native_p1_exit_calls;
++extern volatile uint32_t native_p1_exitint_calls;
+ extern char native_p1_exit_comm[17];
+ 
+ int
+@@ -1497,6 +1498,11 @@
+ exit1_internal(proc_t p, int rv, int *retval, boolean_t thread_can_terminate, boolean_t perf_notify,
+     int jetsam_flags)
+ {
++	/* m30: exit1() stayed at 0/0 on the m29 shot while the lifecycle row still
++	 * reported p1 exiting with status 0, so record the inner entry point too. */
++	if (proc_pid(p) == 1) {
++		native_p1_exitint_calls++;
++	}
+ 	return exit_with_reason(p, rv, retval, thread_can_terminate, perf_notify, jetsam_flags, OS_REASON_NULL);
+ }

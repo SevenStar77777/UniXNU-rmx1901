@@ -66,3 +66,30 @@
      // Existing passive formatter: cached software fields only, no MMIO/locks.
      char io[1300];native_ufs_progress_text(io,sizeof(io));
      const char *keys[]={"CMD ","QUEUE "};
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -170,6 +170,10 @@
+ volatile uint32_t native_p1_exit_status;
+ volatile uint32_t native_p1_exit_calls;
+ char native_p1_exit_comm[17];
++// m30: return-side counters, so entered-but-never-returned is visible.
++volatile uint32_t native_p1_sc_returns;
++volatile uint32_t native_p1_sc_ret_last;
++volatile uint32_t native_p1_exitint_calls;
+ extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
+ extern volatile uint64_t native_virtio_verified_blocks;
+ extern void native_ufs_progress_text(char *, size_t);
+@@ -630,9 +634,9 @@
+     // can no longer answer any open question. It now carries the pid 1 profile:
+     // sc = syscalls entered by pid 1, last/prev = the final two syscall numbers,
+     // x = exit status / how many times pid 1 was seen in exit1() / command name.
+-    snprintf(b,sizeof(b),"P1S sc=%u last=%u prev=%u x=%u/%u %.16s",
+-      native_p1_syscalls,native_p1_sc_last,native_p1_sc_prev,
+-      native_p1_exit_status,native_p1_exit_calls,native_p1_exit_comm);
++    snprintf(b,sizeof(b),"P1 e=%u r=%u a=%u b=%u i=%u x=%u/%u %.12s",
++      native_p1_syscalls,native_p1_sc_returns,native_p1_sc_last,native_p1_sc_ret_last,
++      native_p1_exitint_calls,native_p1_exit_status,native_p1_exit_calls,native_p1_exit_comm);
+     line(44,b,0xff88ffff);
+     // Existing passive formatter: cached software fields only, no MMIO/locks.
+     char io[1300];native_ufs_progress_text(io,sizeof(io));
+     const char *keys[]={"CMD ","QUEUE "};

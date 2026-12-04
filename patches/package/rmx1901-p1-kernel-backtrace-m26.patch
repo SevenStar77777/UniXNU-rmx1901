@@ -79,7 +79,7 @@
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -630,12 +634,12 @@
+@@ -630,9 +634,9 @@
      // can no longer answer any open question. It now carries the pid 1 profile:
      // sc = syscalls entered by pid 1, last/prev = the final two syscall numbers,
      // x = exit status / how many times pid 1 was seen in exit1() / command name.
@@ -92,4 +92,3 @@
      line(44,b,0xff88ffff);
      // Existing passive formatter: cached software fields only, no MMIO/locks.
      char io[1300];native_ufs_progress_text(io,sizeof(io));
-     const char *keys[]={"CMD ","QUEUE "};

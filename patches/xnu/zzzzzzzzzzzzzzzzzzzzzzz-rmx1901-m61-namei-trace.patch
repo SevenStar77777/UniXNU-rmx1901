@@ -58,3 +58,22 @@ index 34c921b..e0ceb38 100644
  	return error;
  }
  
+diff --git a/bsd/kern/kern_mman.c b/bsd/kern/kern_mman.c
+index 7238dd8..a752c70 100644
+--- a/bsd/kern/kern_mman.c
++++ b/bsd/kern/kern_mman.c
+@@ -957,6 +957,14 @@ map_file_retry:
+ 		break;
+ 	}
+ bad:
++	// m66: every path through mmap() lands here, so this is the one place that can say whether pid 1
++	// asked the kernel for an address range at all, and what the kernel answered. dyld turns a cache
++	// down silently when the mapping it asks for fails, and the panel until now could only show that
++	// no part was opened, not whether the main mapping was even attempted.
++	if (proc_pid(p) == 1) {
++		extern void rmx1901_mmap_note(uint64_t len, uint64_t addr, int err, int fd, int flags);
++		rmx1901_mmap_note((uint64_t)user_size, (uint64_t)*retval, error, fd, flags);
++	}
+ 	if (pager != MEMORY_OBJECT_NULL) {
+ 		/*
+ 		 * Release the reference on the pager.

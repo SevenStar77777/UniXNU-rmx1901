@@ -647,3 +647,15 @@ run_id=47502558741
 conclusion=success
 kernel=out/kernel/kernel.macho bytes=52563968 sha=44784e2ded9ca9613ff5f7b9124f1325cb86f48187b19403bbbf1d3b8a3dcb98
 https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47502558741
+chain33 m18 decmpfs dispatch counters
+head=d9c675e
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+changed=package/Rmx1901WindowKick.cpp 
+relevant=1
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant=1
+run_id=47509777684
+conclusion=failure
+--- errors ---

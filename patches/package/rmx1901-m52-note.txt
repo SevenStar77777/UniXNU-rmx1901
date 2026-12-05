@@ -1,0 +1,23 @@
+m52: the cache is on the canonical path (m51 k=0 c=0) and launchd still aborts - read dyld
+
+m51's panel settled the path question completely:
+  P1M / me=0 u=0        the union over the root took, on the first attempt
+  P1C k=0 c=0 v=0 d=2   the arm64 shared cache AND its directory are now where dyld looks
+                        by itself; /System/Library/dyld is simply a tree this image lacks
+  P1R y=0 l=2 s=0 b=0   and the union did not hide the root: /usr/lib/dyld, /sbin/launchd and
+                        /bin are all still resolvable through it
+  p1 launchd status=6 sig=6 ns=6 sub=1   unchanged
+
+So the missing cache path was not what launchd was dying of. m41 already had the answer
+channel for the real reason open: the kern_exit hook copies the abort payload text into
+native_p1_abort_msg (m42 read /sbin/launchd and /usr/lib/libSystem.B.dylib out of it once).
+That buffer still exists; only the rows stopped printing it when m44 took 25/26/27/29 over.
+
+m52 mounts exactly as m51 does and gives three rows back to the diagnosis:
+  row26 P1A1 <first 56 chars>   dyld's abort payload, verbatim
+  row27 P1A2 <next 56 chars>    the rest of it
+  row28 P1A0 n/ns/c/l/p        abort count, namespace, code, reason length, payload size,
+                                so an empty payload still tells us which branch it took
+  row29 P1M <point> me/u        which mount point this boot used
+
+The next round is written by what these rows say, not by another guess.

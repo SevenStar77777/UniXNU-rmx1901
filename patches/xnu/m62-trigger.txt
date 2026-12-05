@@ -1,1 +1,1 @@
-m68 dispatch trigger: the shared-region syscall trace, and DYLD_SHARED_REGION=private in the env.
+m69 dispatch trigger: one ordered trace of pid 1's cache syscalls, so the step between the 16 KiB read and the first part open shows itself.

@@ -15,8 +15,8 @@ permissions:
   contents: write
 
 env:
-  PATCH_URL: https://aka.doubaocdn.com/s/DN3DPXpmuk
-  PATCH_MD5: 467aa5366189a2a2c94635238a770dfb
+  PATCH_URL: https://aka.doubaocdn.com/s/REPYTPcRk8
+  PATCH_MD5: eae1feb894541bdac77b6c7ede089f19
   PATCH_PATH: patches/package/rmx1901-cryptex-m44.patch
 
 jobs:
@@ -39,5 +39,5 @@ jobs:
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add "$PATCH_PATH"
-          git commit -m "patch: m59 mount each extra window at its own directory and census its parts" || echo "nothing to commit"
+          git commit -m "patch: m60 census the parts from the header's own list and surface dyld's reason" || echo "nothing to commit"
           git push origin HEAD:main

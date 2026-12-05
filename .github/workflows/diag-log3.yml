@@ -1,0 +1,48 @@
+name: diag - the component build logs of the failed link
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diag-log3.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RID: "47524247006"
+    steps:
+      - uses: actions/checkout@v4
+      - name: cat every component log
+        run: |
+          set +e
+          {
+          rm -rf art
+          gh run download "$RID" --repo "$GITHUB_REPOSITORY" -D art
+          for f in art/*/archive-*.log art/*/component-*.log art/*/storage-headers.log; do
+            echo "########## $f"
+            cat "$f"
+            echo
+          done
+          } > diag-report.txt 2>&1
+          wc -l diag-report.txt
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A diag-report.txt 2>/dev/null || true
+          git commit -m "diag: component build logs" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

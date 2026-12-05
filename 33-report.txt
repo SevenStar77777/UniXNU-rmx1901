@@ -722,3 +722,13 @@ run_id=47521068188
 conclusion=success
 kernel=out/kernel/kernel.macho bytes=52563968 sha=59c449e26ccb577796866e1f04d5175af4450f3f88dd950baa645204f53b7dd4
 https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47521068188
+chain33 m18 decmpfs dispatch counters
+head=414ca1d
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+p16_is_last=0
+changed=patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch 
+relevant=1
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch relevant=1
+build_skipped=p16_not_last_patch

@@ -1,0 +1,24 @@
+m49: mount the rootfs volume (04769D26) over / as a union and probe the root level
+
+m48 answered the name question: the 8846FE78 volume is only the System partition. Its
+/System is complete, its arm64 dyld cache is exactly where dyld looks
+(/private/preboot/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64 -> 0),
+but /usr holds neither dyld nor libSystem, /bin is absent and /Applications is absent.
+So no mount point of that volume can satisfy dyld's search for /usr/lib/libSystem.B.dylib.
+
+m49 therefore mounts the other SHNGROOT window - the 5.6 GB rootfs volume
+04769D26-2CA0-4825-B443-E2E5F88300F2 - over "/" with MNT_UNION, the shape m44 already
+proved mounts cleanly, and then probes the five names at the root level where launchd
+and dyld actually resolve them.
+
+Panel:
+  row25 P1M st/dir/me/u           unchanged chain status
+  row26 P1R y/l/s/b/k/o           ROOT level: /usr/lib/dyld, /usr/lib/libSystem.B.dylib,
+                                  /sbin/launchd, /bin, the arm64 cache, and the rootfs
+                                  mount(2) errno (o, -2 = never ran)
+  row27 P1L k/K/m/d/n/y           unchanged: the 8846 volume under the mount point
+  row29 P1M <point> l/c/S/u/b     unchanged
+
+Expected read: if 04769D26 is the real rootfs, o=0 and y/l/s/b/k are 0 at the root, which
+is the first time the process dyld has to load can be satisfied. If o=0 but the root
+lookups stay ENOENT, the union did not take and the next round mounts it plainly.

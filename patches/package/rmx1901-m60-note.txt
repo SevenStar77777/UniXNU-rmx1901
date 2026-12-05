@@ -1,0 +1,24 @@
+m60
+
+The part census asked the wrong question. m57 counted names of the form
+".NN" and found 48 of 52, so the last three builds chased four parts that
+were never missing: the builder names a part it splits into data and
+linkedit halves ".NN.dylddata" / ".NN.dyldlinkedit", and this image does
+exactly that for parts 33, 34, 51 and 52. The whole set is on the volume.
+
+m59 closed the other door with numbers: mount(2) over /usr/lib and
+/usr/share returns 16 (the mount point is busy) and 79 (not that file
+system type), so the second window is not a place parts can come from.
+
+This build stops asking and reads back what dyld itself reads: the
+subcache array inside the cache header, entry by entry (uuid, VM offset,
+32-byte name), then every one of those names is resolved and its first
+bytes checked for the cache magic. Row 28 becomes P1D s=52 ok=52 sig=52
+bad=-1 if the volume really serves what the header lists, and it names the
+first index that fails otherwise.
+
+Second half of the same build: dyld writes its complaint to the console,
+and the console feeds this panel's ring, so the ring already holds the
+reason it has been guessing at. Rows 17-23 now show those lines newest
+first, unpaged, whenever the ring holds any, instead of paging through the
+whole boot log.

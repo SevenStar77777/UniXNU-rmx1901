@@ -3,9 +3,71 @@ run=47524247006
 art/unixnu-rmx1901-logs-1/component-ArmCpu.log
 art/unixnu-rmx1901-logs-1/kernel-bootstrap.log
 art/unixnu-rmx1901-logs-1/archive-05-build-libpthread-kernel.log
-log=art/unixnu-rmx1901-logs-1/component-ArmCpu.log lines=1
+art/unixnu-rmx1901-logs-1/archive-08-build-rmx1901-pmgr.log
+art/unixnu-rmx1901-logs-1/storage-headers.log
+log=art/unixnu-rmx1901-logs-1/kernel-bootstrap.log lines=346656
 --- first real compile/link error ---
+346540:Undefined symbols for architecture arm64:
+346650:ld: symbol(s) not found for architecture arm64
+346652:make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+346653:make[2]: *** [build_all] Error 2
+346654:make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+346655:make: *** [build] Error 2
 --- 20 lines before the first container-side error ---
-first_error_line=
+first_error_line=346652
+  "_native_p1_sctl_m1", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_m2", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_m3", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_namelen", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_namep", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_syscalls", referenced from:
+      _unix_syscall in systemcalls.o
+  "_rmx1901_lookup_note", referenced from:
+      _namei in vfs_lookup.o
+  "_rmx1901_note_scratch", referenced from:
+      _load_init_program_at_path in kern_exec.o
+  "_sheng_pmgr_run", referenced from:
+      _bsd_init in bsd_init.o
+ld: symbol(s) not found for architecture arm64
+clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+make[2]: *** [build_all] Error 2
+make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+make: *** [build] Error 2
+build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
 --- tail 30 ---
-ArmCpu: -Werror build and arm64-apple-ios17.0 object audit passed
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_copyerr", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_m0", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_m1", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_m2", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_m3", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_namelen", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_namep", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_syscalls", referenced from:
+      _unix_syscall in systemcalls.o
+  "_rmx1901_lookup_note", referenced from:
+      _namei in vfs_lookup.o
+  "_rmx1901_note_scratch", referenced from:
+      _load_init_program_at_path in kern_exec.o
+  "_sheng_pmgr_run", referenced from:
+      _bsd_init in bsd_init.o
+ld: symbol(s) not found for architecture arm64
+clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+make[2]: *** [build_all] Error 2
+make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+make: *** [build] Error 2
+build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed

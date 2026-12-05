@@ -1,5 +1,5 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..5bc9a7c 100644
+index 4a1ce33..11f6d8e 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
 @@ -261,6 +261,21 @@ char native_p1_abort_msg[192];
@@ -43,7 +43,7 @@ index 4a1ce33..5bc9a7c 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +611,34 @@ static void draw(unsigned now) {
+@@ -594,11 +611,33 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -64,21 +64,20 @@ index 4a1ce33..5bc9a7c 100644
        line(29,b,0xff00ff88);
 +      // m48: k/K/m = the arm64 cache under its three names in this image; d/k/c = usr/lib/dyld,
 +      // usr/lib/system/libsystem_kernel.dylib and System/Library/dyld.
-+      // m50: the canonical paths dyld resolves on its own, asked at the root: k = the arm64
-+      // cache file (0 here is the whole point of this round), c = its directory,
-+      // v = CoreServices/SystemVersion.plist, d = System/Library/dyld.
-+      snprintf(b,sizeof(b),"P1C k=%x c=%x v=%x d=%x",
-+        rmx1901_cryptex_probe[0],rmx1901_cryptex_probe[1],
-+        rmx1901_cryptex_probe[2],rmx1901_cryptex_probe[3]);
-+      line(27,b,0xff00ff88);
-+      // m49: the same names at the root level after the rootfs union, which is what launchd
-+      // and dyld actually resolve: y = /usr/lib/dyld, l = /usr/lib/libSystem.B.dylib,
-+      // s = /sbin/launchd, b = /bin, k = the arm64 dyld cache; o = mount(2)'s errno for the
-+      // rootfs volume (-2 = never ran).
-+      snprintf(b,sizeof(b),"P1R y=%x l=%x s=%x b=%x",
-+        rmx1901_cryptex_probe[4],rmx1901_cryptex_probe[5],rmx1901_cryptex_probe[6],
-+        rmx1901_cryptex_probe[7]);
-+      line(26,b,0xff00ff88);
++      // m52: m51 answered the path question (k=0 c=0: the cache file and its directory are
++      // now on the literal path dyld resolves) and launchd still aborts, so the panel goes
++      // back to what dyld says about it. m41 already copies that text out of the abort
++      // payload; it is printed here again in two halves, plus the reason counters in case
++      // the payload ever comes back empty.
++      snprintf(b,sizeof(b),"P1A1 %.56s",native_p1_abort_msg);
++      line(26,b,0xffffaa00);
++      snprintf(b,sizeof(b),"P1A2 %.56s",
++        native_p1_abort_msg[0]?native_p1_abort_msg+56:"");
++      line(27,b,0xffffaa00);
++      snprintf(b,sizeof(b),"P1A0 n=%u ns=%u c=%llx l=%u p=%u",
++        native_p1_abort_cnt,native_p1_abort_ns,
++        (unsigned long long)native_p1_abort_code,native_p1_abort_len,native_p1_abort_psz);
++      line(28,b,0xffffaa00);
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register

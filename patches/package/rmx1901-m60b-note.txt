@@ -1,0 +1,4 @@
+m60b
+
+Same content as the m60 note, plus the reason the first attempt never compiled:
+libkern has no strstr, so the console matcher now scans for the needle itself.

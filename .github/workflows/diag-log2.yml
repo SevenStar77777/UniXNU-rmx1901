@@ -1,0 +1,55 @@
+name: diag - why the package library was missing from the link
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diag-log2.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RID: "47524247006"
+    steps:
+      - uses: actions/checkout@v4
+      - name: what the build did with the package
+        run: |
+          set +e
+          {
+          rm -rf art
+          gh run download "$RID" --repo "$GITHUB_REPOSITORY" -D art
+          echo "--- artifacts ---"
+          ls -lS art/*/ | head -30
+          F=art/unixnu-rmx1901-logs-1/kernel-bootstrap.log
+          echo "log lines=$(wc -l < "$F")"
+          echo "--- every line naming the package files ---"
+          grep -n -E "BootWatchdogPolicy|BootProgress\.c|Rmx1901WindowKick|rmx1901-cryptex|patches/package" "$F" | head -40
+          echo "--- every line mentioning a patch being applied or failing ---"
+          grep -n -i -E "git apply|apply.*patch|patch.*(fail|error|reject)|does not apply|already exists" "$F" | head -60
+          echo "--- first 40 lines of the log ---"
+          head -40 "$F"
+          echo "--- libobjects / link line context ---"
+          grep -n -E "mach\.development\.bcm2837\.unstripped|clang\+\+ .*-o .*mach\.development" "$F" | head -5
+          } > diag-report.txt 2>&1
+          wc -l diag-report.txt
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A diag-report.txt 2>/dev/null || true
+          git commit -m "diag: why the package library was missing" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

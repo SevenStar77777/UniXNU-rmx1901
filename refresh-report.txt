@@ -45,3 +45,22 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    3b75331..971342c  HEAD -> main
 push_ok=1
+head=8f0ec77
+curl_rc=0 dest=patches/package/rmx1901-cryptex-m44.patch bytes=42411
+patches/package/rmx1901-cryptex-m44.patch: cdn e77ec8b4e82488e3eee9ffb83f3b83a7 want e77ec8b4e82488e3eee9ffb83f3b83a7
+copied=1
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+ M refresh-report.txt
+[main 41a674a] patch: m63 keeps the first two pid1 opens
+ 1 file changed, 29 insertions(+), 13 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   8f0ec77..41a674a  HEAD -> main
+push_ok=1

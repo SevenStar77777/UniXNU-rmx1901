@@ -83,3 +83,22 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    8e76f4b..d620ab3  HEAD -> main
 push_ok=1
+head=8d743b0
+curl_rc=0 dest=patches/package/rmx1901-cryptex-m44.patch bytes=49734
+patches/package/rmx1901-cryptex-m44.patch: cdn bc705eefed7b5d8115cd3d3de23d0b14 want bc705eefed7b5d8115cd3d3de23d0b14
+copied=1
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+ M refresh-report.txt
+[main d9d3533] patch: m65 reads the gating fields at their real offsets
+ 1 file changed, 115 insertions(+), 33 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   8d743b0..d9d3533  HEAD -> main
+push_ok=1

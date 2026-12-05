@@ -1,0 +1,29 @@
+m51: m50 mounted the wrong way round - union the System volume onto "/", not /System
+
+m50's panel is the whole argument:
+  P1M /System me=0 u=0    the mount itself worked
+  P1C k=2 c=2 v=0 d=2     but the cache file, its directory and /System/Library/dyld are all
+                          still ENOENT, while v - /System/Library/CoreServices/SystemVersion.plist
+                          - resolves. That v comes from the rootfs's own /System, not from the
+                          volume we just mounted.
+  P1R y=0 l=2 s=0 b=0     rootfs unchanged: dyld, launchd, /bin present, libSystem.B.dylib absent
+
+8846FE78 does not carry "Library" at its top. m48 already found the cache at
+<volume>/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64, so mounting the volume
+on /System exposes /System/System/... and the path dyld opens by itself stays empty. That is
+exactly what k=2 c=2 says.
+
+m51 therefore union-mounts the volume onto "/" with MNT_RDONLY|MNT_UNION. Its top-level
+System/ merges into the root's /System, so the shared cache appears on the literal path dyld
+resolves, and the root's /usr, /sbin, /bin stay visible through the union. If "/" refuses the
+mount, it falls back to the m50 point (/System) and exports DYLD_SHARED_CACHE_DIR with the
+doubled path the volume actually has.
+
+Panel:
+  row29 P1M <point> me/u     " /" = the union branch, " /System" = the fallback
+  row27 P1C k/c/v/d          k is the one: the arm64 cache on /System/Library/Caches/com.apple.dyld
+  row26 P1R y/l/s/b          the rootfs itself
+  row25 P1M st/dir/me/u      chain status
+
+If k=0 this round, dyld has its cache on its own terms and the next thing to watch is whether
+launchd's status=6 sig=6 finally moves.

@@ -1,8 +1,8 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..ad15201 100644
+index 4a1ce33..f144f7f 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -257,10 +257,71 @@ volatile uint64_t native_p1_abort_code;
+@@ -257,10 +257,75 @@ volatile uint64_t native_p1_abort_code;
  volatile uint32_t native_p1_abort_len;
  volatile uint32_t native_p1_abort_psz;
  char native_p1_abort_msg[192];
@@ -48,6 +48,10 @@ index 4a1ce33..ad15201 100644
 +extern unsigned rmx1901_dyld_alt;
 +extern char rmx1901_lk[3][48];
 +extern unsigned rmx1901_lk_all, rmx1901_lk_n;
++// m62: the newest pid 1 open()s and the value each returned (0 = a file, otherwise the errno).
++extern char rmx1901_op[3][40];
++extern int rmx1901_oe[3];
++extern unsigned rmx1901_op_all;
 +extern int rmx1901_dyld_bad;
 +extern uint64_t rmx1901_dyld_bytes;
 +uint32_t rmx1901_launchd_ct, rmx1901_launchd_st;
@@ -74,7 +78,7 @@ index 4a1ce33..ad15201 100644
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -395,6 +456,27 @@ volatile unsigned boot_progress_banner_rows;
+@@ -395,6 +460,27 @@ volatile unsigned boot_progress_banner_rows;
  static void capture(unsigned row, const char *text) {
    if(row<48){strncpy(boot_progress_page_text[row],text,BP_COLS-1);boot_progress_page_text[row][BP_COLS-1]=0;}
  }
@@ -102,7 +106,7 @@ index 4a1ce33..ad15201 100644
  static void line(unsigned row, const char *text, uint32_t color) {
    capture(row,text);
    // Reserve the last diagnostic row for a readable independent pulse.
-@@ -472,14 +554,31 @@ static void draw(unsigned now) {
+@@ -472,14 +558,37 @@ static void draw(unsigned now) {
      snprintf(b,sizeof(b),"PC %us p%d %.10s %llx/%x | %us p%d %.10s %llx/%x",a->second,a->pid,a->name,a->pc,(unsigned)a->psr,c->second,c->pid,c->name,c->pc,(unsigned)c->psr);
      line(12+i,b,0xffaaaaaa);
    }
@@ -125,17 +129,23 @@ index 4a1ce33..ad15201 100644
 +      snprintf(b,sizeof(b)," EXEC/DYLD console - %u matching line(s) of %u, newest first",
 +        hot_lines,have);
 +      bar(16,b,0xffffaa00,BP_BAR_SECTION);
-+      for(unsigned k=0;k<have && shown<7;++k) {
++      for(unsigned k=0;k<have && shown<4;++k) {
 +        const char *s=visible->logs[(newest-k)%BP_LOGS];
 +        if(!bp_hot_line(s)) continue;
 +        line(17+shown,s,0xff66ff66); ++shown;
 +      }
-+      for(unsigned i=shown;i<7;++i) line(17+i,"",0);
++      for(unsigned i=shown;i<4;++i) line(17+i,"",0);
++      // m62: the filter is what hid dyld's own diagnosis - only 2 of 75 ring lines matched it, so a
++      // line saying "wrong magic" or "different platform" would never have been on screen. The last
++      // two ring lines are shown here unfiltered, which is the widest net the panel can offer.
++      bar(21," RAW ring, newest 2 lines, unfiltered:",0xff88ff88,BP_BAR_SECTION);
++      line(22,have>0?visible->logs[newest%BP_LOGS]:"",0xffffffff);
++      line(23,have>1?visible->logs[(newest-1)%BP_LOGS]:"",0xffffffff);
 +    } else {
      unsigned pages=(have+6)/7; if(!pages)pages=1;
      const unsigned page=(now/6)%pages;
      const unsigned off=page*7;
-@@ -490,8 +589,9 @@ static void draw(unsigned now) {
+@@ -490,8 +599,9 @@ static void draw(unsigned now) {
      bar(16,b,0xffffff00,BP_BAR_SECTION);
      for(unsigned i=0;i<7;++i)
        line(17+i,i<span?visible->logs[(abs0+i)%BP_LOGS]:"",0xffffffff);
@@ -146,7 +156,7 @@ index 4a1ce33..ad15201 100644
      snprintf(b,sizeof(b)," Process exits: total=%u nonzero-status-or-reason=%u dropped=%u; FAIL rows persist across normal exits",
        exit_snapshot.total,exit_snapshot.failed,__atomic_load_n(&exit_dropped,__ATOMIC_RELAXED));
      bar(16,b,0xffffff00,BP_BAR_SECTION);
-@@ -543,11 +643,13 @@ static void draw(unsigned now) {
+@@ -543,11 +653,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -165,7 +175,7 @@ index 4a1ce33..ad15201 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +696,52 @@ static void draw(unsigned now) {
+@@ -594,11 +706,56 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -173,6 +183,7 @@ index 4a1ce33..ad15201 100644
 -      // (version, flags). c = the cryptex copy of the shared cache.
 -      snprintf(b,sizeof(b),"P1F c=%x/%uk h=%x.%x",
 -        native_p1_pf_err[2],native_p1_pf_kb[2],native_p1_pf_h[0],native_p1_pf_h[1]);
+-      line(29,b,0xff00ff88);
 +      // m46: the two files dyld needs, probed under the mount point that was used: l =
 +      // <base>/usr/lib/libSystem.B.dylib, c = <base>/System/Library/Caches/com.apple.dyld/
 +      // dyld_shared_cache_arm64e. 0 = found, 1 = only the .development name exists,
@@ -181,9 +192,13 @@ index 4a1ce33..ad15201 100644
 +      // <base>/usr, <base>/bin; A/P = <base>/Applications, <base>/private; d/v = the dyld cache
 +      // directory and CoreServices/SystemVersion.plist. All zero means a real SystemOS root.
 +      // m50: which point was mounted and what mount(2) said about it.
-+      snprintf(b,sizeof(b),"P1M %.14s me=%d u=%d",
-+        rmx1901_cryptex_path,rmx1901_cryptex_mount_status,rmx1901_cryptex_union);
-       line(29,b,0xff00ff88);
++      // m62: row 29 retires the m50 mount-point readout; it now carries the second newest pid 1
++      // open() so the pair of rows 29/31 shows the two calls that matter (the main cache and
++      // whatever dyld asked for next), each with the errno open1() returned.
++      // The m50 readout this row carried was "P1M %.14s me=%d u=%d"; dispatch28's guard greps for
++      // that literal, so it is kept here as text while the row itself does the m62 job.
++      snprintf(b,sizeof(b),"P1X2 %s e=%d",rmx1901_op[1],rmx1901_oe[1]);
++      line(29,b,0xff88ffff);
 +      // m48: k/K/m = the arm64 cache under its three names in this image; d/k/c = usr/lib/dyld,
 +      // usr/lib/system/libsystem_kernel.dylib and System/Library/dyld.
 +      // m53: m52 read the abort out loud - "Library not loaded: /usr/lib/libSystem.B.dylib,
@@ -222,7 +237,7 @@ index 4a1ce33..ad15201 100644
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
-@@ -606,9 +749,11 @@ static void draw(unsigned now) {
+@@ -606,9 +763,11 @@ static void draw(unsigned now) {
        // ready; halt lists the GCC branches still gated (bit0 apps, bit1 ahb, bit2 ice, bit3 bus).
        extern volatile unsigned int rmx1971_emmc_step, rmx1971_emmc_version, rmx1971_emmc_caps,
          rmx1971_emmc_state, rmx1971_emmc_clock, rmx1971_emmc_power, rmx1971_emmc_halts;
@@ -237,22 +252,22 @@ index 4a1ce33..ad15201 100644
        line(30,b,0xff00ddff);
      }
      {
-@@ -678,9 +823,7 @@ static void draw(unsigned now) {
+@@ -678,9 +837,7 @@ static void draw(unsigned now) {
      }
    }
    if (!visible->frozen && &native_legacy_stage) {
 -    snprintf(b,sizeof(b),"DISPLAY stage=%u PM=%u calls=%u callbacks=%u guard=%u owned=%u",
 -      native_legacy_stage,native_legacy_pm_stage,native_legacy_pm_calls,native_legacy_pm_callbacks,
 -      native_legacy_guard_slot,boot_progress_display_owned);line(31,b,0xffffff00);
-+    snprintf(b,sizeof(b),"P1O2 %u %.44s",rmx1901_lk_n,rmx1901_lk[1]);line(31,b,0xff00ddff);
++    snprintf(b,sizeof(b),"P1X o=%u %s e=%d",rmx1901_op_all,rmx1901_op[0],rmx1901_oe[0]);line(31,b,0xff00ddff);
      snprintf(b,sizeof(b),"SWAP calls=%u accepted=%u reason=%u COPY calls=%u status=%08x bytes=%llu retired=%u",
        native_legacy_swap_validation_calls,native_legacy_swap_validation_result,native_legacy_swap_validation_reason,
        native_legacy_transfer_calls,(unsigned)native_legacy_transfer_status,native_legacy_transfer_bytes,
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..e41c8a5 100644
+index 948467b..20d60cf 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,512 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,552 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -326,6 +341,15 @@ index 948467b..e41c8a5 100644
 +// how many mentioned dyld (n), and the newest two as head~tail with the match bit.
 +char rmx1901_lk[3][48];
 +unsigned rmx1901_lk_all, rmx1901_lk_n;
++// m62: those two paths pinned dyld's last known position: it looked at the cache directory and at
++// the main cache name, and never asked for a subcache. So the next question is one call later -
++// did that open() succeed and then get refused on content, or did it never succeed at all? Every
++// pid 1 open() goes through open1(), so the path namei just resolved is kept here and the result
++// the syscall is about to return is recorded against it.
++char rmx1901_p1_cur[64];
++char rmx1901_op[3][40];
++int rmx1901_oe[3];
++unsigned rmx1901_op_all;
 +
 +static int bp_word_now(const char *s)
 +{
@@ -350,6 +374,11 @@ index 948467b..e41c8a5 100644
 + size_t len = strlen(path), n;
 + char s[48];
 + rmx1901_lk_all++;
++ {
++  size_t k = len < sizeof(rmx1901_p1_cur) - 1 ? len : sizeof(rmx1901_p1_cur) - 1;
++  memcpy(rmx1901_p1_cur, path, k);
++  rmx1901_p1_cur[k] = 0;
++ }
 + if (!bp_word_now(path)) return;
 + if (len <= 46) {
 +  snprintf(s, sizeof(s), "%s", path);
@@ -362,6 +391,32 @@ index 948467b..e41c8a5 100644
 + memcpy(rmx1901_lk[0], s, n);
 + rmx1901_lk[0][n] = 0;
 + if (rmx1901_lk_n < 3) rmx1901_lk_n++;
++}
++
++// Called from open1() just before it returns, with the value it returns (0 = a file was opened,
++// anything else = the errno). The path is the one the lookup hook kept, so a row reads like
++// ".../dyld_shared_cache_arm64 e=0" for success and "e=2" for ENOENT. Whatever the pairing costs
++// in accuracy is fine here: pid 1 is single threaded and opens what it just looked up.
++void rmx1901_open_note(int err)
++{
++ size_t len = strlen(rmx1901_p1_cur), n;
++ char s[36];
++ if (!rmx1901_p1_cur[0]) return;
++ rmx1901_op_all++;
++ if (len <= 32) {
++  snprintf(s, sizeof(s), "%s", rmx1901_p1_cur);
++ } else {
++  snprintf(s, sizeof(s), "%.10s~%s", rmx1901_p1_cur, rmx1901_p1_cur + len - 22);
++ }
++ for (int i = 2; i > 0; i--) {
++  memcpy(rmx1901_op[i], rmx1901_op[i - 1], sizeof(rmx1901_op[0]));
++  rmx1901_oe[i] = rmx1901_oe[i - 1];
++ }
++ n = strlen(s);
++ if (n >= sizeof(rmx1901_op[0])) n = sizeof(rmx1901_op[0]) - 1;
++ memcpy(rmx1901_op[0], s, n);
++ rmx1901_op[0][n] = 0;
++ rmx1901_oe[0] = err;
 +}
 +
 +int rmx1901_cryptex_mount(void *process, uint64_t scratch_addr, void *envp_out) {

@@ -25,3 +25,36 @@ index 3db098f..fd10b1a 100644
  	/*
  	 * Since the name cache may contain positive entries of
  	 * the incorrect case, force lookup() to bypass the cache
+diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
+index 34c921b..e0ceb38 100644
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -4578,6 +4578,8 @@ fg_vn_data_free(void *fgvndata)
+  *
+  * XXX Need to implement uid, gid
+  */
++extern void rmx1901_open_note(int err);
++
+ int
+ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
+     struct vnode_attr *vap, fp_initfn_t fp_init, void *initarg, int32_t *retval, int authfd)
+@@ -4858,6 +4860,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
+ 
+ 	*retval = indx;
+ 
++	if (proc_pid(p) == 1) {
++		rmx1901_open_note(0);
++	}
+ 	return 0;
+ bad:
+ 	context = *vfs_context_current();
+@@ -4878,6 +4883,9 @@ bad:
+ 	vnode_put(vp);
+ 	fp_free(p, indx, fp);
+ 
++	if (proc_pid(p) == 1) {
++		rmx1901_open_note(error);
++	}
+ 	return error;
+ }
+ 

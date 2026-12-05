@@ -22,3 +22,26 @@ From https://github.com/SevenStar77777/UniXNU-rmx1901
 Current branch main is up to date.
 Everything up-to-date
 push_ok=1
+head=3b75331
+curl_rc=0 dest=patches/package/rmx1901-cryptex-m44.patch bytes=41712
+patches/package/rmx1901-cryptex-m44.patch: cdn cdb2857dfe5d65481b7f3e4dde713b63 want cdb2857dfe5d65481b7f3e4dde713b63
+copied=1
+curl_rc=0 dest=patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch bytes=1805
+patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 412b50172a7293eff8e92a3bd30a4247 want 412b50172a7293eff8e92a3bd30a4247
+copied=1
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 971342c] patch: m62 open() probe and raw console rows
+ 2 files changed, 105 insertions(+), 17 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   3b75331..971342c  HEAD -> main
+push_ok=1

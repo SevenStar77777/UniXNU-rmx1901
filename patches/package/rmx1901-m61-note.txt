@@ -1,0 +1,32 @@
+m61
+
+m60b put dyld's own abort on the panel:
+
+  Reason: tried: '/usr/lib/libSystem.B.dylib' (no such file, no dyld cache)
+
+The second half of that sentence is dyld4's fixed wording for "sharedCache is null": the
+cache was found-worthy of no comment at all, it simply was not adopted, and dyld printed not
+one of its own shared-cache diagnostics (open failed / stat failed / wrong magic / different
+platform are all in the binary and none matched). So the panel cannot yet say whether dyld
+never opened the file or opened it and gave up later.
+
+m61 asks the VFS instead of guessing.
+
+1. The census spelled the subcache names wrong. The header stores only the suffix in each
+   entry's name field, not the whole file name, so all 52 lookups were of ".01", ".51.dylddata"
+   and friends, and row 28 read s=52 ok=0 bad=0 -- the first one already failed. m56 proved the
+   real names by prefixing, .01=112032K .02=48K .03=111552K. The census now tries
+   dyld_shared_cache_arm64 + suffix first and counts those hits in alt=, falling back to the
+   bare suffix only to keep the old number comparable.
+
+2. bsd/vfs/vfs_lookup.c now calls rmx1901_lookup_note() from namei() for pid 1 and for user
+   space segment only, so the cryptex mount's own internal probes are not counted as dyld's.
+   Row 30 becomes P1O a=<every user-space lookup pid 1 made> n=<how many of them name dyld>
+   and the newest such path, row 31 the one before it. This is the decisive number: if a is
+   in the hundreds, launchd/dyld were running and asking, and the cache path is one of them;
+   if a is a handful, dyld never got far enough to look at anything, and the failure is above
+   the file system.
+
+Nothing else on the panel moved. The 22-patch package chain still applies in CI order
+(local run: 22/22, failures=0) and the new xnu hunk is the last line of patches/xnu/series,
+where no earlier patch touches vfs_lookup.c.

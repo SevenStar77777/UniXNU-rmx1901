@@ -1,0 +1,23 @@
+m53: the abort text is out - libSystem, referenced from launchd - so measure the two file headers
+
+m52 read the payload verbatim:
+  P1A1 /sbin/launchd|/usr/lib/libSystem.B.dylib
+  P1A2 ...ced from: <4B525992-BC69-315E-A81A-CC9433E45B51> /sbin/l...
+  P1A0 n=1 ns=6 c=1 l=40 p=61
+
+That is dyld's classic "Library not loaded: /usr/lib/libSystem.B.dylib, Referenced from:
+<UUID> /sbin/launchd" - the same sentence m42 extracted - and it is said with the cache already
+sitting on /System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64 (m51 k=0 c=0). So the
+path was never the whole story: either the cache cannot answer for that binary, or the binary
+is not the architecture the cache carries.
+
+m53 mounts and probes exactly as before and then reads the headers instead of the names:
+  row26 P1C <16 bytes>        the shared cache's first 16 bytes: "dyld_v1  arm64" or "  arm64e"
+  row27 P1L ct/st             /sbin/launchd's Mach-O cputype and cpusubtype
+                              (ct=100000c st=2 is arm64; st=80000002 is arm64e)
+  row28 P1Z cache/lau         both sizes: a cache in the megabytes is a real cache, a launchd in
+                              the tens of KB is the real thin binary
+
+arm64e userland against an arm64 cache produces exactly this failure, and so does a launchd
+whose cputype no cache in the image matches. Either way the next move is decided by these
+three rows rather than by another mount.

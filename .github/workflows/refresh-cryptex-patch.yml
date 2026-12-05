@@ -15,8 +15,8 @@ permissions:
   contents: write
 
 env:
-  PATCH_URL: https://aka.doubaocdn.com/s/9rHnm19eyk
-  PATCH_MD5: 2df027b3d34d198c4d5fd94c4b844c4b
+  PATCH_URL: https://aka.doubaocdn.com/s/DN3DPXpmuk
+  PATCH_MD5: 467aa5366189a2a2c94635238a770dfb
   PATCH_PATH: patches/package/rmx1901-cryptex-m44.patch
 
 jobs:
@@ -39,5 +39,5 @@ jobs:
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add "$PATCH_PATH"
-          git commit -m "patch: m58 mount the second SHNGROOT window" || echo "nothing to commit"
+          git commit -m "patch: m59 mount each extra window at its own directory and census its parts" || echo "nothing to commit"
           git push origin HEAD:main

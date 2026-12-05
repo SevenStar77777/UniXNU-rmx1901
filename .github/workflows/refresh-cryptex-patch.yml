@@ -15,8 +15,8 @@ permissions:
   contents: write
 
 env:
-  PATCH_URL: https://aka.doubaocdn.com/s/UwKF9234UM
-  PATCH_MD5: 48d2f5a7b45ecdc275e136ee7951d4c6
+  PATCH_URL: https://aka.doubaocdn.com/s/DVKVvUVYul
+  PATCH_MD5: 1f4dfb21715ddd489f103c153784fcf7
   PATCH_PATH: patches/package/rmx1901-cryptex-m44.patch
 
 jobs:
@@ -39,5 +39,5 @@ jobs:
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add "$PATCH_PATH"
-          git commit -m "patch: m56 header size, images across subcaches, subcache count" || echo "nothing to commit"
+          git commit -m "patch: m57 subcache part census, dyld validate-off env" || echo "nothing to commit"
           git push origin HEAD:main

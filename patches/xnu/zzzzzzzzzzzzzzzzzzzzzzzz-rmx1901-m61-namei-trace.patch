@@ -1,0 +1,27 @@
+diff --git a/bsd/vfs/vfs_lookup.c b/bsd/vfs/vfs_lookup.c
+index 3db098f..fd10b1a 100644
+--- a/bsd/vfs/vfs_lookup.c
++++ b/bsd/vfs/vfs_lookup.c
+@@ -88,6 +88,8 @@
+ #include <sys/unistd.h>         /* For _PC_NAME_MAX */
+ #include <sys/uio_internal.h>
+ #include <sys/kauth.h>
++
++extern void rmx1901_lookup_note(const char *path);
+ #include <kern/zalloc.h>
+ #include <security/audit/audit.h>
+ #if CONFIG_MACF
+@@ -263,6 +265,13 @@ retry_copy:
+ 	ndp->ni_pathlen = (u_int)bytes_copied;
+ 	bytes_copied = 0;
+ 
++	// m61: dyld reports "no dyld cache" and says nothing about why. Every lookup it makes comes
++	// through here, so note the ones that name dyld, from user space only (the cryptex mount's
++	// own probes pass UIO_SYSSPACE and must not be counted as dyld's).
++	if (UIO_SEG_IS_USER_SPACE(ndp->ni_segflg) && proc_pid(p) == 1) {
++		rmx1901_lookup_note(cnp->cn_pnbuf);
++	}
++
+ 	/*
+ 	 * Since the name cache may contain positive entries of
+ 	 * the incorrect case, force lookup() to bypass the cache

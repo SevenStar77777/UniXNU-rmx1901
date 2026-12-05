@@ -1,70 +1,72 @@
---- artifacts ---
-total 78892
--rw-r--r-- 1 runner runner 40447173 Dec  5 13:48 kernel-bootstrap.log
--rw-r--r-- 1 runner runner 40290254 Dec  5 13:48 kernel.log
--rw-r--r-- 1 runner runner     3251 Dec  5 13:48 archive-07-build-boot-progress.log
--rw-r--r-- 1 runner runner      682 Dec  5 13:48 archive-10-build-rmx1901-window-bindings.log
--rw-r--r-- 1 runner runner      237 Dec  5 13:48 archive-02-build-corecrypto-14.log
--rw-r--r-- 1 runner runner      236 Dec  5 13:48 archive-05-build-libpthread-kernel.log
--rw-r--r-- 1 runner runner      227 Dec  5 13:48 archive-01-build-corecrypto-14.log
--rw-r--r-- 1 runner runner       93 Dec  5 13:48 storage-headers.log
--rw-r--r-- 1 runner runner       75 Dec  5 13:48 archive-09-build-rmx1901-windows.log
--rw-r--r-- 1 runner runner       74 Dec  5 13:48 archive-06-build-rmx1901-probes.log
--rw-r--r-- 1 runner runner       73 Dec  5 13:48 component-ArmDTPlatform.log
--rw-r--r-- 1 runner runner       72 Dec  5 13:48 archive-08-build-rmx1901-pmgr.log
--rw-r--r-- 1 runner runner       66 Dec  5 13:48 component-ArmCpu.log
-log lines=346656
---- every line naming the package files ---
---- every line mentioning a patch being applied or failing ---
-3554:    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild install -project .cache/libdispatch-work/libdispatch.xcodeproj -target libfirehose_kernel -configuration Release -sdk iphoneos -jobs 4 ARCHS=arm64 VALID_ARCHS=arm64 ONLY_ACTIVE_ARCH=NO IPHONEOS_DEPLOYMENT_TARGET=17.0 CODE_SIGNING_ALLOWED=NO GCC_TREAT_WARNINGS_AS_ERRORS=NO OBJROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj SYMROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/sym DSTROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot FAKEROOT_DIR=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot
-134937: 1459 | #define KALLOC_DISPATCH1(base, N, ...) __CONCAT(base, N)        #define verify_noerr_action(errorCode, action)  __Verify_noErr_Action(errorCode, action)
-157937:_KALLOC_TYPE_D/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libkern/os/log.h:338:EFINE(kt_view83: note: _ 1459 | #define KALLOC_DISPATCH1(base, N,vexpanded from macro 'os_log_error'
-167609:  340 |     _os_log_internal(&__dso_handle, log,   847 |                 static KALLOC_TYPE_VAR_DEFINE(kt 1459 | #define KALLOC_DISPATCH1(base, N, ...) __CONCAT(base, N)(__VA_AO_view_var,            S_LOG_TYPE_ERROR, _os_log_fmt, ##__VA_ARGS__);        \
-170705: 1461 |         KALLOC_DISPATCH1( |         obs_log_error(necp_data_trace_ase, KALLOC_COUNT_ARGS(__VA_ARGS__), ##__VA_ARGS__)
-170759:LLOC_DISPATCH( 1097 |         os_log_error(necp_data_trace_log_handle, "%s: " format "\KALLOC_ARRAY_TYPE_DECL, ##__VA_ARGS__)
-252180: 1461 |         KALLOC_DISPATCH1(base, KALLOC_COUNT_ARGS(__VA_ARGS__), ##__V/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libkern/os/log.h:339:41: note: expanded from macro 'os_log_error'
-268818:   99 |         (__builtin_expect(!!((ePATCH1(base, KALLOC_COUNx)), 1L) ? (void)0 : __Panic("%s:%d Assertion failed: %s : " fmt, __T_ARGS(__VA_ARGS__), ##__VA_ARGS__)
---- first 40 lines of the log ---
-/usr/local/bin/cmake  -GNinja 	-DCMAKE_MAKE_PROGRAM=/usr/local/bin/ninja -DSRCROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a -DOBJROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability		\
-											-DSYMROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability -DDSTROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot -DDRIVERKIT=0														\
-											-DSYSTEM_PREFIX= -DCONFIG_EXCLAVEKIT=0											\
-											-DCONFIG_EXCLAVECORE=0 -DINSTALL_KERNEL_HEADERS="1" \
-											-S /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a -B /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability
--- SRCROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a"
--- DSTROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot"
--- OBJROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
--- SYMROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
--- APPLE_INTERNAL="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/AppleInternal"
--- CMAKE_CURRENT_BINARY_DIR="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
--- USR_LOCAL_LIBEXEC="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/libexec"
--- USR_LOCAL_INCLUDE="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/include"
--- USR_INCLUDE="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/include"
--- RUNTIME="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/Runtime/usr/include"
--- RUNTIME_LOCAL="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/Runtime/usr/local/include"
--- CONFIG_EXCLAVEKIT="0"
--- CONFIG_EXCLAVECORE="0"
--- DRIVERKIT="0"
--- Configuring done (0.3s)
--- Generating done (0.0s)
--- Build files have been written to: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability
-/usr/local/bin/ninja -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability install
-ninja: Entering directory `/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability'
-ninja: warning: Ignoring jobserver: Pipe-based protocol is not supported! [ --jobserver-fds=3,4 -j -- NINJA=/usr/local/bin/ninja CMAKE=/usr/local/bin/cmake DSTROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot SYMROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability OBJROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability]
-[1/15] Generating availability
-[2/15] Generating Availability.h
-[3/15] Generating AvailabilityInternal.h
-[4/15] Generating AvailabilityInternalPrivate.h
-[5/15] Generating AvailabilityInternalLegacy.h
-[6/15] Generating AvailabilityMacros.h
-[7/15] Generating AvailabilityProhibitedInternal.h
-[8/15] Generating AvailabilityVersions.h
-[9/15] Generating VersionMap.h
-[10/15] Generating for_dyld_priv.inc
-[11/15] Generating os_availability.h
-[12/15] Generating AvailabilityPrivate.modulemap
-[13/15] Generating os_availability_private.modulemap
-[14/15] Generating os_availability.modulemap
-[14/15] Install the project...
---- libobjects / link line context ---
-346537:             LD mach.development.bcm2837.unstripped.noctf
-346652:make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
+########## art/unixnu-rmx1901-logs-1/archive-01-build-corecrypto-14.log
+529 kernel C sources; 0 failures
+Internal unregistered provider archive: libcorecrypto_kernel_noasm.a
+External names absent from kernel: []
+Globals shared with kernel: 63; initialization and intact selftests are still required
+
+########## art/unixnu-rmx1901-logs-1/archive-02-build-corecrypto-14.log
+529 kernel C sources; 0 failures
+Internal unregistered provider archive: libcorecrypto_kernel_noasm-namespaced.a
+External names absent from kernel: []
+Globals shared with kernel: 0; initialization and intact selftests are still required
+
+########## art/unixnu-rmx1901-logs-1/archive-05-build-libpthread-kernel.log
+Cloning into '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libpthread-work'...
+Matching libpthread: 3 real C sources + bootstrap, ARM64/iOS 17 audit, no unavailable kernel names
+
+########## art/unixnu-rmx1901-logs-1/archive-06-build-rmx1901-probes.log
+rmx1901 probes: -Werror build and actual ARM64/iOS 17 object audit passed
+
+########## art/unixnu-rmx1901-logs-1/archive-07-build-boot-progress.log
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:485:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+  485 |           n+=(int)snprintf(b+n,sizeof(b)-n,"%d",ml_get_cpu_number(cpu_regs[c]));
+      |                                         ~^
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:487:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+  487 |           n+=(int)snprintf(b+n,sizeof(b)-n,"|DT cfg=%u cpu=%u dev=%u bus=%u nv=%u",
+      |                                         ~^
+2 warnings generated.
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:10:
+In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_map.h:92:
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_object.h:660:21: warning: implicit conversion changes signedness: 'int' to 'unsigned int' [-Wsign-conversion]
+  660 |         object->purgable = value;
+      |                          ~ ^~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_object.h:749:28: warning: implicit conversion changes signedness: 'int' to 'unsigned int' [-Wsign-conversion]
+  749 |         object->no_pager_reason = value;
+      |                                 ~ ^~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:60:18: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+   60 |  unsigned long n=snprintf(out,capacity,"p%d %.20s sig%u PC%llx LR%llx E%llx F%llx +%llx bt",
+      |                ~ ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   61 |   f.pid,f.name,signal,f.pc,f.lr,f.esr,f.far,f.slide);
+      |   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:67:7: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+   67 |    n+=snprintf(out+n,capacity-n," %llx",pair[1]);
+      |     ~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+4 warnings generated.
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootWatchdogPolicy.c:103:20: warning: declaration shadows a variable in the global scope [-Wshadow]
+  103 |  for(size_t sent=0,total=strlen(policy);sent<total;) {
+      |                    ^
+/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/sys/vmmeter.h:139:25: note: previous declaration is here
+  139 | extern struct   vmtotal total;
+      |                         ^
+1 warning generated.
+PASS: strict source-kernel ARM64 boot diagnostic build
+
+########## art/unixnu-rmx1901-logs-1/archive-08-build-rmx1901-pmgr.log
+rmx1901 pmgr: -Werror build and actual ARM64/iOS 17 object audit passed
+
+########## art/unixnu-rmx1901-logs-1/archive-09-build-rmx1901-windows.log
+rmx1901 windows: -Werror build and actual ARM64/iOS 17 object audit passed
+
+########## art/unixnu-rmx1901-logs-1/archive-10-build-rmx1901-window-bindings.log
+bound absolute symbols: __ZN20IOBlockStorageDevice10gMetaClassE, __ZN20IOBlockStorageDevice11requestIdleEv, __ZN20IOBlockStorageDevice13doSetPriorityEP26IOBlockStorageDeviceExtentjh, __ZN20IOBlockStorageDevice13setPropertiesEP8OSObject, __ZN20IOBlockStorageDevice20doGetProvisionStatusEyyPjP35IOBlockStorageProvisionDeviceExtenty, __ZN20IOBlockStorageDevice4initEP12OSDictionary, __ZN20IOBlockStorageDevice7doUnmapEP26IOBlockStorageDeviceExtentjj, __ZN20IOBlockStorageDeviceC2EPK11OSMetaClass, __ZN20IOBlockStorageDeviceD2Ev, __ZNK20IOBlockStorageDevice11getPropertyEPK8OSSymbol, __ZTV20IOBlockStorageDevice
+PASS: Rmx1901WindowPublisher bound to 11 original IOStorageFamily symbols
+
+########## art/unixnu-rmx1901-logs-1/component-ArmCpu.log
+ArmCpu: -Werror build and arm64-apple-ios17.0 object audit passed
+
+########## art/unixnu-rmx1901-logs-1/component-ArmDTPlatform.log
+ArmDTPlatform: -Werror build and arm64-apple-ios17.0 object audit passed
+
+########## art/unixnu-rmx1901-logs-1/storage-headers.log
+PASS: 19 public IOStorageFamily headers prepared at e45fbe30a7879e0b16e26dddb78538f1b00e0bff
+

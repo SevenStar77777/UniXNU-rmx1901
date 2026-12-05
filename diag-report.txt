@@ -1,98 +1,116 @@
-########## run 47521068188 lines=346727
---- LD/undefined occurrences ---
-346535:             LD mach.development.bcm2837.unstripped.noctf
-346538:Undefined symbols for architecture arm64:
-346721:ld: symbol(s) not found for architecture arm64
-346725:make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
---- the undefined block: first 25 symbol lines ---
-Undefined symbols for architecture arm64:
-  "_boot_progress_stage", referenced from:
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      ...
-  "_native_mountroot_bdev", referenced from:
-      _vfs_mountroot in vfs_subr.o
-  "_native_mountroot_calls", referenced from:
-      _vfs_mountroot in vfs_subr.o
-  "_native_p1_abort_cnt", referenced from:
-      _abort_with_payload in kern_exit.o
-  "_native_p1_abort_code", referenced from:
-      _abort_with_payload in kern_exit.o
-  "_native_p1_abort_len", referenced from:
-      _abort_with_payload in kern_exit.o
-  "_native_p1_abort_msg", referenced from:
-      _abort_with_payload in kern_exit.o
-      _abort_with_payload in kern_exit.o
-  "_native_p1_abort_ns", referenced from:
-      _abort_with_payload in kern_exit.o
---- does _rmx1901_lookup_note / boot_progress_stage appear anywhere ---
-0
-1
---- last 12 lines ---
-      _load_init_program in kern_exec.o
-  "_rmx1901_note_scratch", referenced from:
-      _load_init_program_at_path in kern_exec.o
-  "_sheng_pmgr_run", referenced from:
-      _bsd_init in bsd_init.o
-ld: symbol(s) not found for architecture arm64
-clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Er
-make[2]: *** [build_all] Error 2
-make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-make: *** [build] Error 2
-build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_S
-########## run 47524247006 lines=346656
---- LD/undefined occurrences ---
-346537:             LD mach.development.bcm2837.unstripped.noctf
-346540:Undefined symbols for architecture arm64:
-346650:ld: symbol(s) not found for architecture arm64
-346654:make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
---- the undefined block: first 25 symbol lines ---
-Undefined symbols for architecture arm64:
-  "_boot_progress_stage", referenced from:
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      ...
-  "_native_mountroot_bdev", referenced from:
-      _vfs_mountroot in vfs_subr.o
-  "_native_mountroot_calls", referenced from:
-      _vfs_mountroot in vfs_subr.o
-  "_native_p1_c2_copyerr", referenced from:
-      _sysctl in kern_newsysctl.o
-  "_native_p1_c2_enter", referenced from:
-      _sysctl in kern_newsysctl.o
-  "_native_p1_c2_m0", referenced from:
-      _sysctl in kern_newsysctl.o
-  "_native_p1_c2_m1", referenced from:
-      _sysctl in kern_newsysctl.o
-  "_native_p1_c2_m2", referenced from:
-      _sysctl in kern_newsysctl.o
-  "_native_p1_c2_m3", referenced from:
---- does _rmx1901_lookup_note / boot_progress_stage appear anywhere ---
-1
-1
---- last 12 lines ---
+########## run 47521068188  art/unixnu-rmx1901-logs-1/kernel.log lines=342662
+--- failure markers ---
+272234:   99 |         (__builtin_expect(!!((ex)), 1L) ? (void)0 : __Panic("%s:%d Assertion failed: %s : " fmt, __FILE_NAME__, __LINE__, # ex, ##args))
+277968: 1308 |                 panic("bsd_do_post: Tests failed with result = 0x%08x", result);
+286057: 1189 |                                 printf("forkproc: persona_proc_inherit failed (persona %d being destroyed?)\n",
+286929:  260 |                         panic("system_shutdown cluster_push_err failed with ENOSPC %d times\n", cl_sparse_push_error);
+294449:"SUCCEEDED" _SEC/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/osfmk/kern/startup.h: "FAILED",
+294525:             417 |         l SYSCTL, STAR kr == KT iUP_RAn  SYSCTe,ERN sNKLu_, STARTUP_RANSU_Kbsystem, S_CrSECOECESS) ? "SUNankCCEEDED" : "CD, sysct,FAILED", l_register_oid 
+294613:_? "SUCCEEDED" : "FAILED"      ##pa, aPid, (*p->p_nar|             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+294867: 1898 |             (kr == KERN_SUCCESS) ? "SUCCEEDED" : "FAILED", aPid, (*p->p_name ? p->p_name : "(unkno/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados
+294946: : "FAILED", aPid, (*p->p_name ? p->p_name : "(unknown)"),
+295089:FAILED", aPid, (*p->p_lD,
+295236:,)(cons  log, type,tsta _os_log_f1898 |             (kr ==  mt, ##__VA_ARGS_KERN_SU_tus_log)CCESS) ? "SUv;      oC_hi       dandle, type, formaC *))ftEEDED" : "FAILED", a,u 
+295377:m        _ orystatus_log_err1898_STARTUPpor("memorystatus_fork %lld  %lld\n",  | 1(namef_,vm_po            (kr == KERN_SUCCESS) ? "SUCCEEDE rD" :lotprint_in_b essure_s"iend:
+295542:   1898 |             (k748 |             (type  530 |             ptr, arg, of(fur == KERNnc(a))(*)_SUCCESS) ? "SUCCEEDED" :h(const void a "FAILED", an*Pd))func
+295650: 1898 |             (krLFLAG_ANY == KERN_SUCCESS) ? "SUCCEEDED" : "FAILED", aPid, (*p->p_name ? p->p_name : "(unknown)"),
+295676:ystatus_ 5107 |                         "memorystatus_update_jetsam_snapshot_entry_locked: failed to update pid %d, priority %d, count %d\n",
+295713: 5107 |                         "memorystatus_update_jetsam_snapshot_entry_locked: failed to update pid %d, priority %d, count %d\n",
+302932:  530 |           /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/kern_sysctl.c:4852:1: warning: cas
+302934:L_SCALABLE_COUNTER(_debug, log_queue_cnt_mem_failed, log_      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+302936:queue_cnt_  416 |         __STARTUP_ARGmem_failed, "Number of fa(sysctl_##parent, _##name,                              iled memory alloc   \
+305370: 5370 |                 panic("SIMULTANEOUS PANIC TEST: FAILED TO CREATE ENOUGH THREADS, ONLY CREATED %d (of %d)",
+317112: 3406 |                             "(kcdata_memcpy error: %d, length: %ld)\n",
+317168: 3739 |                 printf("set_code_unprotect(): mapping failed with %x\n", kr);
+321258:  150 |                         printf("pin for swap files failed: %d,  file_size = %lld\n", error, file_size);
+321557: 2825 |                     "vm_shared_region_map_file() failed kr=0x%x\n",
+321748: 3349 |                         printf("%s: [%d(%s)]: mac_file_check_mmap() failed, region %d, error %d\n",
+--- last 30 lines ---
+libtool: warning: 'exclaves_storage.o' has no symbols
+libtool: warning: 'exclaves_tests.o' has no symbols
+libtool: warning: 'sched_amp.o' has no symbols
+libtool: warning: 'sched_amp_common.o' has no symbols
+libtool: warning: 'ptrauth_data_tests.o' has no symbols
+libtool: warning: 'pmap_cs.o' has no symbols
+libtool: warning: 'pmap_iommu.o' has no symbols
+libtool: warning: 'iofilter_asm.o' has no symbols
+libtool: warning: 'iofilter.o' has no symbols
+libtool: warning: 'gxf_exceptions.o' has no symbols
+libtool: warning: 'pinst.o' has no symbols
+libtool: warning: 'platform_tests_asm.o' has no symbols
+libtool: warning: 'net_stubs.o' has no symbols
+libtool: warning: 'classq_util.o' has no symbols
+libtool: warning: 'key_debug.o' has no symbols
+libtool: warning: 'txm.o' has no symbols
+libtool: warning: 'ppl.o' has no symbols
+libtool: warning: 'sysv_shm.o' has no symbols
+libtool: warning: 'sysv_sem.o' has no symbols
+libtool: warning: 'sysv_msg.o' has no symbols
+libtool: warning: 'ptrauth_data_tests_sysctl.o' has no symbols
+libtool: warning: 'readonly_proc_tests_sysctl.o' has no symbols
+libtool: warning: 'skywalk_stubs.o' has no symbols
+libtool: warning: 'cpu_copy_in_cksum_gen.o' has no symbols
+libtool: warning: 'ctrr_test_sysctl.o' has no symbols
+libtool: warning: 'IOCommandQueue.cpo' has no symbols
+libtool: warning: 'TestIODeviceMemoryRosetta.cpo' has no symbols
+libtool: warning: 'AppleARMSMP.cpo' has no symbols
+libtool: warning: 'hwtrace_multbuf.o' has no symbols
+libtool: warning: 'panic_trace.o' has no symbols
+########## run 47524247006  art/unixnu-rmx1901-logs-1/kernel.log lines=342694
+--- failure markers ---
+294921: 1898 |             (kr == KERN_SUCCESS) ? "SUCCEEDED" : "FAILED", aPid, (*p->p_name ? p->p_name : "(unknown)"),
+294959:memorystatus_log_with_t  417 |             SYSCSype(OS_LOG_TY)TL, STARTUP ? "SUCCEEDED" : "FAILED", aPid, (*p->p_name P_RANK_SECOND, sysctl_register_oid_early,             \
+295011:UCCESS) ? "SUCCEEDED" : "FAILED", aPid, (*p->p_ 5669 |             memorystatus_kill_cause_name[cause], aPid_ep,
+295111:"SUCC/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/kern_memorystatus_internal.h:258:98: note: EEDE
+295215:SUCCEEDED" : "FAILEDent, ", aPid_##name,                                 \
+295358:      /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/kern_memorystatus.c: 1898 |             (kr ==
+295456:  416 |         _KERN_SUCCESS) ? "SUCCEEDED" : "FAILED", aPi%llu\n",
+295575:        SYSCTL_OID(parent, nbr, name,K 6031 |                                 "%lu.%03d memorystatus: %s%d pid %d [%s] (%s %d) - memorystatus_availaERN_SUCCESS) ? "SUCCEEDED
+305523:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/kern/kern_sysctl.c:4852:1: warning: cast from 'void (*)(s
+305524: 4852 | SYSCTL_SCALABLE_COUNTER(_debug, log_queue_cnt_mem_failed, log_queue_cnt_mem_/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx190
+307231: 5370 |                 panic("SIMULTANEOUS PANIC TEST: FAILED TO CREATE ENOUGH THREADS, ONLY CREATED %d (of %d)",
+317213: 3406 |                             "(kcdata_memcpy error: %d, length: %ld)\n",
+317219: 3411 |                     "(os_reason_alloc_buffer error: %d, kcdata error: %d, length: %ld)\n",
+317234: 3739 |                 printf("set_code_unprotect(): mapping failed with %x\n", kr);
+321433:  150 |                         printf("pin for swap files failed: %d,  file_size = %lld\n", error, file_size);
+321537: 2825 |                     "vm_shared_region_map_file() failed kr=0x%x\n",
+321731: 3349 |                         printf("%s: [%d(%s)]: mac_file_check_mmap() failed, region %d, error %d\n",
+342592:Undefined symbols for architecture arm64:
+342688:ld: symbol(s) not found for architecture arm64
+342689:clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+342690:make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.b
+342691:make[2]: *** [build_all] Error 2
+342692:make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+342693:make: *** [build] Error 2
+342694:build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL
+--- last 30 lines ---
+      _unix_syscall in systemcalls.o
+  "_native_p1_sc_returns", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_calls", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_copyerr", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_m0", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_m1", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_m2", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_m3", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_namelen", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_sctl_namep", referenced from:
+      _unix_syscall in systemcalls.o
+  "_native_p1_syscalls", referenced from:
+      _unix_syscall in systemcalls.o
+  "_rmx1901_lookup_note", referenced from:
       _namei in vfs_lookup.o
-  "_rmx1901_note_scratch", referenced from:
-      _load_init_program_at_path in kern_exec.o
-  "_sheng_pmgr_run", referenced from:
-      _bsd_init in bsd_init.o
 ld: symbol(s) not found for architecture arm64
 clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Er
+make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
 make[2]: *** [build_all] Error 2
 make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
 make: *** [build] Error 2
-build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_S
+build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MA

@@ -1,8 +1,39 @@
+diff --git a/bsd/kern/kern_descrip.c b/bsd/kern/kern_descrip.c
+index c966085..a2d1119 100644
+--- a/bsd/kern/kern_descrip.c
++++ b/bsd/kern/kern_descrip.c
+@@ -5293,9 +5293,26 @@ dropboth:
+ 	}
+ 
+ outdrop:
++	// m69: dyld registers the cache's embedded code signature here (F_ADDFILESIGS_RETURN). A refusal
++	// sets no console line the panel can see, and it lands before the first part open, so the trace
++	// records the command and the error next to the read that preceded it.
++	if (proc_pid(p) == 1) {
++		extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++		uint32_t fc = uap->cmd;
++		if ((fc == F_ADDFILESIGS) || (fc == F_ADDFILESIGS_FOR_DYLD_SIM) ||
++		    (fc == F_ADDFILESIGS_RETURN) || (fc == F_ADDFILESIGS_INFO))
++			rmx1901_ev(4, (uint64_t)fc, error);
++	}
+ 	return sys_fcntl_outdrop(p, fd, fp, vp, error);
+ 
+ out:
++	if (proc_pid(p) == 1) {
++		extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++		uint32_t fc = uap->cmd;
++		if ((fc == F_ADDFILESIGS) || (fc == F_ADDFILESIGS_FOR_DYLD_SIM) ||
++		    (fc == F_ADDFILESIGS_RETURN) || (fc == F_ADDFILESIGS_INFO))
++			rmx1901_ev(4, (uint64_t)fc, error);
++	}
+ 	return sys_fcntl_out(p, fd, fp, error);
+ }
+ 
 diff --git a/bsd/kern/kern_mman.c b/bsd/kern/kern_mman.c
-index 7238dd8..a752c70 100644
+index 7238dd8..92625de 100644
 --- a/bsd/kern/kern_mman.c
 +++ b/bsd/kern/kern_mman.c
-@@ -957,6 +957,14 @@ map_file_retry:
+@@ -957,6 +957,16 @@ map_file_retry:
  		break;
  	}
  bad:
@@ -12,16 +43,18 @@ index 7238dd8..a752c70 100644
 +	// no part was opened, not whether the main mapping was even attempted.
 +	if (proc_pid(p) == 1) {
 +		extern void rmx1901_mmap_note(uint64_t len, uint64_t addr, int err, int fd, int flags);
++		extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
 +		rmx1901_mmap_note((uint64_t)user_size, (uint64_t)*retval, error, fd, flags);
++		rmx1901_ev(5, (uint64_t)user_size, error);
 +	}
  	if (pager != MEMORY_OBJECT_NULL) {
  		/*
  		 * Release the reference on the pager.
 diff --git a/bsd/kern/sys_generic.c b/bsd/kern/sys_generic.c
-index f229fc1..f138e62 100644
+index f229fc1..5a9c30f 100644
 --- a/bsd/kern/sys_generic.c
 +++ b/bsd/kern/sys_generic.c
-@@ -365,7 +365,23 @@ read_internal(struct proc *p, int fd, user_addr_t buf, user_size_t nbyte,
+@@ -365,7 +365,28 @@ read_internal(struct proc *p, int fd, user_addr_t buf, user_size_t nbyte,
  		return EINVAL;
  	}
  
@@ -34,12 +67,17 @@ index f229fc1..f138e62 100644
 +		// so note the first two reads of a useful size, the offset asked for, and the first eight
 +		// bytes actually received.
 +		int error = readv_internal(p, fd, uio, flags, retval);
-+		if ((proc_pid(p) == 1) && (nbyte >= 0x800)) {
++		// m69: the 0x800 floor dropped dyld's 0x380 read of the part table, which is exactly the read
++		// that tells whether the header was accepted. 0x100 keeps that one and still ignores the small
++		// reads of the loader itself.
++		if ((proc_pid(p) == 1) && (nbyte >= 0x100)) {
 +			uint64_t head = 0;
 +			extern void rmx1901_read_note(uint64_t len, uint64_t off, int err, uint64_t got, uint64_t head);
++			extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
 +			if ((error == 0) && (*retval >= 8))
 +				(void)copyin(buf, &head, 8);
 +			rmx1901_read_note((uint64_t)nbyte, (uint64_t)offset, error, (uint64_t)*retval, head);
++			rmx1901_ev(3, (uint64_t)nbyte, error ? -error : (int)*retval);
 +		}
 +		return error;
 +	}
@@ -74,7 +112,7 @@ index 3db098f..fd10b1a 100644
  	 * Since the name cache may contain positive entries of
  	 * the incorrect case, force lookup() to bypass the cache
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
-index 34c921b..e0ceb38 100644
+index 34c921b..7b7be04 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
 @@ -4578,6 +4578,8 @@ fg_vn_data_free(void *fgvndata)
@@ -96,21 +134,25 @@ index 34c921b..e0ceb38 100644
  	return 0;
  bad:
  	context = *vfs_context_current();
-@@ -4878,6 +4883,9 @@ bad:
+@@ -4878,6 +4883,13 @@ bad:
  	vnode_put(vp);
  	fp_free(p, indx, fp);
  
 +	if (proc_pid(p) == 1) {
++		extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
 +		rmx1901_open_note(error);
++		// m69: only refusals are traced - a successful open is already counted by the row 26 counter,
++		// and the call that matters here is the one dyld makes and the kernel turns down.
++		rmx1901_ev(2, (uint64_t)error, 0);
 +	}
  	return error;
  }
  
 diff --git a/bsd/vm/vm_unix.c b/bsd/vm/vm_unix.c
-index 8696353..56606a2 100644
+index 8696353..3d81d84 100644
 --- a/bsd/vm/vm_unix.c
 +++ b/bsd/vm/vm_unix.c
-@@ -3004,6 +3004,14 @@ shared_region_map_and_slide_2_np(
+@@ -3004,6 +3004,16 @@ shared_region_map_and_slide_2_np(
  
  	kr = _shared_region_map_and_slide(p, files_count, shared_files, mappings_count, mappings);
  done:
@@ -120,7 +162,9 @@ index 8696353..56606a2 100644
 +	// by any check of its own.
 +	if (proc_pid(p) == 1) {
 +		extern void rmx1901_sr_note(unsigned files, unsigned maps, int kr);
++		extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
 +		rmx1901_sr_note(files_count, mappings_count, (int)kr);
++		rmx1901_ev(6, ((uint64_t)mappings_count << 32) | (uint64_t)files_count, (int)kr);
 +	}
  	kfree_data(shared_files, files_count * sizeof(shared_files[0]));
  	kfree_data(mappings, mappings_count * sizeof(mappings[0]));

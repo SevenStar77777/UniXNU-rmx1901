@@ -16,6 +16,46 @@
 extern "C" {
 volatile uint32_t rmx1901_window_kick_calls;
 volatile uint32_t rmx1901_window_kick_step;
+
+/* m58: the mount path only ever asked for the one volume UUID its resolver names, which left the
+ * other SHNGROOT window - the OS disk image, 5796 MiB of the 9382658048-byte userdata - mounted
+ * nowhere at all. If the dyld cache is split across both windows, dyld can only ever see half of
+ * it. The window blocks themselves are whole-disk media without a UUID; the APFS volumes on top
+ * of them are the mountable ones, and mediaHasWindow() walks up the provider chain to prove
+ * where each came from. Hands back their BSD unit names; the policy mounts them. */
+unsigned
+rmx1901_window_volume_names(char names[][32], unsigned max)
+{
+	unsigned found = 0;
+	OSDictionary *matching = IOService::serviceMatching("IOMedia");
+	OSIterator *iterator = matching ? IOService::getMatchingServices(matching) : nullptr;
+
+	if (matching)
+		matching->release();
+	if (!iterator || !names || !max)
+		return 0;
+	while (OSObject *object = iterator->getNextObject()) {
+		IOService *media = OSDynamicCast(IOService, object);
+		OSString *name;
+		bool seen = false;
+
+		if (!media || !media->getProperty("UUID") || !mediaHasWindow(media))
+			continue;
+		name = OSDynamicCast(OSString, media->getProperty(kIOBSDNameKey));
+		if (!name || !name->getLength() || name->getLength() >= 32)
+			continue;
+		for (unsigned i = 0; i < found; i++)
+			if (!strcmp(names[i], name->getCStringNoCopy()))
+				seen = true;
+		if (seen)
+			continue;
+		strlcpy(names[found], name->getCStringNoCopy(), 32);
+		if (++found == max)
+			break;
+	}
+	iterator->release();
+	return found;
+}
 }
 
 extern "C" int

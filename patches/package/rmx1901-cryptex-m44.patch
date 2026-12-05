@@ -1,5 +1,5 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..2352533 100644
+index 4a1ce33..880a15f 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
 @@ -257,10 +257,68 @@ volatile uint64_t native_p1_abort_code;
@@ -71,13 +71,21 @@ index 4a1ce33..2352533 100644
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -395,6 +453,19 @@ volatile unsigned boot_progress_banner_rows;
+@@ -395,6 +453,27 @@ volatile unsigned boot_progress_banner_rows;
  static void capture(unsigned row, const char *text) {
    if(row<48){strncpy(boot_progress_page_text[row],text,BP_COLS-1);boot_progress_page_text[row][BP_COLS-1]=0;}
  }
 +// m60: the ring carries the console, and dyld writes its reason there. These substrings are the
 +// ones that only the exec/dyld path produces; a match means the ring can answer the question the
-+// panel has been guessing at for a dozen builds.
++// panel has been guessing at for a dozen builds. libkern has no strstr, so the scan is local.
++static int bp_has(const char *s, const char *n) {
++  for (; *s; s++) {
++    const char *a = s, *b = n;
++    while (*b && *a == *b) { a++; b++; }
++    if (!*b) return 1;
++  }
++  return 0;
++}
 +static int bp_hot_line(const char *s) {
 +  static const char *const hot[] = {
 +    "Library not loaded", "dyld: ", "dyld[", "shared cache", "Reason:",
@@ -85,13 +93,13 @@ index 4a1ce33..2352533 100644
 +  };
 +  if (!s || !s[0]) return 0;
 +  for (unsigned i = 0; i < sizeof(hot) / sizeof(hot[0]); i++)
-+    if (strstr(s, hot[i])) return 1;
++    if (bp_has(s, hot[i])) return 1;
 +  return 0;
 +}
  static void line(unsigned row, const char *text, uint32_t color) {
    capture(row,text);
    // Reserve the last diagnostic row for a readable independent pulse.
-@@ -472,14 +543,31 @@ static void draw(unsigned now) {
+@@ -472,14 +551,31 @@ static void draw(unsigned now) {
      snprintf(b,sizeof(b),"PC %us p%d %.10s %llx/%x | %us p%d %.10s %llx/%x",a->second,a->pid,a->name,a->pc,(unsigned)a->psr,c->second,c->pid,c->name,c->pc,(unsigned)c->psr);
      line(12+i,b,0xffaaaaaa);
    }
@@ -124,7 +132,7 @@ index 4a1ce33..2352533 100644
      unsigned pages=(have+6)/7; if(!pages)pages=1;
      const unsigned page=(now/6)%pages;
      const unsigned off=page*7;
-@@ -490,8 +578,9 @@ static void draw(unsigned now) {
+@@ -490,8 +586,9 @@ static void draw(unsigned now) {
      bar(16,b,0xffffff00,BP_BAR_SECTION);
      for(unsigned i=0;i<7;++i)
        line(17+i,i<span?visible->logs[(abs0+i)%BP_LOGS]:"",0xffffffff);
@@ -135,7 +143,7 @@ index 4a1ce33..2352533 100644
      snprintf(b,sizeof(b)," Process exits: total=%u nonzero-status-or-reason=%u dropped=%u; FAIL rows persist across normal exits",
        exit_snapshot.total,exit_snapshot.failed,__atomic_load_n(&exit_dropped,__ATOMIC_RELAXED));
      bar(16,b,0xffffff00,BP_BAR_SECTION);
-@@ -543,11 +632,13 @@ static void draw(unsigned now) {
+@@ -543,11 +640,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -154,7 +162,7 @@ index 4a1ce33..2352533 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +685,52 @@ static void draw(unsigned now) {
+@@ -594,11 +693,52 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.

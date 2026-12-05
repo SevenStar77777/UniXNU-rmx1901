@@ -15,8 +15,8 @@ permissions:
   contents: write
 
 env:
-  PATCH_URL: https://aka.doubaocdn.com/s/qnaXVpfVA5
-  PATCH_MD5: 7a9f240b31c5d9b21d394cdfb0de45e0
+  PATCH_URL: https://aka.doubaocdn.com/s/sse7IIrGPV
+  PATCH_MD5: 6594726de67206bee6f75eb493b33ca3
   PATCH_PATH: patches/package/rmx1901-cryptex-m44.patch
 
 jobs:
@@ -39,5 +39,5 @@ jobs:
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add "$PATCH_PATH"
-          git commit -m "patch: m48 asks the volume for the names this image really uses" || echo "nothing to commit"
+          git commit -m "patch: m49 mounts the rootfs volume over / and probes it at the root" || echo "nothing to commit"
           git push origin HEAD:main

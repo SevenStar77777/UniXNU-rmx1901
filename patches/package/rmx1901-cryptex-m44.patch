@@ -1,8 +1,8 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..bd051d2 100644
+index 4a1ce33..0fe5558 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -261,6 +261,20 @@ char native_p1_abort_msg[192];
+@@ -261,6 +261,21 @@ char native_p1_abort_msg[192];
  volatile uint32_t native_p1_pf_err[3] = {0xee, 0xee, 0xee};
  volatile uint32_t native_p1_pf_kb[3];
  volatile uint32_t native_p1_pf_h[2] = {0xee, 0xee};
@@ -20,10 +20,11 @@ index 4a1ce33..bd051d2 100644
 +extern char rmx1901_cryptex_path[64];
 +extern volatile uint32_t rmx1901_cryptex_probe[16];
 +extern volatile int rmx1901_cryptex_union;
++extern volatile int rmx1901_osroot_err;
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -543,11 +557,13 @@ static void draw(unsigned now) {
+@@ -543,11 +558,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -42,7 +43,7 @@ index 4a1ce33..bd051d2 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +610,27 @@ static void draw(unsigned now) {
+@@ -594,11 +611,31 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -67,18 +68,22 @@ index 4a1ce33..bd051d2 100644
 +        rmx1901_cryptex_probe[8],rmx1901_cryptex_probe[9],rmx1901_cryptex_probe[10],
 +        rmx1901_cryptex_probe[11],rmx1901_cryptex_probe[12],rmx1901_cryptex_probe[13]);
 +      line(27,b,0xff00ff88);
-+      snprintf(b,sizeof(b),"P1L A=%x P=%x d=%x v=%x x=%x",
-+        rmx1901_cryptex_probe[3],rmx1901_cryptex_probe[6],rmx1901_cryptex_probe[4],
-+        rmx1901_cryptex_probe[5],rmx1901_cryptex_probe[7]);
++      // m49: the same names at the root level after the rootfs union, which is what launchd
++      // and dyld actually resolve: y = /usr/lib/dyld, l = /usr/lib/libSystem.B.dylib,
++      // s = /sbin/launchd, b = /bin, k = the arm64 dyld cache; o = mount(2)'s errno for the
++      // rootfs volume (-2 = never ran).
++      snprintf(b,sizeof(b),"P1R y=%x l=%x s=%x b=%x k=%x o=%d",
++        rmx1901_cryptex_probe[2],rmx1901_cryptex_probe[3],rmx1901_cryptex_probe[4],
++        rmx1901_cryptex_probe[5],rmx1901_cryptex_probe[6],rmx1901_osroot_err);
 +      line(26,b,0xff00ff88);
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..37438a0 100644
+index 948467b..8da76fa 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,204 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,259 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -102,6 +107,8 @@ index 948467b..37438a0 100644
 +volatile int rmx1901_cryptex_stage;
 +volatile int rmx1901_cryptex_status = -1;
 +volatile int rmx1901_cryptex_mount_status = -1;
++// m49: mount(2)'s errno for the rootfs volume (04769D26) union-mounted over "/"; -2 = never.
++volatile int rmx1901_osroot_err = -2;
 +volatile uint32_t rmx1901_cryptex_device;
 +volatile uint32_t rmx1901_cryptex_lib_err = 0xee;
 +volatile uint32_t rmx1901_cryptex_cache_err = 0xee;
@@ -225,6 +232,59 @@ index 948467b..37438a0 100644
 +   snprintf(probe, sizeof(probe), "%s%s", base, names[i]);
 +   int err = vnode_lookup(probe, 0, &vp, ctx);
 +   rmx1901_cryptex_probe[8 + i] = (uint32_t)err;
++   if (!err) {
++    vnode_put(vp);
++    vp = NULLVP;
++   }
++  }
++ }
++ // m49: the rootfs volume itself. m48 proved the 8846 volume is only the System partition:
++ // /usr exists but holds neither dyld nor libSystem. The 04769D26 volume is the real rootfs,
++ // so mount it over "/" as a union (the m44 shape that mounted cleanly) and then ask the same
++ // names at the root level - that is exactly what launchd and dyld will see when they run.
++ {
++  static const char osroot[] = "04769D26-2CA0-4825-B443-E2E5F88300F2";
++  char osdev[64] = {0};
++  dev_t osdevice = NODEV;
++  int32_t osresult = 0;
++  int oserr = -2;
++  if (native_verified_block_volume_device(osroot, &osdevice, osdev, sizeof(osdev))) {
++   uint8_t osdata[0x150];
++   struct mount_args osrequest = {.type = scratch + 0x600, .path = scratch + 0x620,
++       .flags = MNT_RDONLY | MNT_UNION, .data = scratch + 0x660};
++   user64_addr_t osspec = scratch + 0x640;
++   uint64_t osflags = MNT_RDONLY | MNT_UNION;
++   memset(osdata, 0, sizeof(osdata));
++   memcpy(osdata, &osspec, sizeof(osspec));
++   memcpy(osdata + 8, &osflags, sizeof(osflags));
++   memcpy(osdata + 16, &mount_mode, sizeof(mount_mode));
++   memcpy(osdata + 0x144, &anonymous_owner, sizeof(anonymous_owner));
++   memcpy(osdata + 0x148, &anonymous_owner, sizeof(anonymous_owner));
++   if (!(oserr = copyout("apfs", osrequest.type, 5)) &&
++       !(oserr = copyout("/", osrequest.path, 2)) &&
++       !(oserr = copyout(osdev, osspec, strlen(osdev) + 1)) &&
++       !(oserr = copyout(osdata, osrequest.data, sizeof(osdata)))) {
++    oserr = mount(p, &osrequest, &osresult);
++   }
++  } else {
++   oserr = ENOENT;
++  }
++  rmx1901_osroot_err = oserr;
++ }
++ // m49: the same names at the root level, i.e. what the kernel's exec of /sbin/launchd and
++ // dyld's own search will actually see after the rootfs union above.
++ {
++  static const char *const rootnames[] = {
++   "/usr/lib/dyld",
++   "/usr/lib/libSystem.B.dylib",
++   "/sbin/launchd",
++   "/bin",
++   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64",
++  };
++  ctx = vfs_context_current();
++  for (unsigned i = 0; i < 5; i++) {
++   int err = vnode_lookup(rootnames[i], 0, &vp, ctx);
++   rmx1901_cryptex_probe[2 + i] = (uint32_t)err;
 +   if (!err) {
 +    vnode_put(vp);
 +    vp = NULLVP;

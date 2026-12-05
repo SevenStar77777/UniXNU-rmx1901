@@ -1,0 +1,23 @@
+m54: the cache is arm64 like launchd, but it is under 1 MB - measure how empty it is
+
+m53's panel closed the architecture question and opened a size one:
+  P1C dyld_v1   arm64     the cache's own header says arm64
+  P1L ct=100000c st=0      /sbin/launchd is plain arm64, cpusubtype 0 - same architecture
+  P1Z cache=0M             ...and yet the whole file rounds to zero megabytes
+  P1Z launchd=548K         launchd itself is a real 548 KB binary
+
+So arm64e-vs-arm64 is not the answer: the two agree. What does not agree is the cache's size -
+a real arm64 sharing cache for this OS is hundreds of megabytes, and this one is under 1 MB,
+yet it starts with a valid "dyld_v1" header. That is a stub or a truncated file, and dyld would
+reject it however correct the path is.
+
+m54 keeps the m51 mount and the m53 header rows, and replaces the rounded size with the exact
+question:
+  row28 P1Z csz=<bytes> r0=<err> r1=<err> l=<KB>
+        csz  the cache file's exact size in bytes
+        r0   vn_rdwr of 16 bytes at offset 0 (0 = the header really is in there)
+        r1   vn_rdwr of 16 bytes at offset 1 MiB (0 = the file has depth, ENXIO/0 = a stub)
+
+Either the file is a stub - and then the next round is about finding where this image keeps its
+real cache - or it is deep and dyld's objection is about its contents, which the same two reads
+would have already caught.

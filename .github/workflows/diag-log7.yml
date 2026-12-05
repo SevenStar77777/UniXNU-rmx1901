@@ -1,0 +1,50 @@
+name: diag - the tails of the full logs of both runs
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diag-log7.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: full log tails
+        run: |
+          set +e
+          {
+          for RID in 47521068188 47524247006; do
+            rm -rf art
+            gh run download "$RID" --repo "$GITHUB_REPOSITORY" -D art
+            K=$(ls -S $(find art -name 'kernel.log') | head -1)
+            echo "########## run $RID  $K lines=$(wc -l < $K)"
+            echo "--- failure markers ---"
+            grep -n -E "Undefined symbols|ld: symbol\(s\) not found|\*\*\* \[|FAILED|failed|Traceback|No such file|error:" "$K" | tail -25 | cut -c1-180
+            echo "--- last 30 lines ---"
+            tail -30 "$K" | cut -c1-220
+          done
+          } > diag-report.txt 2>&1
+          wc -l diag-report.txt
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A diag-report.txt 2>/dev/null || true
+          git commit -m "diag: full log tails of m60b and m61" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

@@ -1,8 +1,8 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..bc10254 100644
+index 4a1ce33..2352533 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -257,10 +257,65 @@ volatile uint64_t native_p1_abort_code;
+@@ -257,10 +257,68 @@ volatile uint64_t native_p1_abort_code;
  volatile uint32_t native_p1_abort_len;
  volatile uint32_t native_p1_abort_psz;
  char native_p1_abort_msg[192];
@@ -44,6 +44,9 @@ index 4a1ce33..bc10254 100644
 +extern volatile unsigned rmx1901_win_count;
 +extern volatile int rmx1901_win_mount[3];
 +extern unsigned rmx1901_win_parts[3][2];
++extern unsigned rmx1901_dyld_parts, rmx1901_dyld_ok, rmx1901_dyld_sig;
++extern int rmx1901_dyld_bad;
++extern uint64_t rmx1901_dyld_bytes;
 +uint32_t rmx1901_launchd_ct, rmx1901_launchd_st;
 +uint64_t rmx1901_launchd_size;
  /* m43: filled by the kernel's path probe at pid 1's abort. 0xee = never probed. */
@@ -68,7 +71,71 @@ index 4a1ce33..bc10254 100644
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -543,11 +598,13 @@ static void draw(unsigned now) {
+@@ -395,6 +453,19 @@ volatile unsigned boot_progress_banner_rows;
+ static void capture(unsigned row, const char *text) {
+   if(row<48){strncpy(boot_progress_page_text[row],text,BP_COLS-1);boot_progress_page_text[row][BP_COLS-1]=0;}
+ }
++// m60: the ring carries the console, and dyld writes its reason there. These substrings are the
++// ones that only the exec/dyld path produces; a match means the ring can answer the question the
++// panel has been guessing at for a dozen builds.
++static int bp_hot_line(const char *s) {
++  static const char *const hot[] = {
++    "Library not loaded", "dyld: ", "dyld[", "shared cache", "Reason:",
++    "dyld_shared_cache", "/sbin/launchd",
++  };
++  if (!s || !s[0]) return 0;
++  for (unsigned i = 0; i < sizeof(hot) / sizeof(hot[0]); i++)
++    if (strstr(s, hot[i])) return 1;
++  return 0;
++}
+ static void line(unsigned row, const char *text, uint32_t color) {
+   capture(row,text);
+   // Reserve the last diagnostic row for a readable independent pulse.
+@@ -472,14 +543,31 @@ static void draw(unsigned now) {
+     snprintf(b,sizeof(b),"PC %us p%d %.10s %llx/%x | %us p%d %.10s %llx/%x",a->second,a->pid,a->name,a->pc,(unsigned)a->psr,c->second,c->pid,c->name,c->pc,(unsigned)c->psr);
+     line(12+i,b,0xffaaaaaa);
+   }
++  unsigned hot_lines=0;
+   bar(16," KERNEL CONSOLE ring, paged - an IRQ-off hard lock freezes the page",0xffffff00,BP_BAR_SECTION);
+   {
+     /* chain24: absolute index of every ring line is its own number: line k lives
+        at logs[k % BP_LOGS] because log_row advances with log_lines. Page 0 is the
+        newest 7 lines, later pages walk back in time, and the page changes every
+-       6 s so a photograph can reach text older than the newest screenful. */
++       6 s so a photograph can reach text older than the newest screenful.
++       m60: except when the ring holds exec/dyld output. dyld writes its complaint to the
++       console, so it lands in this same ring, and that complaint is the only thing that says
++       why the cache is not used. Those lines are shown instead, newest first, unpaged. */
+     const unsigned newest=visible->log_lines;
+     const unsigned have=newest+1<BP_LOGS?newest+1:(unsigned)BP_LOGS;
++    for(unsigned k=0;k<have;++k) if(bp_hot_line(visible->logs[(newest-k)%BP_LOGS])) hot_lines++;
++    if(hot_lines) {
++      unsigned shown=0;
++      snprintf(b,sizeof(b)," EXEC/DYLD console - %u matching line(s) of %u, newest first",
++        hot_lines,have);
++      bar(16,b,0xffffaa00,BP_BAR_SECTION);
++      for(unsigned k=0;k<have && shown<7;++k) {
++        const char *s=visible->logs[(newest-k)%BP_LOGS];
++        if(!bp_hot_line(s)) continue;
++        line(17+shown,s,0xff66ff66); ++shown;
++      }
++      for(unsigned i=shown;i<7;++i) line(17+i,"",0);
++    } else {
+     unsigned pages=(have+6)/7; if(!pages)pages=1;
+     const unsigned page=(now/6)%pages;
+     const unsigned off=page*7;
+@@ -490,8 +578,9 @@ static void draw(unsigned now) {
+     bar(16,b,0xffffff00,BP_BAR_SECTION);
+     for(unsigned i=0;i<7;++i)
+       line(17+i,i<span?visible->logs[(abs0+i)%BP_LOGS]:"",0xffffffff);
++    }
+   }
+-  if(exit_snapshot.total && (((now/6)&1)==0)) {
++  if(!hot_lines && exit_snapshot.total && (((now/6)&1)==0)) {
+     snprintf(b,sizeof(b)," Process exits: total=%u nonzero-status-or-reason=%u dropped=%u; FAIL rows persist across normal exits",
+       exit_snapshot.total,exit_snapshot.failed,__atomic_load_n(&exit_dropped,__ATOMIC_RELAXED));
+     bar(16,b,0xffffff00,BP_BAR_SECTION);
+@@ -543,11 +632,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -87,7 +154,7 @@ index 4a1ce33..bc10254 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +651,51 @@ static void draw(unsigned now) {
+@@ -594,11 +685,52 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -131,23 +198,24 @@ index 4a1ce33..bc10254 100644
 +        (unsigned long long)(rmx1901_part_bytes>>20));
 +      line(27,b,0xffffaa00);
 +      line(28,"",0);
-+      // m58: how many windows were unioned onto the same mount point - the primary volume plus
-+      // every other SHNGROOT window - and mount(2)'s errno for each extra one.
-+      // m59: each extra window now mounts at its own directory, so the numbers that matter are
-+      // the part counts seen through those mounts: c is parts found on window 0/1/2 (0 = not
-+      // mounted). 52 on any of them means the missing parts are on that window.
-+      snprintf(b,sizeof(b),"P1U n=%u e=%d/%d/%d c=%u/%u/%u",
-+        rmx1901_win_count,rmx1901_win_mount[0],rmx1901_win_mount[1],rmx1901_win_mount[2],
-+        rmx1901_win_parts[0][0],rmx1901_win_parts[1][0],rmx1901_win_parts[2][0]);
++      // m60: the mount row is retired. m59 proved the extra volumes cannot be mounted over any
++      // free directory (16 = mount point busy, 79 = not the right file system type), so the "the
++      // missing parts are on the other window" theory has nothing left to test. This row instead
++      // checks the claim the theory rested on, from the header's own list: s = parts the header
++      // lists, ok = names that resolve, sig = those starting with the cache magic, bad = first
++      // index that failed (-1 = all resolved), sz = their summed MiB.
++      snprintf(b,sizeof(b),"P1D s=%u ok=%u sig=%u bad=%d sz=%lluM",
++        rmx1901_dyld_parts,rmx1901_dyld_ok,rmx1901_dyld_sig,rmx1901_dyld_bad,
++        (unsigned long long)(rmx1901_dyld_bytes>>20));
 +      line(28,b,0xffffaa00);
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..07efe9e 100644
+index 948467b..e2fb29f 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,394 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,458 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -206,6 +274,12 @@ index 948467b..07efe9e 100644
 +volatile int rmx1901_win_mount[3] = {-2, -2, -2};
 +unsigned rmx1901_win_parts[3][2];
 +char rmx1901_win_name[3][33];
++// m60: the same census, taken from the header's own subcache array instead of from names this
++// code guessed. parts = entries the header lists, ok = those that resolve, sig = those whose
++// first bytes are the cache magic, bad = first index that failed (-1 = none), bytes = summed size.
++unsigned rmx1901_dyld_parts, rmx1901_dyld_ok, rmx1901_dyld_sig;
++int rmx1901_dyld_bad = -2;
++uint64_t rmx1901_dyld_bytes;
 +
 +int rmx1901_cryptex_mount(void *process, uint64_t scratch_addr, void *envp_out) {
 + proc_t p = (proc_t)process;
@@ -509,6 +583,64 @@ index 948467b..07efe9e 100644
 +      if (win[i] == 'l' && !memcmp(win + i, needle, need)) hits++;
 +    }
 +    rmx1901_cache_ls = hits;
++   }
++   {
++    // m60: the m57 census counted names of the form ".NN" and so concluded four parts were
++    // missing. That was the counter's bug, not the image's: a cache builder that splits a part
++    // into data and linkedit halves names it ".<NN>.dylddata" / ".<NN>.dyldlinkedit", and this
++    // cache does exactly that for parts 33, 34, 51 and 52. The name list that matters is the one
++    // inside the header, because that is what dyld opens. So read the header's subcache array and
++    // probe every name it lists: 16 uuid + 8 vm offset + 32 name = 56 bytes per entry.
++    static const char *const sdir = "/System/Library/Caches/com.apple.dyld/";
++    static uint8_t sa[8192];
++    uint8_t hd[8];
++    uint32_t sao = 0, scnt = 0;
++    if (vn_rdwr(UIO_READ, cv, (caddr_t)hd, sizeof(hd), 0x188, UIO_SYSSPACE, IO_NODELOCKED,
++        vfs_context_ucred(ctx), NULL, p) == 0) {
++     memcpy(&sao, hd, sizeof(sao));
++     memcpy(&scnt, hd + 4, sizeof(scnt));
++    }
++    if (scnt && scnt <= 128 && sao < (1u << 20) &&
++        vn_rdwr(UIO_READ, cv, (caddr_t)sa, scnt * 56, sao, UIO_SYSSPACE, IO_NODELOCKED,
++            vfs_context_ucred(ctx), NULL, p) == 0) {
++     uint32_t ok = 0, sig = 0;
++     int bad = -1;
++     uint64_t bytes = 0;
++     for (uint32_t i = 0; i < scnt; i++) {
++      const uint8_t *e = sa + i * 56;
++      char nm[33];
++      char path[128];
++      vnode_t sv = NULLVP;
++      memcpy(nm, e + 24, 32);
++      nm[32] = 0;
++      if (!nm[0]) {
++       if (bad < 0) bad = (int)i;
++       continue;
++      }
++      snprintf(path, sizeof(path), "%s%s", sdir, nm);
++      if (vnode_lookup(path, 0, &sv, ctx)) {
++       if (bad < 0) bad = (int)i;
++       continue;
++      }
++      {
++       struct vnode_attr va;
++       uint8_t magic[16];
++       VATTR_INIT(&va);
++       VATTR_WANTED(&va, va_data_size);
++       if (!vnode_getattr(sv, &va, ctx)) bytes += va.va_data_size;
++       memset(magic, 0, sizeof(magic));
++       if (vn_rdwr(UIO_READ, sv, (caddr_t)magic, sizeof(magic), 0, UIO_SYSSPACE, IO_NODELOCKED,
++           vfs_context_ucred(ctx), NULL, p) == 0 && !memcmp(magic, "dyld_v1", 7)) sig++;
++      }
++      vnode_put(sv);
++      ok++;
++     }
++     rmx1901_dyld_parts = scnt;
++     rmx1901_dyld_ok = ok;
++     rmx1901_dyld_sig = sig;
++     rmx1901_dyld_bad = bad;
++     rmx1901_dyld_bytes = bytes;
++    }
 +   }
 +   vnode_put(cv);
 +  }

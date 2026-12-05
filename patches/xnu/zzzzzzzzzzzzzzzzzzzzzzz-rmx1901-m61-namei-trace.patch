@@ -1,3 +1,51 @@
+diff --git a/bsd/kern/kern_mman.c b/bsd/kern/kern_mman.c
+index 7238dd8..a752c70 100644
+--- a/bsd/kern/kern_mman.c
++++ b/bsd/kern/kern_mman.c
+@@ -957,6 +957,14 @@ map_file_retry:
+ 		break;
+ 	}
+ bad:
++	// m66: every path through mmap() lands here, so this is the one place that can say whether pid 1
++	// asked the kernel for an address range at all, and what the kernel answered. dyld turns a cache
++	// down silently when the mapping it asks for fails, and the panel until now could only show that
++	// no part was opened, not whether the main mapping was even attempted.
++	if (proc_pid(p) == 1) {
++		extern void rmx1901_mmap_note(uint64_t len, uint64_t addr, int err, int fd, int flags);
++		rmx1901_mmap_note((uint64_t)user_size, (uint64_t)*retval, error, fd, flags);
++	}
+ 	if (pager != MEMORY_OBJECT_NULL) {
+ 		/*
+ 		 * Release the reference on the pager.
+diff --git a/bsd/kern/sys_generic.c b/bsd/kern/sys_generic.c
+index f229fc1..f138e62 100644
+--- a/bsd/kern/sys_generic.c
++++ b/bsd/kern/sys_generic.c
+@@ -365,7 +365,23 @@ read_internal(struct proc *p, int fd, user_addr_t buf, user_size_t nbyte,
+ 		return EINVAL;
+ 	}
+ 
+-	return readv_internal(p, fd, uio, flags, retval);
++	{
++		// m67: dyld opens the cache and then never asks the kernel for one big mapping. The step
++		// that decides is not a mapping but a read: dyld pread()s the first 16 KiB of the cache and
++		// refuses the file when that read is short or its magic is wrong, saying so only through a
++		// console() line the panel filter used to drop. read() and pread() both come through here,
++		// so note the first two reads of a useful size, the offset asked for, and the first eight
++		// bytes actually received.
++		int error = readv_internal(p, fd, uio, flags, retval);
++		if ((proc_pid(p) == 1) && (nbyte >= 0x800)) {
++			uint64_t head = 0;
++			extern void rmx1901_read_note(uint64_t len, uint64_t off, int err, uint64_t got, uint64_t head);
++			if ((error == 0) && (*retval >= 8))
++				(void)copyin(buf, &head, 8);
++			rmx1901_read_note((uint64_t)nbyte, (uint64_t)offset, error, (uint64_t)*retval, head);
++		}
++		return error;
++	}
+ }
+ 
+ int
 diff --git a/bsd/vfs/vfs_lookup.c b/bsd/vfs/vfs_lookup.c
 index 3db098f..fd10b1a 100644
 --- a/bsd/vfs/vfs_lookup.c
@@ -58,22 +106,3 @@ index 34c921b..e0ceb38 100644
  	return error;
  }
  
-diff --git a/bsd/kern/kern_mman.c b/bsd/kern/kern_mman.c
-index 7238dd8..a752c70 100644
---- a/bsd/kern/kern_mman.c
-+++ b/bsd/kern/kern_mman.c
-@@ -957,6 +957,14 @@ map_file_retry:
- 		break;
- 	}
- bad:
-+	// m66: every path through mmap() lands here, so this is the one place that can say whether pid 1
-+	// asked the kernel for an address range at all, and what the kernel answered. dyld turns a cache
-+	// down silently when the mapping it asks for fails, and the panel until now could only show that
-+	// no part was opened, not whether the main mapping was even attempted.
-+	if (proc_pid(p) == 1) {
-+		extern void rmx1901_mmap_note(uint64_t len, uint64_t addr, int err, int fd, int flags);
-+		rmx1901_mmap_note((uint64_t)user_size, (uint64_t)*retval, error, fd, flags);
-+	}
- 	if (pager != MEMORY_OBJECT_NULL) {
- 		/*
- 		 * Release the reference on the pager.

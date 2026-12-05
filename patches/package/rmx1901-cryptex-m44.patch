@@ -1,8 +1,8 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..0654fa5 100644
+index 4a1ce33..2468595 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -257,10 +257,116 @@ volatile uint64_t native_p1_abort_code;
+@@ -257,10 +257,124 @@ volatile uint64_t native_p1_abort_code;
  volatile uint32_t native_p1_abort_len;
  volatile uint32_t native_p1_abort_psz;
  char native_p1_abort_msg[192];
@@ -65,6 +65,14 @@ index 4a1ce33..0654fa5 100644
 +uint32_t rmx1901_rd_n;
 +uint64_t rmx1901_rd_len[2], rmx1901_rd_off[2], rmx1901_rd_head[2];
 +int32_t rmx1901_rd_err[2], rmx1901_rd_ret[2];
++/* m68: pid 1's calls to shared_region_map_and_slide(), kept two deep: how many files and how many
++ * mappings dyld asked the kernel to map, and the kern_return_t it got back. 0 is the only answer
++ * that lets the cache be used; anything else is dyld being refused by the kernel, not by its own
++ * checks - and a file count of 1 with a mapping count of 1 means dyld thought there were no parts.
++ */
++uint32_t rmx1901_sr_n;
++uint32_t rmx1901_sr_files[2], rmx1901_sr_maps[2];
++int32_t rmx1901_sr_kr[2];
 +/* Siblings next to it, in KiB, -1 when the name is not there: .01 proves this is a split cache
 + * whose data lives in numbered parts, arm64e proves the arch actually in use, .symbols is what a
 + * debug-built cache carries.
@@ -119,7 +127,7 @@ index 4a1ce33..0654fa5 100644
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -395,6 +501,39 @@ volatile unsigned boot_progress_banner_rows;
+@@ -395,6 +509,44 @@ volatile unsigned boot_progress_banner_rows;
  static void capture(unsigned row, const char *text) {
    if(row<48){strncpy(boot_progress_page_text[row],text,BP_COLS-1);boot_progress_page_text[row][BP_COLS-1]=0;}
  }
@@ -144,6 +152,11 @@ index 4a1ce33..0654fa5 100644
 +  static const char *const verdict[] = {
 +    "not loaded", "ignite()", "cache file", "dyld cache", "mappings", "wrong magic",
 +    "different platform", "code signature", "pread()", "stat()",
++    // m68: the shared-region route complains in its own words - "shared region", "subcache",
++    // "shared cache is too old", "Mapping the shared cache", "mmap(...) the shared cache region
++    // failed due to: <errno>" - none of which the m67 list carried, so those lines were still falling
++    // through the filter.
++    "shared region", "subcache", "too old", "the shared cache",
 +  };
 +  static const char *const hot[] = {
 +    "Library not loaded", "dyld: ", "dyld[", "shared cache", "Reason:",
@@ -159,7 +172,7 @@ index 4a1ce33..0654fa5 100644
  static void line(unsigned row, const char *text, uint32_t color) {
    capture(row,text);
    // Reserve the last diagnostic row for a readable independent pulse.
-@@ -472,14 +611,39 @@ static void draw(unsigned now) {
+@@ -472,14 +624,39 @@ static void draw(unsigned now) {
      snprintf(b,sizeof(b),"PC %us p%d %.10s %llx/%x | %us p%d %.10s %llx/%x",a->second,a->pid,a->name,a->pc,(unsigned)a->psr,c->second,c->pid,c->name,c->pc,(unsigned)c->psr);
      line(12+i,b,0xffaaaaaa);
    }
@@ -200,7 +213,7 @@ index 4a1ce33..0654fa5 100644
      unsigned pages=(have+6)/7; if(!pages)pages=1;
      const unsigned page=(now/6)%pages;
      const unsigned off=page*7;
-@@ -490,8 +654,9 @@ static void draw(unsigned now) {
+@@ -490,8 +667,9 @@ static void draw(unsigned now) {
      bar(16,b,0xffffff00,BP_BAR_SECTION);
      for(unsigned i=0;i<7;++i)
        line(17+i,i<span?visible->logs[(abs0+i)%BP_LOGS]:"",0xffffffff);
@@ -211,7 +224,7 @@ index 4a1ce33..0654fa5 100644
      snprintf(b,sizeof(b)," Process exits: total=%u nonzero-status-or-reason=%u dropped=%u; FAIL rows persist across normal exits",
        exit_snapshot.total,exit_snapshot.failed,__atomic_load_n(&exit_dropped,__ATOMIC_RELAXED));
      bar(16,b,0xffffff00,BP_BAR_SECTION);
-@@ -543,11 +708,13 @@ static void draw(unsigned now) {
+@@ -543,11 +721,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -230,7 +243,7 @@ index 4a1ce33..0654fa5 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +761,78 @@ static void draw(unsigned now) {
+@@ -594,11 +774,86 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -265,8 +278,16 @@ index 4a1ce33..0654fa5 100644
 +        (unsigned)rmx1901_rd_len[0],(unsigned long long)rmx1901_rd_off[0],(int)rmx1901_rd_err[0],
 +        (int)rmx1901_rd_ret[0]);
 +      line(24,b,0xffaaff66);
-+      snprintf(b,sizeof(b),"RDb m=%llx l2=%x h2=%llx",(unsigned long long)rmx1901_rd_head[0],
-+        (unsigned)rmx1901_rd_len[1],(unsigned long long)rmx1901_rd_head[1]);
++      // m68: m67 answered the read: one pread of 0x4000 at offset 0, full 16384 bytes back, magic
++      // "dyld_v1 " intact - so the file passes dyld's own header check. What dyld does next is ask
++      // the *kernel* to map the cache into the shared region rather than mmap() the files itself, and
++      // that is the call row 27 now reads: n = calls, f/m = files and mappings asked for, k = the
++      // kern_return_t (0 = accepted). The same build also puts DYLD_SHARED_REGION=private into the
++      // environment, which makes dyld mmap the cache into this process instead - if the panel then
++      // shows k calls stopping and M0 growing to megabytes, the kernel's shared-region path is the
++      // whole blocker and no longer has to be implemented at all.
++      snprintf(b,sizeof(b),"SR n=%u f=%u m=%u k=%d",rmx1901_sr_n,rmx1901_sr_files[0],
++        rmx1901_sr_maps[0],(int)rmx1901_sr_kr[0]);
 +      line(27,b,0xffaaff66);
 +      snprintf(b,sizeof(b),"M0 n=%u len=%xK a=%x e=%d fd=%d",rmx1901_mm_n,
 +        (unsigned)(rmx1901_mm_len[0]>>10),(unsigned)rmx1901_mm_addr[0],(int)rmx1901_mm_err[0],
@@ -314,7 +335,7 @@ index 4a1ce33..0654fa5 100644
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
-@@ -606,9 +840,11 @@ static void draw(unsigned now) {
+@@ -606,9 +861,11 @@ static void draw(unsigned now) {
        // ready; halt lists the GCC branches still gated (bit0 apps, bit1 ahb, bit2 ice, bit3 bus).
        extern volatile unsigned int rmx1971_emmc_step, rmx1971_emmc_version, rmx1971_emmc_caps,
          rmx1971_emmc_state, rmx1971_emmc_clock, rmx1971_emmc_power, rmx1971_emmc_halts;
@@ -329,7 +350,7 @@ index 4a1ce33..0654fa5 100644
        line(30,b,0xff00ddff);
      }
      {
-@@ -678,9 +914,8 @@ static void draw(unsigned now) {
+@@ -678,9 +935,8 @@ static void draw(unsigned now) {
      }
    }
    if (!visible->frozen && &native_legacy_stage) {
@@ -342,10 +363,10 @@ index 4a1ce33..0654fa5 100644
        native_legacy_swap_validation_calls,native_legacy_swap_validation_result,native_legacy_swap_validation_reason,
        native_legacy_transfer_calls,(unsigned)native_legacy_transfer_status,native_legacy_transfer_bytes,
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..34980d6 100644
+index 948467b..1c7d046 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,691 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,719 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -385,6 +406,9 @@ index 948467b..34980d6 100644
 +extern uint64_t rmx1901_mm_len[3], rmx1901_mm_addr[3];
 +extern int32_t rmx1901_mm_err[3], rmx1901_mm_fd[3];
 +extern uint32_t rmx1901_rd_n;
++extern uint32_t rmx1901_sr_n;
++extern uint32_t rmx1901_sr_files[2], rmx1901_sr_maps[2];
++extern int32_t rmx1901_sr_kr[2];
 +extern uint64_t rmx1901_rd_len[2], rmx1901_rd_off[2], rmx1901_rd_head[2];
 +extern int32_t rmx1901_rd_err[2], rmx1901_rd_ret[2];
 +extern uint64_t rmx1901_cache_mapbytes;
@@ -974,7 +998,13 @@ index 948467b..34980d6 100644
 + // .dylib cannot be confirmed against a file that does not exist), this is what lets the cached
 + // copy be used.
 + snprintf(env_fallback, sizeof(env_fallback), "DYLD_SHARED_CACHE_DONT_VALIDATE=1");
-+ snprintf(env_warn, sizeof(env_warn), "DYLD_PRINT_WARNINGS=1");
++ // m68: the warning channel was silent for two builds, so that slot now carries the switch that
++ // decides *which* loader path dyld takes. Without it dyld asks the kernel to map the cache into
++ // the shared region (__shared_region_map_and_slide_2_np); with it dyld mmaps the files into this
++ // process itself, which needs no kernel support beyond ordinary mmap. dyld honours this only if
++ // it considers environment variables allowed for the shared cache, so if the panel shows the
++ // shared-region call still being made, that permission is what to look at next.
++ snprintf(env_warn, sizeof(env_warn), "DYLD_SHARED_REGION=private");
 + vector[0] = env_first;
 + vector[1] = env_second;
 + vector[2] = env_third;
@@ -1036,4 +1066,23 @@ index 948467b..34980d6 100644
 +	rmx1901_rd_err[slot] = err;
 +	rmx1901_rd_ret[slot] = (int32_t)got;
 +	rmx1901_rd_head[slot] = head;
++}
++
++// m68: kernel-side half of the shared-region trace (call site: bsd/vm/vm_unix.c
++// shared_region_map_and_slide_2_np, the syscall dyld makes when it wants the *kernel* to map the
++// cache into the shared region instead of mmap()ing the files itself). The arguments say which path
++// dyld took - one file and one mapping means it believed the cache had no subcaches, 53/54 means it
++// saw all 52 parts - and kr is the kernel's answer, KERN_SUCCESS being the only value that lets dyld
++// go on to read the mapped header.
++void
++rmx1901_sr_note(unsigned files, unsigned maps, int kr)
++{
++	uint32_t slot = rmx1901_sr_n;
++
++	rmx1901_sr_n = slot + 1;
++	if (slot >= 2)
++		return;
++	rmx1901_sr_files[slot] = files;
++	rmx1901_sr_maps[slot] = maps;
++	rmx1901_sr_kr[slot] = kr;
 +}

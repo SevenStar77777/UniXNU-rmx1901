@@ -106,3 +106,22 @@ index 34c921b..e0ceb38 100644
  	return error;
  }
  
+diff --git a/bsd/vm/vm_unix.c b/bsd/vm/vm_unix.c
+index 8696353..56606a2 100644
+--- a/bsd/vm/vm_unix.c
++++ b/bsd/vm/vm_unix.c
+@@ -3004,6 +3004,14 @@ shared_region_map_and_slide_2_np(
+ 
+ 	kr = _shared_region_map_and_slide(p, files_count, shared_files, mappings_count, mappings);
+ done:
++	// m68: dyld asks the kernel, not mmap(), to put the shared cache in place on this platform, so
++	// this is where its answer is decided. Note what pid 1 asked for and what it got: the counts say
++	// whether dyld knew about the 52 parts, and a non-zero kr is dyld being refused here rather than
++	// by any check of its own.
++	if (proc_pid(p) == 1) {
++		extern void rmx1901_sr_note(unsigned files, unsigned maps, int kr);
++		rmx1901_sr_note(files_count, mappings_count, (int)kr);
++	}
+ 	kfree_data(shared_files, files_count * sizeof(shared_files[0]));
+ 	kfree_data(mappings, mappings_count * sizeof(mappings[0]));
+ 	return kr;

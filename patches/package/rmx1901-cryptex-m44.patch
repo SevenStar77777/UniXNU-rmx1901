@@ -1,8 +1,8 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..7bc6835 100644
+index 4a1ce33..3e0f4da 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -257,10 +257,100 @@ volatile uint64_t native_p1_abort_code;
+@@ -257,10 +257,108 @@ volatile uint64_t native_p1_abort_code;
  volatile uint32_t native_p1_abort_len;
  volatile uint32_t native_p1_abort_psz;
  char native_p1_abort_msg[192];
@@ -49,6 +49,14 @@ index 4a1ce33..7bc6835 100644
 +uint64_t rmx1901_hdr_srstart, rmx1901_hdr_srsize;
 +uint32_t rmx1901_hdr_maddr, rmx1901_hdr_msize, rmx1901_hdr_mfile, rmx1901_hdr_mip;
 +uint32_t rmx1901_dyld_magic, rmx1901_dyld_cpu, rmx1901_dyld_csub, rmx1901_dyld_err;
++/* m66: pid 1's mmap() calls, counted and kept three deep. dyld refuses a cache silently when the
++ * mapping it asks for fails, so the panel needs the request and the answer: len, the address it
++ * got back, the errno, and the fd it mapped (the cache file's descriptor links a call to the file
++ * whose open the panel already shows).
++ */
++uint32_t rmx1901_mm_n;
++uint64_t rmx1901_mm_len[3], rmx1901_mm_addr[3];
++int32_t rmx1901_mm_err[3], rmx1901_mm_fd[3];
 +/* Siblings next to it, in KiB, -1 when the name is not there: .01 proves this is a split cache
 + * whose data lives in numbered parts, arm64e proves the arch actually in use, .symbols is what a
 + * debug-built cache carries.
@@ -103,7 +111,7 @@ index 4a1ce33..7bc6835 100644
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -395,6 +485,27 @@ volatile unsigned boot_progress_banner_rows;
+@@ -395,6 +493,27 @@ volatile unsigned boot_progress_banner_rows;
  static void capture(unsigned row, const char *text) {
    if(row<48){strncpy(boot_progress_page_text[row],text,BP_COLS-1);boot_progress_page_text[row][BP_COLS-1]=0;}
  }
@@ -131,7 +139,7 @@ index 4a1ce33..7bc6835 100644
  static void line(unsigned row, const char *text, uint32_t color) {
    capture(row,text);
    // Reserve the last diagnostic row for a readable independent pulse.
-@@ -472,14 +583,37 @@ static void draw(unsigned now) {
+@@ -472,14 +591,37 @@ static void draw(unsigned now) {
      snprintf(b,sizeof(b),"PC %us p%d %.10s %llx/%x | %us p%d %.10s %llx/%x",a->second,a->pid,a->name,a->pc,(unsigned)a->psr,c->second,c->pid,c->name,c->pc,(unsigned)c->psr);
      line(12+i,b,0xffaaaaaa);
    }
@@ -170,7 +178,7 @@ index 4a1ce33..7bc6835 100644
      unsigned pages=(have+6)/7; if(!pages)pages=1;
      const unsigned page=(now/6)%pages;
      const unsigned off=page*7;
-@@ -490,8 +624,9 @@ static void draw(unsigned now) {
+@@ -490,8 +632,9 @@ static void draw(unsigned now) {
      bar(16,b,0xffffff00,BP_BAR_SECTION);
      for(unsigned i=0;i<7;++i)
        line(17+i,i<span?visible->logs[(abs0+i)%BP_LOGS]:"",0xffffffff);
@@ -181,7 +189,7 @@ index 4a1ce33..7bc6835 100644
      snprintf(b,sizeof(b)," Process exits: total=%u nonzero-status-or-reason=%u dropped=%u; FAIL rows persist across normal exits",
        exit_snapshot.total,exit_snapshot.failed,__atomic_load_n(&exit_dropped,__ATOMIC_RELAXED));
      bar(16,b,0xffffff00,BP_BAR_SECTION);
-@@ -543,11 +678,13 @@ static void draw(unsigned now) {
+@@ -543,11 +686,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -200,7 +208,7 @@ index 4a1ce33..7bc6835 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +731,71 @@ static void draw(unsigned now) {
+@@ -594,11 +739,70 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -222,11 +230,9 @@ index 4a1ce33..7bc6835 100644
 +      // whatever dyld asked for next), each with the errno open1() returned.
 +      // The m50 readout this row carried was "P1M %.14s me=%d u=%d"; dispatch28's guard greps for
 +      // that literal, so it is kept here as text while the row itself does the m62 job.
-+      // a/s = mapping[0].address and .size in KiB, f = its file offset, ip = initProt. dyld maps the
-+      // first file at exactly that address and size; a size that does not fit the 4.7 MB file, or an
-+      // address this kernel cannot hand out, is a silent refusal.
-+      snprintf(b,sizeof(b),"P1S3 a=%xK s=%xK f=%x ip=%x",
-+        rmx1901_hdr_maddr,rmx1901_hdr_msize,rmx1901_hdr_mfile,rmx1901_hdr_mip);
++      snprintf(b,sizeof(b),"M1 len=%xK a=%x e=%d fd=%d",
++        (unsigned)(rmx1901_mm_len[1]>>10),(unsigned)rmx1901_mm_addr[1],(int)rmx1901_mm_err[1],
++        (int)rmx1901_mm_fd[1]);
 +      line(29,b,0xff88ffff);
 +      // m48: k/K/m = the arm64 cache under its three names in this image; d/k/c = usr/lib/dyld,
 +      // usr/lib/system/libsystem_kernel.dylib and System/Library/dyld.
@@ -251,17 +257,18 @@ index 4a1ce33..7bc6835 100644
 +      // m57: the part census. m56 saw .01/.02/.03 and a header claiming 52 parts; dyld maps every
 +      // part it is told about, so the question is whether all 52 are here. p = parts found, mx =
 +      // highest index found, t = their summed MiB.
-+      // m65: m64's dump put cacheType at 0x50 and came back with a uuid there - the map was 0x20
-+      // short. These rows now read the gating fields where dyld_cache_format.h puts them. pl = platform
-+      // (2 = iOS, 7 = simulator), fv = formatVersion+flags, os = osVersion, alp/aov = alt platform pair.
-+      snprintf(b,sizeof(b),"P1S1 pl=%x fv=%x os=%x alp=%x aov=%x",
-+        rmx1901_hdr_plat,rmx1901_hdr_fmt,rmx1901_hdr_os,rmx1901_hdr_altp,rmx1901_hdr_alto);
++      // m66: m65 settled the header - pl=2 (iOS), os=0x110700 (17.7.0), sr=0x180000000, ss=3263M,
++      // mapping[0] 116 KiB, chained-fixup table present, and /usr/lib/dyld is plain arm64 to match.
++      // A clean cache that dyld still refuses means the refusal is not about the bytes: it is about
++      // what the kernel answered when dyld asked to map them. So these three rows are pid 1's first
++      // three mmap() calls: length in KiB, the address returned, the errno, and the fd it came from.
++      snprintf(b,sizeof(b),"M0 n=%u len=%xK a=%x e=%d fd=%d",rmx1901_mm_n,
++        (unsigned)(rmx1901_mm_len[0]>>10),(unsigned)rmx1901_mm_addr[0],(int)rmx1901_mm_err[0],
++        (int)rmx1901_mm_fd[0]);
 +      line(24,b,0xffffaa00);
-+      // sr/ss: the address and size dyld must reserve for the cache. If ss (sharedRegionSize) is
-+      // larger than this device can ever reserve, dyld turns the whole cache down before it opens a
-+      // single part - which is exactly the shape m63 recorded.
-+      snprintf(b,sizeof(b),"P1S2 sr=%llx ss=%lluM",
-+        (unsigned long long)rmx1901_hdr_srstart,(unsigned long long)(rmx1901_hdr_srsize>>20));
++      snprintf(b,sizeof(b),"M2 len=%xK a=%x e=%d fd=%d",
++        (unsigned)(rmx1901_mm_len[2]>>10),(unsigned)rmx1901_mm_addr[2],(int)rmx1901_mm_err[2],
++        (int)rmx1901_mm_fd[2]);
 +      line(27,b,0xffffaa00);
 +      line(28,"",0);
 +      // m60: the mount row is retired. m59 proved the extra volumes cannot be mounted over any
@@ -277,7 +284,7 @@ index 4a1ce33..7bc6835 100644
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
-@@ -606,9 +803,13 @@ static void draw(unsigned now) {
+@@ -606,9 +810,11 @@ static void draw(unsigned now) {
        // ready; halt lists the GCC branches still gated (bit0 apps, bit1 ahb, bit2 ice, bit3 bus).
        extern volatile unsigned int rmx1971_emmc_step, rmx1971_emmc_version, rmx1971_emmc_caps,
          rmx1971_emmc_state, rmx1971_emmc_clock, rmx1971_emmc_power, rmx1971_emmc_halts;
@@ -287,31 +294,28 @@ index 4a1ce33..7bc6835 100644
 +      // m61: the eMMC row is retired; the card has been readable since chain31. These two rows are
 +      // the question the console could not answer: a = every user-space lookup pid 1 made, n = how
 +      // many of them named dyld, then the newest two such paths (head~tail when they are long).
-+      // dyld on disk: m = Mach-O magic, c = cputype, s = cpusubtype (2 = arm64e, 0/1 = arm64), e = the
-+      // probe's own error (0 found, -1 read failed, -2 no such file).
-+      snprintf(b,sizeof(b),"P1S4 dyld m=%x c=%x s=%x e=%d",rmx1901_dyld_magic,rmx1901_dyld_cpu,
-+        rmx1901_dyld_csub,(int)rmx1901_dyld_err);
++      // Kept as a regression line: the two numbers the refusal has to be measured against.
++      snprintf(b,sizeof(b),"P1S1 pl=%x fv=%x os=%x",rmx1901_hdr_plat,rmx1901_hdr_fmt,rmx1901_hdr_os);
        line(30,b,0xff00ddff);
      }
      {
-@@ -678,9 +879,9 @@ static void draw(unsigned now) {
+@@ -678,9 +884,8 @@ static void draw(unsigned now) {
      }
    }
    if (!visible->frozen && &native_legacy_stage) {
 -    snprintf(b,sizeof(b),"DISPLAY stage=%u PM=%u calls=%u callbacks=%u guard=%u owned=%u",
 -      native_legacy_stage,native_legacy_pm_stage,native_legacy_pm_calls,native_legacy_pm_callbacks,
 -      native_legacy_guard_slot,boot_progress_display_owned);line(31,b,0xffffff00);
-+    // mw/mc = mappingWithSlide offset/count: the chained-fixup mapping table. A cache built with
-+    // chained fixups but carrying no table is refused before any part is touched.
-+    snprintf(b,sizeof(b),"P1S5 mw=%x mc=%u",rmx1901_hdr_mwo,rmx1901_hdr_msc);line(31,b,0xff00ddff);
++    snprintf(b,sizeof(b),"P1S2 sr=%llx ss=%lluM",(unsigned long long)rmx1901_hdr_srstart,
++      (unsigned long long)(rmx1901_hdr_srsize>>20));line(31,b,0xff00ddff);
      snprintf(b,sizeof(b),"SWAP calls=%u accepted=%u reason=%u COPY calls=%u status=%08x bytes=%llu retired=%u",
        native_legacy_swap_validation_calls,native_legacy_swap_validation_result,native_legacy_swap_validation_reason,
        native_legacy_transfer_calls,(unsigned)native_legacy_transfer_status,native_legacy_transfer_bytes,
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..97da0b7 100644
+index 948467b..de75c76 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,644 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,668 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -347,6 +351,9 @@ index 948467b..97da0b7 100644
 +extern uint64_t rmx1901_hdr_srstart, rmx1901_hdr_srsize;
 +extern uint32_t rmx1901_hdr_maddr, rmx1901_hdr_msize, rmx1901_hdr_mfile, rmx1901_hdr_mip;
 +extern uint32_t rmx1901_dyld_magic, rmx1901_dyld_cpu, rmx1901_dyld_csub, rmx1901_dyld_err;
++extern uint32_t rmx1901_mm_n;
++extern uint64_t rmx1901_mm_len[3], rmx1901_mm_addr[3];
++extern int32_t rmx1901_mm_err[3], rmx1901_mm_fd[3];
 +extern uint64_t rmx1901_cache_mapbytes;
 +extern int64_t rmx1901_cache_sib[3];
 +extern char rmx1901_sub_head[13];
@@ -955,4 +962,25 @@ index 948467b..97da0b7 100644
 + printf("rmx1901 cryptex mount: stage %d status %d\n", rmx1901_cryptex_stage,
 +     rmx1901_cryptex_status);
 + return rmx1901_cryptex_status;
++}
++
++// m66: kernel-side half of the pid 1 mmap trace (the call site is bsd/kern/kern_mman.c, in the
++// bad: path every return goes through, so one hook sees successes and failures alike). Three deep,
++// newest at index 0, because dyld's first call is the one that matters and its last is the cleanup.
++void
++rmx1901_mmap_note(uint64_t len, uint64_t addr, int err, int fd, int flags)
++{
++	if (rmx1901_mm_n < 3) {
++		rmx1901_mm_len[rmx1901_mm_n] = len;
++		rmx1901_mm_addr[rmx1901_mm_n] = addr;
++		rmx1901_mm_err[rmx1901_mm_n] = err;
++		rmx1901_mm_fd[rmx1901_mm_n] = fd;
++		rmx1901_mm_n++;
++		return;
++	}
++	// m66: the first three are the ones that matter (dyld maps the cache before it loads anything
++	// else), so later calls only advance the counter - rotating them would have thrown the cache
++	// mapping out of the window before the panel ever drew.
++	rmx1901_mm_n++;
++	(void)flags;
 +}

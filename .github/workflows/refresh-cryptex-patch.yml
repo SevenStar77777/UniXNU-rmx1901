@@ -1,9 +1,9 @@
-name: refresh the cryptex package patch
+name: refresh the device patches
 
-# The package patch is too large to land through the commit API reliably, so it is
-# published on the build CDN and copied in here. A push carrying it from this job does
-# not start a build (GITHUB_TOKEN commits are not events), so the build is started by
-# the note file next to the patch.
+# The patches are too large (and in one case too long) to land through the commit API reliably, so
+# they are published on the build CDN and copied in here. A push carrying them from this job does
+# not start a build (GITHUB_TOKEN commits are not events), so the build is started by the note file
+# next to them.
 on:
   push:
     branches: [main]
@@ -14,30 +14,30 @@ on:
 permissions:
   contents: write
 
-env:
-  PATCH_URL: https://aka.doubaocdn.com/s/CfrZkPnW5U
-  PATCH_MD5: 5e25f8264da9607ba08398c32ae40938
-  PATCH_PATH: patches/package/rmx1901-cryptex-m44.patch
-
 jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: land the patch
+      - name: land the patches
         run: |
           set -euo pipefail
-          curl -sSL --connect-timeout 20 --max-time 180 "$PATCH_URL" -o /tmp/rmx.patch
-          got="$(md5sum /tmp/rmx.patch | cut -d' ' -f1)"
-          echo "cdn md5 $got want $PATCH_MD5"
-          if [ "$got" != "$PATCH_MD5" ]; then
-            echo "::error::CDN content is $got, want $PATCH_MD5 (stale asset?)"
-            exit 1
-          fi
-          cp /tmp/rmx.patch "$PATCH_PATH"
+          fetch() {
+            url="$1"; want="$2"; dest="$3"
+            curl -sSL --connect-timeout 20 --max-time 180 "$url" -o /tmp/asset
+            got="$(md5sum /tmp/asset | cut -d' ' -f1)"
+            echo "$dest: cdn $got want $want"
+            if [ "$got" != "$want" ]; then
+              echo "::error::$dest: CDN content is $got, want $want (stale asset?)"
+              exit 1
+            fi
+            cp /tmp/asset "$dest"
+          }
+          fetch "https://aka.doubaocdn.com/s/3WSjhc9Vzm" "d12aa8e1f4ff15360fa9b41f3132a9b6" "patches/package/rmx1901-cryptex-m44.patch"
+          fetch "https://aka.doubaocdn.com/s/Vvlwm5uhhU" "e89cdc15dfdef7298a00db87ccc5308c" "patches/xnu/series"
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
-          git add "$PATCH_PATH"
-          git commit -m "patch: m60 drop strstr, census the parts from the header list, surface dyld's reason" || echo "nothing to commit"
+          git add -A patches
+          git commit -m "patch: m61 namei trace for pid 1's dyld lookups, census spelled from the cache name" || echo "nothing to commit"
           git push origin HEAD:main

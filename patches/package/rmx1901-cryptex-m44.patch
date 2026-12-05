@@ -1,8 +1,8 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..73eebd5 100644
+index 4a1ce33..bc10254 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -257,10 +257,64 @@ volatile uint64_t native_p1_abort_code;
+@@ -257,10 +257,65 @@ volatile uint64_t native_p1_abort_code;
  volatile uint32_t native_p1_abort_len;
  volatile uint32_t native_p1_abort_psz;
  char native_p1_abort_msg[192];
@@ -43,6 +43,7 @@ index 4a1ce33..73eebd5 100644
 +/* m58: the extra SHNGROOT windows unioned onto the same point (defined in BootWatchdogPolicy.c). */
 +extern volatile unsigned rmx1901_win_count;
 +extern volatile int rmx1901_win_mount[3];
++extern unsigned rmx1901_win_parts[3][2];
 +uint32_t rmx1901_launchd_ct, rmx1901_launchd_st;
 +uint64_t rmx1901_launchd_size;
  /* m43: filled by the kernel's path probe at pid 1's abort. 0xee = never probed. */
@@ -67,7 +68,7 @@ index 4a1ce33..73eebd5 100644
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -543,11 +597,13 @@ static void draw(unsigned now) {
+@@ -543,11 +598,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -86,7 +87,7 @@ index 4a1ce33..73eebd5 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +650,47 @@ static void draw(unsigned now) {
+@@ -594,11 +651,51 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -132,17 +133,21 @@ index 4a1ce33..73eebd5 100644
 +      line(28,"",0);
 +      // m58: how many windows were unioned onto the same mount point - the primary volume plus
 +      // every other SHNGROOT window - and mount(2)'s errno for each extra one.
-+      snprintf(b,sizeof(b),"P1U n=%u e0=%d e1=%d e2=%d",
-+        rmx1901_win_count,rmx1901_win_mount[0],rmx1901_win_mount[1],rmx1901_win_mount[2]);
++      // m59: each extra window now mounts at its own directory, so the numbers that matter are
++      // the part counts seen through those mounts: c is parts found on window 0/1/2 (0 = not
++      // mounted). 52 on any of them means the missing parts are on that window.
++      snprintf(b,sizeof(b),"P1U n=%u e=%d/%d/%d c=%u/%u/%u",
++        rmx1901_win_count,rmx1901_win_mount[0],rmx1901_win_mount[1],rmx1901_win_mount[2],
++        rmx1901_win_parts[0][0],rmx1901_win_parts[1][0],rmx1901_win_parts[2][0]);
 +      line(28,b,0xffffaa00);
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..82f41e6 100644
+index 948467b..07efe9e 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,365 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,394 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -199,6 +204,7 @@ index 948467b..82f41e6 100644
 +// unioned onto "/" too (-2 = never ran, -3 = it is the volume already mounted).
 +volatile unsigned rmx1901_win_count;
 +volatile int rmx1901_win_mount[3] = {-2, -2, -2};
++unsigned rmx1901_win_parts[3][2];
 +char rmx1901_win_name[3][33];
 +
 +int rmx1901_cryptex_mount(void *process, uint64_t scratch_addr, void *envp_out) {
@@ -283,26 +289,38 @@ index 948467b..82f41e6 100644
 +  goto done;
 + }
 + rmx1901_cryptex_stage = 3;
-+ // m58: m57 counted 48 parts on the one volume that is mounted, against the 52 the cache header
-+ // declares, and the host-side check says the flashed userdata is complete (9382658048 bytes =
-+ // the manifest's two windows, OS 5796 MiB + SystemOS 3150 MiB). The OS window has never been
-+ // mounted anywhere in this whole line of work, so the parts dyld wants last may simply live on
-+ // it. Union every other published window onto the same point the first one took.
++ // m59: m58 mounted every extra window on the same point the first one had taken and both came
++ // back EBUSY/-16/79, so nothing was learned about their contents. Mount each one at its own
++ // existing directory instead and count the dyld cache parts under it. The question is not
++ // whether a union works but whether the four parts m57 cannot find are on the second window.
 + {
 +  char names[3][32];
++  static const char *const spots[2] = {"/usr/lib", "/usr/share"};
 +  memset(names, 0, sizeof(names));
 +  unsigned n = rmx1901_window_volume_names(names, 3);
 +  rmx1901_win_count = n;
-+  unsigned extra = 0;
++  unsigned extra = 0, spot = 0;
++  ctx = vfs_context_current();
 +  for (unsigned i = 0; i < n && extra < 3; i++) {
-+   char devpath[40];
-+   strlcpy(rmx1901_win_name[extra], names[i], sizeof(rmx1901_win_name[0]));
++   char devpath[40], dir[96];
++   vnode_t dv = NULLVP;
 +   snprintf(devpath, sizeof(devpath), "/dev/%s", names[i]);
 +   if (!strcmp(devpath, device_path)) {
-+    rmx1901_win_mount[extra] = -3;
++    rmx1901_win_mount[extra] = -3;   /* the volume already mounted at the base */
 +    extra++;
 +    continue;
 +   }
++   if (spot >= 2) {
++    rmx1901_win_mount[extra] = -4;   /* no mount point left */
++    extra++;
++    continue;
++   }
++   if (vnode_lookup(spots[spot], 0, &dv, ctx)) {
++    rmx1901_win_mount[extra] = -5;
++    extra++;
++    continue;
++   }
++   vnode_put(dv);
 +   memset(data, 0, sizeof(data));
 +   memcpy(data, &spec, sizeof(spec));
 +   memcpy(data + 8, &mount_flags, sizeof(mount_flags));
@@ -311,11 +329,27 @@ index 948467b..82f41e6 100644
 +   memcpy(data + 0x148, &anonymous_owner, sizeof(anonymous_owner));
 +   int err = 0;
 +   if ((err = copyout("apfs", request.type, 5)) == 0 &&
-+       (err = copyout(base, request.path, strlen(base) + 1)) == 0 &&
++       (err = copyout(spots[spot], request.path, strlen(spots[spot]) + 1)) == 0 &&
 +       (err = copyout(devpath, spec, strlen(devpath) + 1)) == 0 &&
 +       (err = copyout(data, request.data, sizeof(data))) == 0)
 +    err = mount(p, &request, &result);
 +   rmx1901_win_mount[extra] = err;
++   if (!err) {
++    uint32_t found = 0, top = 0;
++    for (uint32_t j = 1; j <= 64; j++) {
++     vnode_t sv = NULLVP;
++     snprintf(dir, sizeof(dir),
++         "%s/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.%02u",
++         spots[spot], j);
++     if (vnode_lookup(dir, 0, &sv, ctx)) continue;
++     vnode_put(sv);
++     found++;
++     top = j;
++    }
++    rmx1901_win_parts[extra][0] = found;
++    rmx1901_win_parts[extra][1] = top;
++    spot++;
++   }
 +   extra++;
 +  }
 + }

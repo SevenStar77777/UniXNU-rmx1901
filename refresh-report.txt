@@ -169,3 +169,26 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    15e80df..762067f  HEAD -> main
 push_ok=1
+head=fd53444
+curl_rc=0 dest=patches/package/rmx1901-cryptex-m44.patch bytes=57253
+patches/package/rmx1901-cryptex-m44.patch: cdn b1f7ff2212bb638dd183162c370f6b86 want b1f7ff2212bb638dd183162c370f6b86
+copied=1
+curl_rc=0 dest=patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch bytes=4835
+patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn ed1d4c4143c4ac04b58ce2f42c85dd30 want ed1d4c4143c4ac04b58ce2f42c85dd30
+copied=1
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 53c2225] patch: m68 adds the shared-region trace
+ 2 files changed, 82 insertions(+), 14 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   fd53444..53c2225  HEAD -> main
+push_ok=1

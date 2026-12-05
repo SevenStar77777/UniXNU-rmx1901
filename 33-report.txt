@@ -671,3 +671,16 @@ guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant
 run_id=47509993613
 conclusion=failure
 --- errors ---
+chain33 m18 decmpfs dispatch counters
+head=42194ff
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+changed=package/Rmx1901WindowKick.cpp 
+relevant=1
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant=1
+run_id=47511356365
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52563968 sha=dea0e1fc859fcd89360f1b601ca1879ddd57619c2f91fe554fbd4e5908797e34
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47511356365

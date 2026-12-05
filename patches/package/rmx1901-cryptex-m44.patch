@@ -1,5 +1,5 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..0fe5558 100644
+index 4a1ce33..5bc9a7c 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
 @@ -261,6 +261,21 @@ char native_p1_abort_msg[192];
@@ -43,7 +43,7 @@ index 4a1ce33..0fe5558 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +611,31 @@ static void draw(unsigned now) {
+@@ -594,11 +611,34 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -58,32 +58,35 @@ index 4a1ce33..0fe5558 100644
 +      // m47: what the mounted volume holds, on the path that was mounted. S/u/b = <base>/System,
 +      // <base>/usr, <base>/bin; A/P = <base>/Applications, <base>/private; d/v = the dyld cache
 +      // directory and CoreServices/SystemVersion.plist. All zero means a real SystemOS root.
-+      snprintf(b,sizeof(b),"P1M %.14s l=%x c=%x S=%x u=%x b=%x",
-+        rmx1901_cryptex_path,rmx1901_cryptex_lib_err,rmx1901_cryptex_cache_err,
-+        rmx1901_cryptex_probe[0],rmx1901_cryptex_probe[1],rmx1901_cryptex_probe[2]);
++      // m50: which point was mounted and what mount(2) said about it.
++      snprintf(b,sizeof(b),"P1M %.14s me=%d u=%d",
++        rmx1901_cryptex_path,rmx1901_cryptex_mount_status,rmx1901_cryptex_union);
        line(29,b,0xff00ff88);
 +      // m48: k/K/m = the arm64 cache under its three names in this image; d/k/c = usr/lib/dyld,
 +      // usr/lib/system/libsystem_kernel.dylib and System/Library/dyld.
-+      snprintf(b,sizeof(b),"P1L k=%x K=%x m=%x d=%x n=%x y=%x",
-+        rmx1901_cryptex_probe[8],rmx1901_cryptex_probe[9],rmx1901_cryptex_probe[10],
-+        rmx1901_cryptex_probe[11],rmx1901_cryptex_probe[12],rmx1901_cryptex_probe[13]);
++      // m50: the canonical paths dyld resolves on its own, asked at the root: k = the arm64
++      // cache file (0 here is the whole point of this round), c = its directory,
++      // v = CoreServices/SystemVersion.plist, d = System/Library/dyld.
++      snprintf(b,sizeof(b),"P1C k=%x c=%x v=%x d=%x",
++        rmx1901_cryptex_probe[0],rmx1901_cryptex_probe[1],
++        rmx1901_cryptex_probe[2],rmx1901_cryptex_probe[3]);
 +      line(27,b,0xff00ff88);
 +      // m49: the same names at the root level after the rootfs union, which is what launchd
 +      // and dyld actually resolve: y = /usr/lib/dyld, l = /usr/lib/libSystem.B.dylib,
 +      // s = /sbin/launchd, b = /bin, k = the arm64 dyld cache; o = mount(2)'s errno for the
 +      // rootfs volume (-2 = never ran).
-+      snprintf(b,sizeof(b),"P1R y=%x l=%x s=%x b=%x k=%x o=%d",
-+        rmx1901_cryptex_probe[2],rmx1901_cryptex_probe[3],rmx1901_cryptex_probe[4],
-+        rmx1901_cryptex_probe[5],rmx1901_cryptex_probe[6],rmx1901_osroot_err);
++      snprintf(b,sizeof(b),"P1R y=%x l=%x s=%x b=%x",
++        rmx1901_cryptex_probe[4],rmx1901_cryptex_probe[5],rmx1901_cryptex_probe[6],
++        rmx1901_cryptex_probe[7]);
 +      line(26,b,0xff00ff88);
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..8da76fa 100644
+index 948467b..c9b2af0 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,259 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,159 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -126,9 +129,6 @@ index 948467b..8da76fa 100644
 + user_addr_t scratch = (user_addr_t)scratch_addr;
 + user_addr_t *init_envp = (user_addr_t *)envp_out;
 + static const char volume[] = "8846FE78-2910-4297-AF97-D59BB6F8FC16";
-+ static const char *const candidates[] = {
-+  "/private/preboot", "/System/Cryptexes/OS", "/private", "/",
-+ };
 + char device_path[64] = {0};
 + char base[32] = {0};
 + char probe[176];
@@ -140,13 +140,13 @@ index 948467b..8da76fa 100644
 + user_addr_t env_second = scratch + 0x480;
 + user_addr_t env_vector = scratch + 0x500;
 + user64_addr_t vector[3];
-+ uint64_t mount_flags = MNT_RDONLY;
++ uint64_t mount_flags = MNT_RDONLY | MNT_UNION;
 + uint16_t mount_mode = 1;
 + uint32_t anonymous_owner = 99;
 + struct mount_args request = {.type = scratch + 0x100, .path = scratch + 0x120,
-+     .flags = MNT_RDONLY, .data = scratch + 0x200};
++     .flags = MNT_RDONLY | MNT_UNION, .data = scratch + 0x200};
 + int32_t result = 0;
-+ int allow = 0, error = 0, union_mount = -1;
++ int allow = 0, error = 0;
 + dev_t device = NODEV;
 + vnode_t vp = NULLVP;
 + vfs_context_t ctx;
@@ -161,25 +161,15 @@ index 948467b..8da76fa 100644
 + }
 + rmx1901_cryptex_device = (uint32_t)device;
 + rmx1901_cryptex_stage = 1;
-+ // The first mount point this root really has. "/" is not mounted here: it is the union
-+ // fallback below, because a plain mount over "/" would hide the root launchd comes from.
-+ ctx = vfs_context_current();
-+ for (int i = 0; i < 3; i++) {
-+  if (!vnode_lookup(candidates[i], 0, &vp, ctx)) {
-+   vnode_put(vp);
-+   vp = NULLVP;
-+   union_mount = i;
-+   strlcpy(base, candidates[i], sizeof(base));
-+   break;
-+  }
-+ }
-+ if (union_mount < 0) {
-+  union_mount = 4;
-+  strlcpy(base, "/", sizeof(base));
-+  mount_flags |= MNT_UNION;
-+  request.flags |= MNT_UNION;
-+ }
-+ rmx1901_cryptex_union = union_mount;
++ // m50: m49 settled the layout. The volume m49 mounted over "/" came back EBUSY, which is
++ // the answer to what this root is: 04769D26 is already mounted here, so the root boots from
++ // the rootfs itself and it carries /usr/lib/dyld, /sbin/launchd and /bin. What it does not
++ // carry is /System/Library/Caches/com.apple.dyld - that tree lives on the System volume
++ // (8846FE78), which m48 proved holds the arm64 shared cache and nothing under /usr.
++ // So mount that volume over /System as a union: dyld then finds its cache on the canonical
++ // path it looks at by itself, with no env var and no mount-point guesswork involved.
++ strlcpy(base, "/System", sizeof(base));
++ rmx1901_cryptex_union = 0;
 + strlcpy(rmx1901_cryptex_path, base, sizeof(rmx1901_cryptex_path));
 + memset(data, 0, sizeof(data));
 + memcpy(data, &spec, sizeof(spec));
@@ -198,18 +188,19 @@ index 948467b..8da76fa 100644
 + rmx1901_cryptex_mount_status = error;
 + if (error) goto done;
 + rmx1901_cryptex_stage = 3;
-+ // m47: walk the volume that was just mounted. A full SystemOS root answers all of these;
-+ // an empty or mis-attached mount answers ENOENT across the board, which is what m46 showed.
++ ctx = vfs_context_current();
++ // A: the canonical paths dyld resolves on its own. All four are asked at the root, not
++ // under a mount point. probe[0] zero is the one that matters: it is the cache file dyld
++ // opens first, and the reason launchd has been aborting since m40.
 + {
-+  static const char *const children[] = {
-+   "/System", "/usr", "/bin", "/Applications",
++  static const char *const canonical[] = {
++   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64",
 +   "/System/Library/Caches/com.apple.dyld",
 +   "/System/Library/CoreServices/SystemVersion.plist",
-+   "/private", "/System/Cryptexes",
++   "/System/Library/dyld",
 +  };
-+  for (unsigned i = 0; i < 8; i++) {
-+   snprintf(probe, sizeof(probe), "%s%s", base, children[i]);
-+   int err = vnode_lookup(probe, 0, &vp, ctx);
++  for (unsigned i = 0; i < 4; i++) {
++   int err = vnode_lookup(canonical[i], 0, &vp, ctx);
 +   rmx1901_cryptex_probe[i] = (uint32_t)err;
 +   if (!err) {
 +    vnode_put(vp);
@@ -217,111 +208,25 @@ index 948467b..8da76fa 100644
 +   }
 +  }
 + }
-+ // m48: the names this image really uses. The image is the A10 build, so its cache is the
-+ // arm64 one (the whole image has no arm64e string) and libSystem sits beside dyld.
++ // B: what the rootfs itself has, unchanged by the union above. y=0 and s=0 come from m49;
++ // l is the file dyld aborts on when the cache cannot answer for it.
 + {
-+  static const char *const names[] = {
-+   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64",
-+   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.development",
-+   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.map",
-+   "/usr/lib/dyld",
-+   "/usr/lib/system/libsystem_kernel.dylib",
-+   "/System/Library/dyld",
++  static const char *const rootfiles[] = {
++   "/usr/lib/dyld", "/usr/lib/libSystem.B.dylib", "/sbin/launchd", "/bin",
 +  };
-+  for (unsigned i = 0; i < 6; i++) {
-+   snprintf(probe, sizeof(probe), "%s%s", base, names[i]);
-+   int err = vnode_lookup(probe, 0, &vp, ctx);
-+   rmx1901_cryptex_probe[8 + i] = (uint32_t)err;
++  for (unsigned i = 0; i < 4; i++) {
++   int err = vnode_lookup(rootfiles[i], 0, &vp, ctx);
++   rmx1901_cryptex_probe[4 + i] = (uint32_t)err;
 +   if (!err) {
 +    vnode_put(vp);
 +    vp = NULLVP;
 +   }
 +  }
 + }
-+ // m49: the rootfs volume itself. m48 proved the 8846 volume is only the System partition:
-+ // /usr exists but holds neither dyld nor libSystem. The 04769D26 volume is the real rootfs,
-+ // so mount it over "/" as a union (the m44 shape that mounted cleanly) and then ask the same
-+ // names at the root level - that is exactly what launchd and dyld will see when they run.
-+ {
-+  static const char osroot[] = "04769D26-2CA0-4825-B443-E2E5F88300F2";
-+  char osdev[64] = {0};
-+  dev_t osdevice = NODEV;
-+  int32_t osresult = 0;
-+  int oserr = -2;
-+  if (native_verified_block_volume_device(osroot, &osdevice, osdev, sizeof(osdev))) {
-+   uint8_t osdata[0x150];
-+   struct mount_args osrequest = {.type = scratch + 0x600, .path = scratch + 0x620,
-+       .flags = MNT_RDONLY | MNT_UNION, .data = scratch + 0x660};
-+   user64_addr_t osspec = scratch + 0x640;
-+   uint64_t osflags = MNT_RDONLY | MNT_UNION;
-+   memset(osdata, 0, sizeof(osdata));
-+   memcpy(osdata, &osspec, sizeof(osspec));
-+   memcpy(osdata + 8, &osflags, sizeof(osflags));
-+   memcpy(osdata + 16, &mount_mode, sizeof(mount_mode));
-+   memcpy(osdata + 0x144, &anonymous_owner, sizeof(anonymous_owner));
-+   memcpy(osdata + 0x148, &anonymous_owner, sizeof(anonymous_owner));
-+   if (!(oserr = copyout("apfs", osrequest.type, 5)) &&
-+       !(oserr = copyout("/", osrequest.path, 2)) &&
-+       !(oserr = copyout(osdev, osspec, strlen(osdev) + 1)) &&
-+       !(oserr = copyout(osdata, osrequest.data, sizeof(osdata)))) {
-+    oserr = mount(p, &osrequest, &osresult);
-+   }
-+  } else {
-+   oserr = ENOENT;
-+  }
-+  rmx1901_osroot_err = oserr;
-+ }
-+ // m49: the same names at the root level, i.e. what the kernel's exec of /sbin/launchd and
-+ // dyld's own search will actually see after the rootfs union above.
-+ {
-+  static const char *const rootnames[] = {
-+   "/usr/lib/dyld",
-+   "/usr/lib/libSystem.B.dylib",
-+   "/sbin/launchd",
-+   "/bin",
-+   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64",
-+  };
-+  ctx = vfs_context_current();
-+  for (unsigned i = 0; i < 5; i++) {
-+   int err = vnode_lookup(rootnames[i], 0, &vp, ctx);
-+   rmx1901_cryptex_probe[2 + i] = (uint32_t)err;
-+   if (!err) {
-+    vnode_put(vp);
-+    vp = NULLVP;
-+   }
-+  }
-+ }
-+ // Probes run under the mount point that was used, so they ask the volume itself.
-+ ctx = vfs_context_current();
-+ snprintf(probe, sizeof(probe), "%s/usr/lib/libSystem.B.dylib", base);
-+ error = vnode_lookup(probe, 0, &vp, ctx);
-+ rmx1901_cryptex_lib_err = (uint32_t)error;
-+ if (!error) {
-+  vnode_put(vp);
-+  vp = NULLVP;
-+ }
-+ // c = 0 when dyld_shared_cache_arm64e is there, 1 when only the internal-build name
-+ // dyld_shared_cache_arm64e.development is (the dyld strings in this image build that
-+ // suffix at run time), otherwise the lookup errno.
-+ snprintf(probe, sizeof(probe),
-+     "%s/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64e", base);
-+ error = vnode_lookup(probe, 0, &vp, ctx);
-+ if (error == ENOENT) {
-+  snprintf(probe, sizeof(probe),
-+      "%s/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64e.development", base);
-+  if (!vnode_lookup(probe, 0, &vp, ctx)) {
-+   error = 1;
-+  }
-+ }
-+ rmx1901_cryptex_cache_err = (uint32_t)error;
-+ if (!error || error == 1) {
-+  vnode_put(vp);
-+  vp = NULLVP;
-+ }
-+ // Hand dyld the two paths the core mount passes: the cache directory under the mount
-+ // point it just mounted, and the same tree as a fallback library path.
-+ snprintf(env_cache, sizeof(env_cache), "DYLD_SHARED_CACHE_DIR=%s/System/Library/Caches/com.apple.dyld", base);
-+ snprintf(env_fallback, sizeof(env_fallback), "DYLD_FALLBACK_LIBRARY_PATH=%s/usr/lib", base);
++ // Belt and braces: the same two paths the core mount passes, now at their real locations.
++ snprintf(env_cache, sizeof(env_cache),
++     "DYLD_SHARED_CACHE_DIR=/System/Library/Caches/com.apple.dyld");
++ snprintf(env_fallback, sizeof(env_fallback), "DYLD_FALLBACK_LIBRARY_PATH=/usr/lib");
 + vector[0] = env_first;
 + vector[1] = env_second;
 + vector[2] = USER_ADDR_NULL;
@@ -330,8 +235,6 @@ index 948467b..8da76fa 100644
 +     (error = copyout(vector, env_vector, sizeof(vector))) != 0) goto done;
 + *init_envp = env_vector;
 + rmx1901_cryptex_stage = 4;
-+ // Same bit the core owner chain sets after its authorized mounts: no ignition blob is
-+ // required of dyld, which is the requirement m40 caught launchd aborting on.
 + dyld_flags |= UINT64_C(8);
 + commpage_update_dyld_flags(dyld_flags);
 + rmx1901_cryptex_stage = 5;

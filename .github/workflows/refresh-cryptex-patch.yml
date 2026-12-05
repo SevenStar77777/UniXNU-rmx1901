@@ -36,7 +36,7 @@ jobs:
             [ "$got" = "$want" ] && cp /tmp/asset "$dest" && echo "copied=1" || echo "copied=0"
           }
           fetch "https://aka.doubaocdn.com/s/ZeizU3neNT" "c47bf6ba54c2ff3525c2a40a0172109b" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/7X2yHnO3PN" "0f21c1e96bcf81f6b237b49b5baf4152" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/DCnhPrcqHe" "0f21c1e96bcf81f6b237b49b5baf4152" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"

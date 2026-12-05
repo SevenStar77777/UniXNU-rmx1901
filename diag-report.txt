@@ -1,23 +1,47 @@
-########## art/unixnu-rmx1901-logs-1/archive-01-build-corecrypto-14.log
-529 kernel C sources; 0 failures
-Internal unregistered provider archive: libcorecrypto_kernel_noasm.a
-External names absent from kernel: []
-Globals shared with kernel: 63; initialization and intact selftests are still required
-
-########## art/unixnu-rmx1901-logs-1/archive-02-build-corecrypto-14.log
-529 kernel C sources; 0 failures
-Internal unregistered provider archive: libcorecrypto_kernel_noasm-namespaced.a
-External names absent from kernel: []
-Globals shared with kernel: 0; initialization and intact selftests are still required
-
-########## art/unixnu-rmx1901-logs-1/archive-05-build-libpthread-kernel.log
-Cloning into '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/libpthread-work'...
-Matching libpthread: 3 real C sources + bootstrap, ARM64/iOS 17 audit, no unavailable kernel names
-
-########## art/unixnu-rmx1901-logs-1/archive-06-build-rmx1901-probes.log
-rmx1901 probes: -Werror build and actual ARM64/iOS 17 object audit passed
-
-########## art/unixnu-rmx1901-logs-1/archive-07-build-boot-progress.log
+kernel.log lines=342694
+--- patch-ish lines in kernel.log ---
+2:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:485:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+5:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:487:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+9:In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:10:
+17:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:60:18: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+22:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:67:7: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
+26:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootWatchdogPolicy.c:103:20: warning: declaration shadows a variable in the global scope [-Wshadow]
+--- kits/rmx1901 mentions in bootstrap log ---
+--- archive member list around LD in bootstrap ---
+LD_line=346537
+             LD mach.development.bcm2837.unstripped.noctf
+ld: warning: -new_linker is obsolete
+ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
+Undefined symbols for architecture arm64:
+  "_boot_progress_stage", referenced from:
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _sweet_ufs_rootdev in sweet_ufs.o
+      _vfs_mountroot in vfs_subr.o
+      _vfs_mountroot in vfs_subr.o
+      _vfs_mountroot in vfs_subr.o
+      _vfs_mountroot in vfs_subr.o
+      ...
+  "_native_mountroot_bdev", referenced from:
+      _vfs_mountroot in vfs_subr.o
+  "_native_mountroot_calls", referenced from:
+      _vfs_mountroot in vfs_subr.o
+  "_native_p1_c2_copyerr", referenced from:
+      _sysctl in kern_newsysctl.o
+  "_native_p1_c2_enter", referenced from:
+      _sysctl in kern_newsysctl.o
+  "_native_p1_c2_m0", referenced from:
+      _sysctl in kern_newsysctl.o
+  "_native_p1_c2_m1", referenced from:
+      _sysctl in kern_newsysctl.o
+  "_native_p1_c2_m2", referenced from:
+      _sysctl in kern_newsysctl.o
+  "_native_p1_c2_m3", referenced from:
+      _sysctl in kern_newsysctl.o
+  "_native_p1_c2_namelen", referenced from:
+--- first 30 lines of kernel.log ---
+Restored 0 omitted public headers from Apple; blob hashes verified
 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:485:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
   485 |           n+=(int)snprintf(b+n,sizeof(b)-n,"%d",ml_get_cpu_number(cpu_regs[c]));
       |                                         ~^
@@ -47,26 +71,3 @@ In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx19
       |                    ^
 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/sys/vmmeter.h:139:25: note: previous declaration is here
   139 | extern struct   vmtotal total;
-      |                         ^
-1 warning generated.
-PASS: strict source-kernel ARM64 boot diagnostic build
-
-########## art/unixnu-rmx1901-logs-1/archive-08-build-rmx1901-pmgr.log
-rmx1901 pmgr: -Werror build and actual ARM64/iOS 17 object audit passed
-
-########## art/unixnu-rmx1901-logs-1/archive-09-build-rmx1901-windows.log
-rmx1901 windows: -Werror build and actual ARM64/iOS 17 object audit passed
-
-########## art/unixnu-rmx1901-logs-1/archive-10-build-rmx1901-window-bindings.log
-bound absolute symbols: __ZN20IOBlockStorageDevice10gMetaClassE, __ZN20IOBlockStorageDevice11requestIdleEv, __ZN20IOBlockStorageDevice13doSetPriorityEP26IOBlockStorageDeviceExtentjh, __ZN20IOBlockStorageDevice13setPropertiesEP8OSObject, __ZN20IOBlockStorageDevice20doGetProvisionStatusEyyPjP35IOBlockStorageProvisionDeviceExtenty, __ZN20IOBlockStorageDevice4initEP12OSDictionary, __ZN20IOBlockStorageDevice7doUnmapEP26IOBlockStorageDeviceExtentjj, __ZN20IOBlockStorageDeviceC2EPK11OSMetaClass, __ZN20IOBlockStorageDeviceD2Ev, __ZNK20IOBlockStorageDevice11getPropertyEPK8OSSymbol, __ZTV20IOBlockStorageDevice
-PASS: Rmx1901WindowPublisher bound to 11 original IOStorageFamily symbols
-
-########## art/unixnu-rmx1901-logs-1/component-ArmCpu.log
-ArmCpu: -Werror build and arm64-apple-ios17.0 object audit passed
-
-########## art/unixnu-rmx1901-logs-1/component-ArmDTPlatform.log
-ArmDTPlatform: -Werror build and arm64-apple-ios17.0 object audit passed
-
-########## art/unixnu-rmx1901-logs-1/storage-headers.log
-PASS: 19 public IOStorageFamily headers prepared at e45fbe30a7879e0b16e26dddb78538f1b00e0bff
-

@@ -15,8 +15,8 @@ permissions:
   contents: write
 
 env:
-  PATCH_URL: https://aka.doubaocdn.com/s/VWWYYYKCVI
-  PATCH_MD5: c975948f69d411ebfe61cf4508dd7664
+  PATCH_URL: https://aka.doubaocdn.com/s/hJBoV8LJTz
+  PATCH_MD5: b3d5913f63e3dc49ba82cf81687f3a63
   PATCH_PATH: patches/package/rmx1901-cryptex-m44.patch
 
 jobs:
@@ -39,5 +39,5 @@ jobs:
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add "$PATCH_PATH"
-          git commit -m "patch: m51 union the System volume over / so the cache lands on the canonical path" || echo "nothing to commit"
+          git commit -m "patch: m52 print dyld's abort payload with the cache in place" || echo "nothing to commit"
           git push origin HEAD:main

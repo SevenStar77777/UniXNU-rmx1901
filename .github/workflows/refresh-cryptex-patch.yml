@@ -1,18 +1,19 @@
-name: refresh the device patches
+name: refresh the device patches, then build
 
 # The patches are too large (and in one case too long) to land through the commit API reliably, so
-# they are published on the build CDN and copied in here. A push carrying them from this job does
-# not start a build (GITHUB_TOKEN commits are not events), so the build is started by the note file
-# next to them.
+# they are published on the build CDN and copied in here. This job then dispatches the kernel build
+# itself, because a commit made by GITHUB_TOKEN does not raise a push event for any other workflow.
 on:
   push:
     branches: [main]
     paths:
       - ".github/workflows/refresh-cryptex-patch.yml"
+      - "patches/package/*-note.txt"
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   refresh:
@@ -41,3 +42,7 @@ jobs:
           git add -A patches
           git commit -m "patch: m61 namei trace for pid 1's dyld lookups, census spelled from the cache name" || echo "nothing to commit"
           git push origin HEAD:main
+      - name: dispatch the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run unixnu-kernel.yml --ref main

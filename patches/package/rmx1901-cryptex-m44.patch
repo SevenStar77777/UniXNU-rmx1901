@@ -1,8 +1,8 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..235bfe5 100644
+index 4a1ce33..d1b48de 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -257,10 +257,36 @@ volatile uint64_t native_p1_abort_code;
+@@ -257,10 +257,50 @@ volatile uint64_t native_p1_abort_code;
  volatile uint32_t native_p1_abort_len;
  volatile uint32_t native_p1_abort_psz;
  char native_p1_abort_msg[192];
@@ -15,6 +15,20 @@ index 4a1ce33..235bfe5 100644
 +char rmx1901_cache_head[20];
 +uint64_t rmx1901_cache_size;
 +int rmx1901_cache_r0 = -1, rmx1901_cache_r1 = -1;
++/* m55: a 4.7 MB cache that answers reads 1 MiB in is not a shell, but size alone cannot say
++ * whether 4.7 MB is everything dyld was supposed to get. The cache header carries its own
++ * ledger: mappingCount mappings with byte sizes and imagesCount images. A file trimmed to its
++ * table of contents keeps a small size while still declaring hundreds of megabytes of mappings;
++ * a whole cache declares roughly 1.4 GB and ~3000 images. ls counts how often the name dyld
++ * failed on ("libSystem.B.dylib") appears inside the file itself.
++ */
++uint32_t rmx1901_cache_maps, rmx1901_cache_images, rmx1901_cache_ls;
++uint64_t rmx1901_cache_mapbytes;
++/* Siblings next to it, in KiB, -1 when the name is not there: .01 proves this is a split cache
++ * whose data lives in numbered parts, arm64e proves the arch actually in use, .symbols is what a
++ * debug-built cache carries.
++ */
++int64_t rmx1901_cache_sib[3] = {-1, -1, -1};
 +uint32_t rmx1901_launchd_ct, rmx1901_launchd_st;
 +uint64_t rmx1901_launchd_size;
  /* m43: filled by the kernel's path probe at pid 1's abort. 0xee = never probed. */
@@ -39,7 +53,7 @@ index 4a1ce33..235bfe5 100644
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -543,11 +569,13 @@ static void draw(unsigned now) {
+@@ -543,11 +583,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -58,7 +72,7 @@ index 4a1ce33..235bfe5 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +622,32 @@ static void draw(unsigned now) {
+@@ -594,11 +636,36 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -84,22 +98,26 @@ index 4a1ce33..235bfe5 100644
 +      // the panel now asks the two files what they are: the cache's own header (arch is in it)
 +      // and launchd's Mach-O cputype/cpusubtype, plus both sizes. arm64e userland against an
 +      // arm64 cache is exactly the failure that looks like this.
-+      snprintf(b,sizeof(b),"P1C %.16s",rmx1901_cache_head);
++      // m55: the two headers answered the arch question (both arm64) and left the size question:
++      // 4.7 MB against a full cache's ~1.4 GB. Rows 26/27 now print the cache's own ledger
++      // (mappings, images, their summed bytes, and how often libSystem.B.dylib appears in the
++      // file) plus the three sibling names that would prove it is a split cache.
++      snprintf(b,sizeof(b),"P1H m=%u n=%u t=%lluM ls=%u",
++        rmx1901_cache_maps,rmx1901_cache_images,
++        (unsigned long long)(rmx1901_cache_mapbytes >> 20),rmx1901_cache_ls);
 +      line(26,b,0xffffaa00);
-+      snprintf(b,sizeof(b),"P1L ct=%x st=%x",rmx1901_launchd_ct,rmx1901_launchd_st);
++      snprintf(b,sizeof(b),"P1S 01=%lldK e=%lldK sy=%lldK",
++        (long long)rmx1901_cache_sib[0],(long long)rmx1901_cache_sib[1],
++        (long long)rmx1901_cache_sib[2]);
 +      line(27,b,0xffffaa00);
-+      snprintf(b,sizeof(b),"P1Z csz=%llu r0=%d r1=%d l=%lluK",
-+        (unsigned long long)rmx1901_cache_size,rmx1901_cache_r0,rmx1901_cache_r1,
-+        (unsigned long long)(rmx1901_launchd_size >> 10));
-+      line(28,b,0xffffaa00);
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..2daac90 100644
+index 948467b..ed26039 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,230 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,300 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -121,6 +139,9 @@ index 948467b..2daac90 100644
 +extern char rmx1901_cache_head[20];
 +extern uint64_t rmx1901_cache_size;
 +extern int rmx1901_cache_r0, rmx1901_cache_r1;
++extern uint32_t rmx1901_cache_maps, rmx1901_cache_images, rmx1901_cache_ls;
++extern uint64_t rmx1901_cache_mapbytes;
++extern int64_t rmx1901_cache_sib[3];
 +extern uint32_t rmx1901_launchd_ct, rmx1901_launchd_st;
 +extern uint64_t rmx1901_launchd_size;
 +extern uint64_t dyld_flags;
@@ -305,6 +326,73 @@ index 948467b..2daac90 100644
 +    rmx1901_launchd_st = st;
 +    rmx1901_launchd_size = size;
 +   }
++  }
++ }
++ // m55: m54 closed the "is anything there" question - 4,931,520 bytes, both probes returned 0 -
++ // so the file is real and deep, just small. The header can then answer whether 4.7 MB was ever
++ // meant to be the whole cache: mappingOffset/mappingCount/imagesCount are the cache's own ledger,
++ // and the summed mapping sizes say how big the cache claims to be. The same pass counts the name
++ // dyld complained about inside the file, and looks for the sibling names that would mean this is
++ // a split cache whose data lives in numbered parts.
++ {
++  static const char *const sibs[3] = {
++   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.01",
++   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64e",
++   "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.symbols",
++  };
++  vnode_t cv = NULLVP;
++  for (unsigned i = 0; i < 3; i++) {
++   struct vnode_attr va;
++   vnode_t sv = NULLVP;
++   if (vnode_lookup(sibs[i], 0, &sv, ctx)) continue;
++   VATTR_INIT(&va);
++   VATTR_WANTED(&va, va_data_size);
++   rmx1901_cache_sib[i] = vnode_getattr(sv, &va, ctx) ? -1 : (int64_t)(va.va_data_size >> 10);
++   vnode_put(sv);
++  }
++  if (!vnode_lookup("/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64", 0, &cv,
++      ctx)) {
++   uint8_t hb[0x400];
++   memset(hb, 0, sizeof(hb));
++   if (vn_rdwr(UIO_READ, cv, (caddr_t)hb, sizeof(hb), 0, UIO_SYSSPACE, IO_NODELOCKED,
++       vfs_context_ucred(ctx), NULL, p) == 0) {
++    uint32_t moff = 0, mcnt = 0, icnt = 0;
++    uint64_t mbytes = 0;
++    memcpy(&moff, hb + 0x10, sizeof(moff));
++    memcpy(&mcnt, hb + 0x14, sizeof(mcnt));
++    memcpy(&icnt, hb + 0x1c, sizeof(icnt));
++    if (mcnt && mcnt < 64 && moff >= 0x20 && moff + (uint64_t)mcnt * 32 <= sizeof(hb)) {
++     for (uint32_t i = 0; i < mcnt; i++) {
++      uint64_t sz = 0;
++      memcpy(&sz, hb + moff + i * 32 + 8, sizeof(sz));
++      mbytes += sz;
++     }
++    } else {
++     mcnt = 0;
++    }
++    rmx1901_cache_maps = mcnt;
++    rmx1901_cache_images = icnt;
++    rmx1901_cache_mapbytes = mbytes;
++   }
++   {
++    static uint8_t win[0x8000 + 24];
++    static const char needle[] = "libSystem.B.dylib";
++    const uint32_t need = (uint32_t)(sizeof(needle) - 1);
++    uint64_t lim = rmx1901_cache_size;
++    uint32_t hits = 0;
++    if (lim > (96ULL << 20)) lim = 96ULL << 20;
++    for (uint64_t off = 0; off < lim; off += 0x8000) {
++     uint32_t want = (uint32_t)((lim - off) < 0x8000 ? (lim - off) : 0x8000);
++     if (!want) break;
++     memset(win, 0, sizeof(win));
++     if (vn_rdwr(UIO_READ, cv, (caddr_t)win, want, off, UIO_SYSSPACE, IO_NODELOCKED,
++         vfs_context_ucred(ctx), NULL, p) != 0) break;
++     for (uint32_t i = 0; i + need <= want; i++)
++      if (win[i] == 'l' && !memcmp(win + i, needle, need)) hits++;
++    }
++    rmx1901_cache_ls = hits;
++   }
++   vnode_put(cv);
 +  }
 + }
 + // Belt and braces: the same two paths the core mount passes, now at their real locations.

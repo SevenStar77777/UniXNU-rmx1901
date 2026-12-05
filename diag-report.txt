@@ -1,73 +1,42 @@
-kernel.log lines=342694
---- patch-ish lines in kernel.log ---
-2:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:485:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-5:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:487:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-9:In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:10:
-17:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:60:18: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-22:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:67:7: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-26:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootWatchdogPolicy.c:103:20: warning: declaration shadows a variable in the global scope [-Wshadow]
---- kits/rmx1901 mentions in bootstrap log ---
---- archive member list around LD in bootstrap ---
-LD_line=346537
-             LD mach.development.bcm2837.unstripped.noctf
-ld: warning: -new_linker is obsolete
-ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-Undefined symbols for architecture arm64:
-  "_boot_progress_stage", referenced from:
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _sweet_ufs_rootdev in sweet_ufs.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      _vfs_mountroot in vfs_subr.o
-      ...
-  "_native_mountroot_bdev", referenced from:
-      _vfs_mountroot in vfs_subr.o
-  "_native_mountroot_calls", referenced from:
-      _vfs_mountroot in vfs_subr.o
-  "_native_p1_c2_copyerr", referenced from:
-      _sysctl in kern_newsysctl.o
-  "_native_p1_c2_enter", referenced from:
-      _sysctl in kern_newsysctl.o
-  "_native_p1_c2_m0", referenced from:
-      _sysctl in kern_newsysctl.o
-  "_native_p1_c2_m1", referenced from:
-      _sysctl in kern_newsysctl.o
-  "_native_p1_c2_m2", referenced from:
-      _sysctl in kern_newsysctl.o
-  "_native_p1_c2_m3", referenced from:
-      _sysctl in kern_newsysctl.o
-  "_native_p1_c2_namelen", referenced from:
---- first 30 lines of kernel.log ---
-Restored 0 omitted public headers from Apple; blob hashes verified
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:485:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-  485 |           n+=(int)snprintf(b+n,sizeof(b)-n,"%d",ml_get_cpu_number(cpu_regs[c]));
-      |                                         ~^
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootProgress.c:487:42: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-  487 |           n+=(int)snprintf(b+n,sizeof(b)-n,"|DT cfg=%u cpu=%u dev=%u bus=%u nv=%u",
-      |                                         ~^
-2 warnings generated.
-In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:10:
-In file included from /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_map.h:92:
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_object.h:660:21: warning: implicit conversion changes signedness: 'int' to 'unsigned int' [-Wsign-conversion]
-  660 |         object->purgable = value;
-      |                          ~ ^~~~~
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/osfmk/vm/vm_object.h:749:28: warning: implicit conversion changes signedness: 'int' to 'unsigned int' [-Wsign-conversion]
-  749 |         object->no_pager_reason = value;
-      |                                 ~ ^~~~~
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:60:18: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-   60 |  unsigned long n=snprintf(out,capacity,"p%d %.20s sig%u PC%llx LR%llx E%llx F%llx +%llx bt",
-      |                ~ ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-   61 |   f.pid,f.name,signal,f.pc,f.lr,f.esr,f.far,f.slide);
-      |   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootFaultProbe.c:67:7: warning: implicit conversion changes signedness: 'int' to 'unsigned long' [-Wsign-conversion]
-   67 |    n+=snprintf(out+n,capacity-n," %llx",pair[1]);
-      |     ~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-4 warnings generated.
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/rmx1901/BootWatchdogPolicy.c:103:20: warning: declaration shadows a variable in the global scope [-Wshadow]
-  103 |  for(size_t sent=0,total=strlen(policy);sent<total;) {
-      |                    ^
-/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/sys/vmmeter.h:139:25: note: previous declaration is here
-  139 | extern struct   vmtotal total;
+########## run 47521068188  art/unixnu-rmx1901-logs-1/kernel-bootstrap.log  lines=346727
+--- platform path mentions ---
+1
+346537:ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
+--- BootProgress object on the link ---
+--- how the link line is composed ---
+--- undefined count ---
+1
+--- first 12 lines ---
+/usr/local/bin/cmake  -GNinja 	-DCMAKE_MAKE_PROGRAM=/usr/local/bin/ninja -DSRCROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a -DOBJROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability		\
+											-DSYMROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability -DDSTROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot -DDRIVERKIT=0														\
+											-DSYSTEM_PREFIX= -DCONFIG_EXCLAVEKIT=0											\
+											-DCONFIG_EXCLAVECORE=0 -DINSTALL_KERNEL_HEADERS="1" \
+											-S /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a -B /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability
+-- SRCROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a"
+-- DSTROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot"
+-- OBJROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
+-- SYMROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
+-- APPLE_INTERNAL="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/AppleInternal"
+-- CMAKE_CURRENT_BINARY_DIR="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
+-- USR_LOCAL_LIBEXEC="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/libexec"
+########## run 47524247006  art/unixnu-rmx1901-logs-1/kernel-bootstrap.log  lines=346656
+--- platform path mentions ---
+1
+346539:ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
+--- BootProgress object on the link ---
+--- how the link line is composed ---
+--- undefined count ---
+1
+--- first 12 lines ---
+/usr/local/bin/cmake  -GNinja 	-DCMAKE_MAKE_PROGRAM=/usr/local/bin/ninja -DSRCROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a -DOBJROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability		\
+											-DSYMROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability -DDSTROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot -DDRIVERKIT=0														\
+											-DSYSTEM_PREFIX= -DCONFIG_EXCLAVEKIT=0											\
+											-DCONFIG_EXCLAVECORE=0 -DINSTALL_KERNEL_HEADERS="1" \
+											-S /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a -B /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability
+-- SRCROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a"
+-- DSTROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot"
+-- OBJROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
+-- SYMROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
+-- APPLE_INTERNAL="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/AppleInternal"
+-- CMAKE_CURRENT_BINARY_DIR="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
+-- USR_LOCAL_LIBEXEC="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/libexec"

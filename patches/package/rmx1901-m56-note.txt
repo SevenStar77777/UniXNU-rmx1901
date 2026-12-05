@@ -1,0 +1,27 @@
+m56: the 4.7 MB file is the front of a split cache - read the ledger dyld actually uses
+
+m55's panel said the 4.7 MB first file is not the whole story:
+  P1H m=1 n=0 t=0M ls=1
+  P1S 01=112032K e=-1K sy=669744K
+
+Everything in P1H is a bad reading of a good file: imagesCountOld (0x1c) is 0 on every cache
+built since the image list moved, and the mappingOffset slot (0x10) holds the header size, not a
+file offset - so "m=1 n=0 t=0M" described the header, not the cache. P1S is the real news: next
+to a 4.7 MB first file sit dyld_shared_cache_arm64.01 at 112032 KiB and .symbols at 669744 KiB.
+That is the shape of a real iOS 16 cache split into numbered parts, and it means the earlier
+"the cache is a stub" hypothesis was wrong.
+
+m56 reads the fields dyld itself reads:
+  row26 P1H hs=<header size> n=<images across all subcaches> sc=<subcache count> ls=<hits>
+        hs  0x10  header size - confirms which header this is
+        n   0x1c4 imagesCount across all subcaches (use instead of the 0x1c field)
+        sc  0x18c subcache array count; the array itself is at 0x188
+        ls  how often "libSystem.B.dylib" appears in the first file
+  row27 P1S 01=.. 02=.. 03=..   the first three numbered parts, -1 when absent
+  row28 P1B <first 12 bytes> h=<err> t=<err>
+        the first part opened and read at offset 0 and at size-16: a part that is present but
+        truncated answers the first and not the second
+
+If n is in the thousands the table of contents is complete and dyld's objection is about
+reaching the parts, not about which libraries the cache holds; if n is 0 the table of contents
+really is empty and the cache on this volume is not the cache this OS boots from.

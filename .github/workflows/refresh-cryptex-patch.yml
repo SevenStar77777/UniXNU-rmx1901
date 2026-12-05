@@ -34,13 +34,13 @@ jobs:
             echo "$dest: cdn $got want $want"
             [ "$got" = "$want" ] && cp /tmp/asset "$dest" && echo "copied=1" || echo "copied=0"
           }
-          fetch "https://aka.doubaocdn.com/s/UdI3XVahUV" "2b04d812ee40076d9bb73b887dcee778" "patches/package/rmx1901-cryptex-m44.patch"
+          fetch "https://aka.doubaocdn.com/s/CoTy7t6NVR" "bc705eefed7b5d8115cd3d3de23d0b14" "patches/package/rmx1901-cryptex-m44.patch"
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m64 prints the cache header words"; echo "commit_rc=$?"
+          git commit -m "patch: m65 reads the gating fields at their real offsets"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

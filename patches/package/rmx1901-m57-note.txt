@@ -1,0 +1,7 @@
+m57
+
+package/BootProgress.c, package/BootWatchdogPolicy.c
+
+- row 27 becomes a subcache census: every name dyld_shared_cache_arm64.01 .. .64 is looked up on the mounted SystemOS volume and reported as p=<parts found> mx=<highest index found> t=<summed MiB>. m56 said the header declares 52 parts; dyld maps all of them, so a volume carrying only the first few cannot serve a cache at all.
+- the otherwise useless DYLD_FALLBACK_LIBRARY_PATH slot now carries DYLD_SHARED_CACHE_DONT_VALIDATE=1, so dyld is not required to confirm a cached dylib against a file on disk that this image does not have.
+- row 26 unchanged (hs/n/sc/ls), row 28 cleared.

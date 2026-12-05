@@ -1,0 +1,25 @@
+m55: 4.7 MB with real depth - ask the cache's own ledger whether that is all of it
+
+m54's panel answered the stub question the other way:
+  P1Z csz=4931520 r0=0 r1=0 l=548K
+
+So the file holds its header, is 4,931,520 bytes long, and answers a read 1 MiB in. Nothing is
+zero-length and nothing is missing at the front. What size alone cannot decide is whether 4.7 MB
+was ever meant to be the whole cache: a full sharing cache for this OS is ~1.4 GB with ~3000
+images, and dyld still says "Library not loaded: /usr/lib/libSystem.B.dylib".
+
+The dyld cache header is its own ledger, so m55 asks it instead of guessing:
+  row26 P1H m=<mappingCount> n=<imagesCount> t=<summed mapping MB> ls=<hits>
+        m   number of mappings the header declares
+        n   number of images it claims to contain
+        t   the byte sizes of those mappings, summed - how big the cache says it is
+        ls  how often "libSystem.B.dylib" appears inside the file itself
+  row27 P1S 01=<KB> e=<KB> sy=<KB>     the three sibling names, -1 when absent
+        01  dyld_shared_cache_arm64.01   a split cache keeps its data in numbered parts
+        e   dyld_shared_cache_arm64e    the arch a newer userland would actually load
+        sy  dyld_shared_cache_arm64.symbols
+
+Three answers, three different next rounds: mappings summing to hundreds of MB means the file was
+trimmed to its table of contents and the real cache lives elsewhere in this image; a small sum
+with a small n means the cache is complete but was never going to answer for libSystem; and a
+sibling .01 or arm64e means the cache is split and dyld is being handed only one part of it.

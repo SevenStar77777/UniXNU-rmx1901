@@ -1,0 +1,24 @@
+head=8d0bc88
+curl_rc=0 dest=patches/package/rmx1901-cryptex-m44.patch bytes=38847
+patches/package/rmx1901-cryptex-m44.patch: cdn d12aa8e1f4ff15360fa9b41f3132a9b6 want d12aa8e1f4ff15360fa9b41f3132a9b6
+copied=1
+curl_rc=0 dest=patches/xnu/series bytes=9684
+patches/xnu/series: cdn 58137527e0d63e726bf7dfc4fa9dbfa3 want 58137527e0d63e726bf7dfc4fa9dbfa3
+copied=1
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+?? refresh-report.txt
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	refresh-report.txt
+
+nothing added to commit but untracked files present (use "git add" to track)
+commit_rc=1
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+Current branch main is up to date.
+Everything up-to-date
+push_ok=1

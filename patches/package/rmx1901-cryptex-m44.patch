@@ -83,10 +83,10 @@ index 4a1ce33..5bc9a7c 100644
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..e5567e6 100644
+index 948467b..3aec481 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,158 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,177 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -129,6 +129,12 @@ index 948467b..e5567e6 100644
 + user_addr_t scratch = (user_addr_t)scratch_addr;
 + user_addr_t *init_envp = (user_addr_t *)envp_out;
 + static const char volume[] = "8846FE78-2910-4297-AF97-D59BB6F8FC16";
++ // The cache directory as it really sits on 8846FE78 for each mount point: index 0 is the
++ // union over "/", index 1 the /System fallback where the volume's own System/ nests once more.
++ static const char *const caches[] = {
++  "/System/Library/Caches/com.apple.dyld",
++  "/System/System/Library/Caches/com.apple.dyld",
++ };
 + char device_path[64] = {0};
 + char base[32] = {0};
 + char env_cache[160];
@@ -160,32 +166,45 @@ index 948467b..e5567e6 100644
 + }
 + rmx1901_cryptex_device = (uint32_t)device;
 + rmx1901_cryptex_stage = 1;
-+ // m50: m49 settled the layout. The volume m49 mounted over "/" came back EBUSY, which is
-+ // the answer to what this root is: 04769D26 is already mounted here, so the root boots from
-+ // the rootfs itself and it carries /usr/lib/dyld, /sbin/launchd and /bin. What it does not
-+ // carry is /System/Library/Caches/com.apple.dyld - that tree lives on the System volume
-+ // (8846FE78), which m48 proved holds the arm64 shared cache and nothing under /usr.
-+ // So mount that volume over /System as a union: dyld then finds its cache on the canonical
-+ // path it looks at by itself, with no env var and no mount-point guesswork involved.
-+ strlcpy(base, "/System", sizeof(base));
-+ rmx1901_cryptex_union = 0;
-+ strlcpy(rmx1901_cryptex_path, base, sizeof(rmx1901_cryptex_path));
-+ memset(data, 0, sizeof(data));
-+ memcpy(data, &spec, sizeof(spec));
-+ memcpy(data + 8, &mount_flags, sizeof(mount_flags));
-+ memcpy(data + 16, &mount_mode, sizeof(mount_mode));
-+ memcpy(data + 0x144, &anonymous_owner, sizeof(anonymous_owner));
-+ memcpy(data + 0x148, &anonymous_owner, sizeof(anonymous_owner));
-+ if (!(error = copyout("apfs", request.type, 5)) &&
-+     !(error = copyout(base, request.path, strlen(base) + 1)) &&
-+     !(error = copyout(device_path, spec, strlen(device_path) + 1)) &&
-+     !(error = copyout(data, request.data, sizeof(data)))) {
-+  rmx1901_cryptex_stage = 2;
++ // m51: m50 mounted the System volume over /System and the panel showed why that is not
++ // enough: me=0 u=0 (the mount worked) yet P1C kept k=2 c=2 while v=0. v is
++ // /System/Library/CoreServices/SystemVersion.plist and it resolved - from the rootfs's own
++ // /System. k and c stayed missing because 8846FE78 does not carry "Library" at its top:
++ // m48 found the cache at <volume>/System/Library/..., so mounting it on /System exposes
++ // /System/System/... and the path dyld actually opens is still empty.
++ // So the volume has to be unioned onto "/" instead: its top-level System/ then merges into
++ // the root's /System and the cache appears exactly where dyld looks for it, while the
++ // root's /usr (dyld, launchd, /bin) stays visible through the union.
++ // Fallback if "/" refuses the mount: the m50 point, with the env var naming the doubled
++ // path that the volume really has.
++ {
++  static const char *const points[] = {"/", "/System"};
++  for (unsigned attempt = 0; attempt < 2; attempt++) {
++   strlcpy(base, points[attempt], sizeof(base));
++   rmx1901_cryptex_union = (int)attempt;
++   strlcpy(rmx1901_cryptex_path, base, sizeof(rmx1901_cryptex_path));
++   memset(data, 0, sizeof(data));
++   memcpy(data, &spec, sizeof(spec));
++   memcpy(data + 8, &mount_flags, sizeof(mount_flags));
++   memcpy(data + 16, &mount_mode, sizeof(mount_mode));
++   memcpy(data + 0x144, &anonymous_owner, sizeof(anonymous_owner));
++   memcpy(data + 0x148, &anonymous_owner, sizeof(anonymous_owner));
++   error = copyout("apfs", request.type, 5);
++   if (!error) error = copyout(base, request.path, strlen(base) + 1);
++   if (!error) error = copyout(device_path, spec, strlen(device_path) + 1);
++   if (!error) error = copyout(data, request.data, sizeof(data));
++   if (error) goto done;
++   rmx1901_cryptex_stage = 2;
++   error = mount(p, &request, &result);
++   rmx1901_cryptex_mount_status = error;
++   if (!error) break;
++   if (attempt == 1) goto done;
++  }
 + }
-+ if (error) goto done;
-+ error = mount(p, &request, &result);
-+ rmx1901_cryptex_mount_status = error;
-+ if (error) goto done;
++ if (rmx1901_cryptex_mount_status) {
++  error = rmx1901_cryptex_mount_status;
++  goto done;
++ }
 + rmx1901_cryptex_stage = 3;
 + ctx = vfs_context_current();
 + // A: the canonical paths dyld resolves on its own. All four are asked at the root, not
@@ -223,8 +242,8 @@ index 948467b..e5567e6 100644
 +  }
 + }
 + // Belt and braces: the same two paths the core mount passes, now at their real locations.
-+ snprintf(env_cache, sizeof(env_cache),
-+     "DYLD_SHARED_CACHE_DIR=/System/Library/Caches/com.apple.dyld");
++ snprintf(env_cache, sizeof(env_cache), "DYLD_SHARED_CACHE_DIR=%s",
++     caches[rmx1901_cryptex_union == 0 ? 0 : 1]);
 + snprintf(env_fallback, sizeof(env_fallback), "DYLD_FALLBACK_LIBRARY_PATH=/usr/lib");
 + vector[0] = env_first;
 + vector[1] = env_second;

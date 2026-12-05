@@ -582,3 +582,16 @@ run_id=47482489911
 conclusion=success
 kernel=out/kernel/kernel.macho bytes=52563968 sha=19092f7b9b07721d1e0c82b1f659495297b422af19bab8a5d611bf3971eb8f71
 https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47482489911
+chain33 m18 decmpfs dispatch counters
+head=dfbda09
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+changed=patches/package/rmx1901-m53-note.txt 
+relevant=1
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant=1
+run_id=47485301277
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52563968 sha=8bac78ee4508d5c8d8a01c03916260df38c7101dff23a3112e5a486b1d441260
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47485301277

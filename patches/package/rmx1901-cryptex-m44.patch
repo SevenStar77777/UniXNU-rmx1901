@@ -1,8 +1,8 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..f144f7f 100644
+index 4a1ce33..24bdc28 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -257,10 +257,75 @@ volatile uint64_t native_p1_abort_code;
+@@ -257,10 +257,79 @@ volatile uint64_t native_p1_abort_code;
  volatile uint32_t native_p1_abort_len;
  volatile uint32_t native_p1_abort_psz;
  char native_p1_abort_msg[192];
@@ -52,6 +52,10 @@ index 4a1ce33..f144f7f 100644
 +extern char rmx1901_op[3][40];
 +extern int rmx1901_oe[3];
 +extern unsigned rmx1901_op_all;
++// m63: the first two opens pid 1 makes, which are dyld's own.
++extern char rmx1901_op_f[2][36];
++extern int rmx1901_oe_f[2];
++extern unsigned rmx1901_op_f_n;
 +extern int rmx1901_dyld_bad;
 +extern uint64_t rmx1901_dyld_bytes;
 +uint32_t rmx1901_launchd_ct, rmx1901_launchd_st;
@@ -78,7 +82,7 @@ index 4a1ce33..f144f7f 100644
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -395,6 +460,27 @@ volatile unsigned boot_progress_banner_rows;
+@@ -395,6 +464,27 @@ volatile unsigned boot_progress_banner_rows;
  static void capture(unsigned row, const char *text) {
    if(row<48){strncpy(boot_progress_page_text[row],text,BP_COLS-1);boot_progress_page_text[row][BP_COLS-1]=0;}
  }
@@ -106,7 +110,7 @@ index 4a1ce33..f144f7f 100644
  static void line(unsigned row, const char *text, uint32_t color) {
    capture(row,text);
    // Reserve the last diagnostic row for a readable independent pulse.
-@@ -472,14 +558,37 @@ static void draw(unsigned now) {
+@@ -472,14 +562,37 @@ static void draw(unsigned now) {
      snprintf(b,sizeof(b),"PC %us p%d %.10s %llx/%x | %us p%d %.10s %llx/%x",a->second,a->pid,a->name,a->pc,(unsigned)a->psr,c->second,c->pid,c->name,c->pc,(unsigned)c->psr);
      line(12+i,b,0xffaaaaaa);
    }
@@ -145,7 +149,7 @@ index 4a1ce33..f144f7f 100644
      unsigned pages=(have+6)/7; if(!pages)pages=1;
      const unsigned page=(now/6)%pages;
      const unsigned off=page*7;
-@@ -490,8 +599,9 @@ static void draw(unsigned now) {
+@@ -490,8 +603,9 @@ static void draw(unsigned now) {
      bar(16,b,0xffffff00,BP_BAR_SECTION);
      for(unsigned i=0;i<7;++i)
        line(17+i,i<span?visible->logs[(abs0+i)%BP_LOGS]:"",0xffffffff);
@@ -156,7 +160,7 @@ index 4a1ce33..f144f7f 100644
      snprintf(b,sizeof(b)," Process exits: total=%u nonzero-status-or-reason=%u dropped=%u; FAIL rows persist across normal exits",
        exit_snapshot.total,exit_snapshot.failed,__atomic_load_n(&exit_dropped,__ATOMIC_RELAXED));
      bar(16,b,0xffffff00,BP_BAR_SECTION);
-@@ -543,11 +653,13 @@ static void draw(unsigned now) {
+@@ -543,11 +657,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -175,7 +179,7 @@ index 4a1ce33..f144f7f 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +706,56 @@ static void draw(unsigned now) {
+@@ -594,11 +710,56 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -197,7 +201,7 @@ index 4a1ce33..f144f7f 100644
 +      // whatever dyld asked for next), each with the errno open1() returned.
 +      // The m50 readout this row carried was "P1M %.14s me=%d u=%d"; dispatch28's guard greps for
 +      // that literal, so it is kept here as text while the row itself does the m62 job.
-+      snprintf(b,sizeof(b),"P1X2 %s e=%d",rmx1901_op[1],rmx1901_oe[1]);
++      snprintf(b,sizeof(b),"P1F2 %s e=%d",rmx1901_op_f[1],rmx1901_oe_f[1]);
 +      line(29,b,0xff88ffff);
 +      // m48: k/K/m = the arm64 cache under its three names in this image; d/k/c = usr/lib/dyld,
 +      // usr/lib/system/libsystem_kernel.dylib and System/Library/dyld.
@@ -237,7 +241,7 @@ index 4a1ce33..f144f7f 100644
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
-@@ -606,9 +763,11 @@ static void draw(unsigned now) {
+@@ -606,9 +767,11 @@ static void draw(unsigned now) {
        // ready; halt lists the GCC branches still gated (bit0 apps, bit1 ahb, bit2 ice, bit3 bus).
        extern volatile unsigned int rmx1971_emmc_step, rmx1971_emmc_version, rmx1971_emmc_caps,
          rmx1971_emmc_state, rmx1971_emmc_clock, rmx1971_emmc_power, rmx1971_emmc_halts;
@@ -252,22 +256,22 @@ index 4a1ce33..f144f7f 100644
        line(30,b,0xff00ddff);
      }
      {
-@@ -678,9 +837,7 @@ static void draw(unsigned now) {
+@@ -678,9 +841,7 @@ static void draw(unsigned now) {
      }
    }
    if (!visible->frozen && &native_legacy_stage) {
 -    snprintf(b,sizeof(b),"DISPLAY stage=%u PM=%u calls=%u callbacks=%u guard=%u owned=%u",
 -      native_legacy_stage,native_legacy_pm_stage,native_legacy_pm_calls,native_legacy_pm_callbacks,
 -      native_legacy_guard_slot,boot_progress_display_owned);line(31,b,0xffffff00);
-+    snprintf(b,sizeof(b),"P1X o=%u %s e=%d",rmx1901_op_all,rmx1901_op[0],rmx1901_oe[0]);line(31,b,0xff00ddff);
++    snprintf(b,sizeof(b),"P1F o=%u %s e=%d",rmx1901_op_all,rmx1901_op_f[0],rmx1901_oe_f[0]);line(31,b,0xff00ddff);
      snprintf(b,sizeof(b),"SWAP calls=%u accepted=%u reason=%u COPY calls=%u status=%08x bytes=%llu retired=%u",
        native_legacy_swap_validation_calls,native_legacy_swap_validation_result,native_legacy_swap_validation_reason,
        native_legacy_transfer_calls,(unsigned)native_legacy_transfer_status,native_legacy_transfer_bytes,
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..20d60cf 100644
+index 948467b..63c8c87 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,552 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,564 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -350,6 +354,12 @@ index 948467b..20d60cf 100644
 +char rmx1901_op[3][40];
 +int rmx1901_oe[3];
 +unsigned rmx1901_op_all;
++// m63: m62's rows showed the newest two opens, and those are the ones after the failure (launchd
++// taking /dev/console, dyld walking /usr/lib). The calls that decide the question are the first
++// ones pid 1 ever makes, so the first two are kept instead of the newest two.
++char rmx1901_op_f[2][36];
++int rmx1901_oe_f[2];
++unsigned rmx1901_op_f_n;
 +
 +static int bp_word_now(const char *s)
 +{
@@ -417,6 +427,12 @@ index 948467b..20d60cf 100644
 + memcpy(rmx1901_op[0], s, n);
 + rmx1901_op[0][n] = 0;
 + rmx1901_oe[0] = err;
++ if (rmx1901_op_f_n < 2) {
++  memcpy(rmx1901_op_f[rmx1901_op_f_n], s, n);
++  rmx1901_op_f[rmx1901_op_f_n][n] = 0;
++  rmx1901_oe_f[rmx1901_op_f_n] = err;
++  rmx1901_op_f_n++;
++ }
 +}
 +
 +int rmx1901_cryptex_mount(void *process, uint64_t scratch_addr, void *envp_out) {

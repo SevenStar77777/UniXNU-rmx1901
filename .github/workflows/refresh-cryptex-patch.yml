@@ -54,6 +54,12 @@ jobs:
         run: |
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
-          rm -f refresh-report.txt
-          cp /dev/null /dev/null
+          git add -f refresh-report.txt 2>/dev/null || true
+          git commit -m "refresh report" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push origin HEAD:main && break
+            sleep 5
+          done
           true

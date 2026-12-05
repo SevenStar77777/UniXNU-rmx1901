@@ -102,3 +102,25 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    8d743b0..d9d3533  HEAD -> main
 push_ok=1
+head=ac59ea7
+curl_rc=0 dest=patches/package/rmx1901-cryptex-m44.patch bytes=50767
+patches/package/rmx1901-cryptex-m44.patch: cdn c47bf6ba54c2ff3525c2a40a0172109b want c47bf6ba54c2ff3525c2a40a0172109b
+copied=1
+curl_rc=0 dest=patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch bytes=13
+patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 7c13bc8c96e0a683177fd86383ab2e27 want 0f21c1e96bcf81f6b237b49b5baf4152
+copied=0
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+ M refresh-report.txt
+[main badb4b8] patch: m66 adds the pid 1 mmap trace
+ 1 file changed, 61 insertions(+), 33 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   ac59ea7..badb4b8  HEAD -> main
+push_ok=1

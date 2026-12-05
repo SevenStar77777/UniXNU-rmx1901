@@ -83,10 +83,10 @@ index 4a1ce33..5bc9a7c 100644
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..c9b2af0 100644
+index 948467b..e5567e6 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,159 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,158 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -131,7 +131,6 @@ index 948467b..c9b2af0 100644
 + static const char volume[] = "8846FE78-2910-4297-AF97-D59BB6F8FC16";
 + char device_path[64] = {0};
 + char base[32] = {0};
-+ char probe[176];
 + char env_cache[160];
 + char env_fallback[160];
 + uint8_t data[0x150];

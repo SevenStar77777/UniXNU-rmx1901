@@ -1,0 +1,56 @@
+name: diag - the undefined block in the good run, and the tail of both
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diag-log6.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: two runs, the undefined block and the tail
+        run: |
+          set +e
+          {
+          for RID in 47521068188 47524247006; do
+            rm -rf art
+            gh run download "$RID" --repo "$GITHUB_REPOSITORY" -D art
+            B=$(ls -S $(find art -name 'kernel-bootstrap.log') | head -1)
+            echo "########## run $RID lines=$(wc -l < $B)"
+            echo "--- LD/undefined occurrences ---"
+            grep -n -E "LD mach\.development|Undefined symbols|ld: symbol\(s\) not found|build_all_bootstrap.*Error" "$B"
+            echo "--- the undefined block: first 25 symbol lines ---"
+            L=$(grep -n "Undefined symbols" "$B" | head -1 | cut -d: -f1)
+            if [ -n "$L" ]; then sed -n "$((L)),$((L+25))p" "$B" | cut -c1-140; fi
+            echo "--- does _rmx1901_lookup_note / boot_progress_stage appear anywhere ---"
+            grep -c "rmx1901_lookup_note" "$B"
+            grep -c "_boot_progress_stage" "$B"
+            echo "--- last 12 lines ---"
+            tail -12 "$B" | cut -c1-200
+          done
+          } > diag-report.txt 2>&1
+          wc -l diag-report.txt
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A diag-report.txt 2>/dev/null || true
+          git commit -m "diag: undefined block and tail of both runs" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

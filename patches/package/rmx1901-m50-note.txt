@@ -1,3 +1,8 @@
+
+(rebuild) the previous run aborted in the kit compile: the rewritten mount function kept a
+buffer it no longer wrote, and the kit is built with -Werror. The buffer is gone; behaviour
+is identical to the note below.
+
 m50: mount the System volume over /System so dyld finds its cache on the canonical path
 
 m49 read the layout completely:

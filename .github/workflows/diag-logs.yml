@@ -28,11 +28,11 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RID" --jq '"\(.id) \(.conclusion) \(.created_at) \(.head_sha[0:7])"'
           rm -rf art
           gh run download "$RID" --repo "$GITHUB_REPOSITORY" -D art
-          find art -name '*.log' | head -3
-          F=$(find art -name '*.log' | head -1)
+          find art -name '*.log' | head -5
+          F=$(ls -S $(find art -name '*.log') | head -1)
           echo "log=$F lines=$(wc -l < "$F")"
           echo "--- first real compile/link error ---"
-          grep -n -E "[0-9]+:[0-9]+: (fatal )?error:|Undefined symbols|ld: symbol|ld: undefined|clang: error|make.*Error [0-9]" "$F" | head -20
+          grep -n -E "[0-9]+:[0-9]+: (fatal )?error:|Undefined symbols|ld: symbol|clang: error|make.*Error [0-9]" "$F" | head -20
           echo "--- 20 lines before the first container-side error ---"
           L=$(grep -n -E "[0-9]+:[0-9]+: (fatal )?error:|make.*Error [0-9]" "$F" | head -1 | cut -d: -f1)
           echo "first_error_line=$L"

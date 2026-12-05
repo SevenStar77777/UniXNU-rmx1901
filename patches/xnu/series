@@ -109,3 +109,7 @@ zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m34-p1-sysctl-geom-lock.patch
 # iterator setup, so the stall is deeper in: the oid walk, the matched leaf, the MACF check or
 # the handler. Breadcrumbs 1..11 through sysctl_root plus the matched leaf name.
 zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m35-p1-sysctl-walk.patch
+# m61: m60b put dyld's own abort on the panel and it says "no dyld cache" without saying why, so
+# count what pid 1 actually asks the VFS for: every user-space lookup it makes, and the newest
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch

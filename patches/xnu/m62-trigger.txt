@@ -1,1 +1,1 @@
-m66 dispatch trigger: kernel-side pid 1 mmap trace at the one exit of mmap().
+m67 dispatch trigger: the pid 1 read in front of the mapping, and dyld's own verdict line unfiltered.

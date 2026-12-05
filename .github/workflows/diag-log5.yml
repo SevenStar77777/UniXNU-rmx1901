@@ -1,0 +1,57 @@
+name: diag - compare the link inputs of m60b (good) and m61 (bad)
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diag-log5.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: two runs side by side
+        run: |
+          set +e
+          {
+          for RID in 47521068188 47524247006; do
+            rm -rf art
+            gh run download "$RID" --repo "$GITHUB_REPOSITORY" -D art
+            B=$(ls -S $(find art -name 'kernel-bootstrap.log') | head -1)
+            echo "########## run $RID  $B  lines=$(wc -l < $B)"
+            echo "--- platform path mentions ---"
+            grep -c "kernel/platform" "$B"
+            grep -n "kernel/platform" "$B" | head -5
+            echo "--- BootProgress object on the link ---"
+            grep -n "BootProgress\.o\|BootWatchdogPolicy\.o\|libplatform\|libboot_progress" "$B" | head -10
+            echo "--- how the link line is composed ---"
+            grep -n -E "^LD |biblioteca|@.*\.response|RESPONSE" "$B" | head -6
+            echo "--- undefined count ---"
+            grep -c "Undefined symbols" "$B"
+            echo "--- first 12 lines ---"
+            head -12 "$B"
+          done
+          } > diag-report.txt 2>&1
+          wc -l diag-report.txt
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A diag-report.txt 2>/dev/null || true
+          git commit -m "diag: compare m60b and m61 link inputs" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

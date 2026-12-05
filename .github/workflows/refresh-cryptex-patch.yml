@@ -2,10 +2,10 @@ name: refresh the cryptex package patch
 
 # Both probe payloads are too large to land through the commit API reliably, so they are published
 # on the build CDN and copied in here: the package patch (panel rows + the kernel-side note
-# functions) and the xnu patch (the namei/open/mmap hooks themselves). A push carrying them from
-# this job does not start a build (GITHUB_TOKEN commits are not events); the build is started by a
-# commit that touches patches/. Every step records what it saw into refresh-report.txt, so a failure
-# here is readable without the job log.
+# functions) and the xnu patch (the namei/open/mmap/read hooks themselves). A push carrying them
+# from this job does not start a build (GITHUB_TOKEN commits are not events); the build is started
+# by a commit that touches patches/. Every step records what it saw into refresh-report.txt, so a
+# failure here is readable without the job log.
 on:
   push:
     branches: [main]
@@ -35,14 +35,14 @@ jobs:
             echo "$dest: cdn $got want $want"
             [ "$got" = "$want" ] && cp /tmp/asset "$dest" && echo "copied=1" || echo "copied=0"
           }
-          fetch "https://aka.doubaocdn.com/s/ZeizU3neNT" "c47bf6ba54c2ff3525c2a40a0172109b" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/DCnhPrcqHe" "0f21c1e96bcf81f6b237b49b5baf4152" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/pYwtwAZpns" "5699b6908257723d030f0209f966ec80" "patches/package/rmx1901-cryptex-m44.patch"
+          fetch "https://aka.doubaocdn.com/s/Le7YlKPaeF" "41c57b0212555cc155069d70ced03163" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m66 adds the pid 1 mmap trace"; echo "commit_rc=$?"
+          git commit -m "patch: m67 adds the pid 1 read trace"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

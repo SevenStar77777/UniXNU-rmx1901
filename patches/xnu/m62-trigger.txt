@@ -1,1 +1,1 @@
-m65 dispatch trigger: real header offsets, dyld arch probe, warning channel.
+m66 dispatch trigger: kernel-side pid 1 mmap trace at the one exit of mmap().

@@ -1,0 +1,26 @@
+m50: mount the System volume over /System so dyld finds its cache on the canonical path
+
+m49 read the layout completely:
+  P1R y=0 l=2 s=0 b=0   the root boots from the rootfs itself - it has /usr/lib/dyld,
+                        /sbin/launchd and /bin, and lacks only /usr/lib/libSystem.B.dylib
+  o=16 (EBUSY)          the 04769D26 volume refused to mount over "/" because it is
+                        already mounted there: this root IS 04769D26
+  P1L k=0               the arm64 shared cache lives on the 8846FE78 volume under
+                        /System/Library/Caches/com.apple.dyld
+
+So the split is the one iOS 16 always has: rootfs on one volume, /System content on the
+other. dyld resolves its cache at the literal path
+/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64 and that path did not exist
+at the root (m49 k=2 at root level). m50 therefore mounts 8846FE78 over "/System" with
+MNT_UNION and drops the env-var guesswork: the cache is now where dyld looks by itself.
+The two DYLD_* env entries are still exported, but at their real locations.
+
+Panel:
+  row25 P1M st/dir/me/u        chain status; u=0 now means the /System branch
+  row29 P1M /System me/u       the mount point and mount(2)'s errno
+  row27 P1C k/c/v/d            THE probe: k = the arm64 cache file at /System/...,
+                               c = its directory, v = SystemVersion.plist, d = System/Library/dyld
+  row26 P1R y/l/s/b            the rootfs itself: dyld, libSystem.B.dylib, launchd, /bin
+
+If k=0 and l becomes 0 or stays 2 while pid1 leaves status=6, this volume split is settled
+and the next question is whatever launchd asks for after libSystem.

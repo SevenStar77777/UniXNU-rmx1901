@@ -1,73 +1,70 @@
-run=47524247006
-47524247006 failure 2026-12-05T13:18:08Z b65f4c5
-art/unixnu-rmx1901-logs-1/component-ArmCpu.log
-art/unixnu-rmx1901-logs-1/kernel-bootstrap.log
-art/unixnu-rmx1901-logs-1/archive-05-build-libpthread-kernel.log
-art/unixnu-rmx1901-logs-1/archive-08-build-rmx1901-pmgr.log
-art/unixnu-rmx1901-logs-1/storage-headers.log
-log=art/unixnu-rmx1901-logs-1/kernel-bootstrap.log lines=346656
---- first real compile/link error ---
-346540:Undefined symbols for architecture arm64:
-346650:ld: symbol(s) not found for architecture arm64
+--- artifacts ---
+total 78892
+-rw-r--r-- 1 runner runner 40447173 Dec  5 13:48 kernel-bootstrap.log
+-rw-r--r-- 1 runner runner 40290254 Dec  5 13:48 kernel.log
+-rw-r--r-- 1 runner runner     3251 Dec  5 13:48 archive-07-build-boot-progress.log
+-rw-r--r-- 1 runner runner      682 Dec  5 13:48 archive-10-build-rmx1901-window-bindings.log
+-rw-r--r-- 1 runner runner      237 Dec  5 13:48 archive-02-build-corecrypto-14.log
+-rw-r--r-- 1 runner runner      236 Dec  5 13:48 archive-05-build-libpthread-kernel.log
+-rw-r--r-- 1 runner runner      227 Dec  5 13:48 archive-01-build-corecrypto-14.log
+-rw-r--r-- 1 runner runner       93 Dec  5 13:48 storage-headers.log
+-rw-r--r-- 1 runner runner       75 Dec  5 13:48 archive-09-build-rmx1901-windows.log
+-rw-r--r-- 1 runner runner       74 Dec  5 13:48 archive-06-build-rmx1901-probes.log
+-rw-r--r-- 1 runner runner       73 Dec  5 13:48 component-ArmDTPlatform.log
+-rw-r--r-- 1 runner runner       72 Dec  5 13:48 archive-08-build-rmx1901-pmgr.log
+-rw-r--r-- 1 runner runner       66 Dec  5 13:48 component-ArmCpu.log
+log lines=346656
+--- every line naming the package files ---
+--- every line mentioning a patch being applied or failing ---
+3554:    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild install -project .cache/libdispatch-work/libdispatch.xcodeproj -target libfirehose_kernel -configuration Release -sdk iphoneos -jobs 4 ARCHS=arm64 VALID_ARCHS=arm64 ONLY_ACTIVE_ARCH=NO IPHONEOS_DEPLOYMENT_TARGET=17.0 CODE_SIGNING_ALLOWED=NO GCC_TREAT_WARNINGS_AS_ERRORS=NO OBJROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/obj SYMROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/firehose/sym DSTROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot FAKEROOT_DIR=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot
+134937: 1459 | #define KALLOC_DISPATCH1(base, N, ...) __CONCAT(base, N)        #define verify_noerr_action(errorCode, action)  __Verify_noErr_Action(errorCode, action)
+157937:_KALLOC_TYPE_D/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libkern/os/log.h:338:EFINE(kt_view83: note: _ 1459 | #define KALLOC_DISPATCH1(base, N,vexpanded from macro 'os_log_error'
+167609:  340 |     _os_log_internal(&__dso_handle, log,   847 |                 static KALLOC_TYPE_VAR_DEFINE(kt 1459 | #define KALLOC_DISPATCH1(base, N, ...) __CONCAT(base, N)(__VA_AO_view_var,            S_LOG_TYPE_ERROR, _os_log_fmt, ##__VA_ARGS__);        \
+170705: 1461 |         KALLOC_DISPATCH1( |         obs_log_error(necp_data_trace_ase, KALLOC_COUNT_ARGS(__VA_ARGS__), ##__VA_ARGS__)
+170759:LLOC_DISPATCH( 1097 |         os_log_error(necp_data_trace_log_handle, "%s: " format "\KALLOC_ARRAY_TYPE_DECL, ##__VA_ARGS__)
+252180: 1461 |         KALLOC_DISPATCH1(base, KALLOC_COUNT_ARGS(__VA_ARGS__), ##__V/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libkern/os/log.h:339:41: note: expanded from macro 'os_log_error'
+268818:   99 |         (__builtin_expect(!!((ePATCH1(base, KALLOC_COUNx)), 1L) ? (void)0 : __Panic("%s:%d Assertion failed: %s : " fmt, __T_ARGS(__VA_ARGS__), ##__VA_ARGS__)
+--- first 40 lines of the log ---
+/usr/local/bin/cmake  -GNinja 	-DCMAKE_MAKE_PROGRAM=/usr/local/bin/ninja -DSRCROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a -DOBJROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability		\
+											-DSYMROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability -DDSTROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot -DDRIVERKIT=0														\
+											-DSYSTEM_PREFIX= -DCONFIG_EXCLAVEKIT=0											\
+											-DCONFIG_EXCLAVECORE=0 -DINSTALL_KERNEL_HEADERS="1" \
+											-S /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a -B /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability
+-- SRCROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/feeds/AvailabilityVersions-6928d18a"
+-- DSTROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot"
+-- OBJROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
+-- SYMROOT="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
+-- APPLE_INTERNAL="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/AppleInternal"
+-- CMAKE_CURRENT_BINARY_DIR="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability"
+-- USR_LOCAL_LIBEXEC="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/libexec"
+-- USR_LOCAL_INCLUDE="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/include"
+-- USR_INCLUDE="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/include"
+-- RUNTIME="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/Runtime/usr/include"
+-- RUNTIME_LOCAL="/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/Runtime/usr/local/include"
+-- CONFIG_EXCLAVEKIT="0"
+-- CONFIG_EXCLAVECORE="0"
+-- DRIVERKIT="0"
+-- Configuring done (0.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability
+/usr/local/bin/ninja -C /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability install
+ninja: Entering directory `/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability'
+ninja: warning: Ignoring jobserver: Pipe-based protocol is not supported! [ --jobserver-fds=3,4 -j -- NINJA=/usr/local/bin/ninja CMAKE=/usr/local/bin/cmake DSTROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot SYMROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability OBJROOT=/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/availability]
+[1/15] Generating availability
+[2/15] Generating Availability.h
+[3/15] Generating AvailabilityInternal.h
+[4/15] Generating AvailabilityInternalPrivate.h
+[5/15] Generating AvailabilityInternalLegacy.h
+[6/15] Generating AvailabilityMacros.h
+[7/15] Generating AvailabilityProhibitedInternal.h
+[8/15] Generating AvailabilityVersions.h
+[9/15] Generating VersionMap.h
+[10/15] Generating for_dyld_priv.inc
+[11/15] Generating os_availability.h
+[12/15] Generating AvailabilityPrivate.modulemap
+[13/15] Generating os_availability_private.modulemap
+[14/15] Generating os_availability.modulemap
+[14/15] Install the project...
+--- libobjects / link line context ---
+346537:             LD mach.development.bcm2837.unstripped.noctf
 346652:make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-346653:make[2]: *** [build_all] Error 2
-346654:make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-346655:make: *** [build] Error 2
---- 20 lines before the first container-side error ---
-first_error_line=346652
-  "_native_p1_sctl_m1", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_sctl_m2", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_sctl_m3", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_sctl_namelen", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_sctl_namep", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_syscalls", referenced from:
-      _unix_syscall in systemcalls.o
-  "_rmx1901_lookup_note", referenced from:
-      _namei in vfs_lookup.o
-  "_rmx1901_note_scratch", referenced from:
-      _load_init_program_at_path in kern_exec.o
-  "_sheng_pmgr_run", referenced from:
-      _bsd_init in bsd_init.o
-ld: symbol(s) not found for architecture arm64
-clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-make[2]: *** [build_all] Error 2
-make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-make: *** [build] Error 2
-build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
---- tail 30 ---
-      _unix_syscall in systemcalls.o
-  "_native_p1_sctl_copyerr", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_sctl_m0", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_sctl_m1", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_sctl_m2", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_sctl_m3", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_sctl_namelen", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_sctl_namep", referenced from:
-      _unix_syscall in systemcalls.o
-  "_native_p1_syscalls", referenced from:
-      _unix_syscall in systemcalls.o
-  "_rmx1901_lookup_note", referenced from:
-      _namei in vfs_lookup.o
-  "_rmx1901_note_scratch", referenced from:
-      _load_init_program_at_path in kern_exec.o
-  "_sheng_pmgr_run", referenced from:
-      _bsd_init in bsd_init.o
-ld: symbol(s) not found for architecture arm64
-clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-make[2]: *** [build_all] Error 2
-make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-make: *** [build] Error 2
-build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed

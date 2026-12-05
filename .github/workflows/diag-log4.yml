@@ -1,0 +1,56 @@
+name: diag - what the wrapper did with the patches and the kits
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diag-log4.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RID: "47524247006"
+    steps:
+      - uses: actions/checkout@v4
+      - name: wrapper log
+        run: |
+          set +e
+          {
+          rm -rf art
+          gh run download "$RID" --repo "$GITHUB_REPOSITORY" -D art
+          K=art/unixnu-rmx1901-logs-1/kernel.log
+          B=art/unixnu-rmx1901-logs-1/kernel-bootstrap.log
+          echo "kernel.log lines=$(wc -l < $K)"
+          echo "--- patch-ish lines in kernel.log ---"
+          grep -n -i -E "applying|git apply|patch .*(fail|ok|skipped)|series|kits/rmx1901" "$K" | head -40
+          echo "--- kits/rmx1901 mentions in bootstrap log ---"
+          grep -n -E "kits/rmx1901" "$B" | head -20
+          echo "--- archive member list around LD in bootstrap ---"
+          L=$(grep -n "LD mach.development" "$B" | head -1 | cut -d: -f1)
+          echo "LD_line=$L"
+          if [ -n "$L" ]; then sed -n "$((L)),$((L+30))p" "$B"; fi
+          echo "--- first 30 lines of kernel.log ---"
+          head -30 "$K"
+          } > diag-report.txt 2>&1
+          wc -l diag-report.txt
+      - name: commit
+        if: always()
+        run: |
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A diag-report.txt 2>/dev/null || true
+          git commit -m "diag: wrapper log around the patches and the link" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done || true

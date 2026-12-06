@@ -368,7 +368,7 @@ index 34053ff..a1ece5b 100644
  }
  
 diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
-index 6221e58..bcae543 100644
+index 6221e58..9e9f73d 100644
 --- a/bsd/kern/bsd_init.c
 +++ b/bsd/kern/bsd_init.c
 @@ -89,6 +89,7 @@
@@ -379,7 +379,7 @@ index 6221e58..bcae543 100644
  #include <sys/user.h>
  #include <sys/time.h>
  #include <sys/systm.h>
-@@ -1026,6 +1027,75 @@ bsd_init(void)
+@@ -1026,6 +1027,77 @@ bsd_init(void)
  	}
  #endif /* DEVFS */
  
@@ -408,6 +408,9 @@ index 6221e58..bcae543 100644
 +			    rmx1901_dev_read_err;
 +			extern uint64_t rmx1901_dev_bs, rmx1901_dev_bc;
 +			extern uint32_t rmx1901_dev_magic;
++			/* these live in vfs_bio.c and no header declares them */
++			extern buf_t buf_alloc(vnode_t);
++			extern void buf_free(buf_t);
 +			vfs_context_t dctx = vfs_context_kernel();
 +			uint32_t dbs = 0;
 +			uint64_t dbc = 0;
@@ -431,8 +434,7 @@ index 6221e58..bcae543 100644
 +					rmx1901_dev_read_err = buf_biowait(dbp);
 +				}
 +				if (rmx1901_dev_read_err == 0) {
-+					char *d = (char *)(uintptr_t)buf_dataptr(dbp) +
-+					    buf_dataoffset(dbp);
++					char *d = (char *)(uintptr_t)buf_dataptr(dbp);
 +					if (d != NULL) {
 +						memcpy(&rmx1901_dev_magic, d + 32, 4);
 +					} else {

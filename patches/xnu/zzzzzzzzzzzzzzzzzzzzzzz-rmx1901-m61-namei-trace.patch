@@ -1,3 +1,364 @@
+diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
+index 34053ff..5d54ae1 100644
+--- a/bsd/dev/sweet_ufs.c
++++ b/bsd/dev/sweet_ufs.c
+@@ -131,6 +131,12 @@ static struct {
+ 	int bmajor, cmajor;
+ 	dev_t bdev;
+ 	bool ready;
++	/* m87: optional second (writable) partition, used for the APFS Data volume. */
++	uint64_t data_first_block, data_nblocks;
++	uint32_t data_secsize;
++	int data_bmajor, data_cmajor;
++	dev_t data_bdev;
++	bool data_ready;
+ } su;
+ 
+ /*
+@@ -200,10 +206,11 @@ dma_sync(uint32_t off, uint32_t len)
+ 
+ /*
+  * One SCSI command in slot 0, data (if any) to/from the bounce buffer.
+- * Read direction only. Returns 0 or an errno.
++ * data_in selects the transfer direction (1 = device to host / READ,
++ * 0 = host to device / WRITE). Returns 0 or an errno.
+  */
+ static int
+-ufs_scsi(const uint8_t *cdb, unsigned cdb_len, uint32_t len)
++ufs_scsi_dir(const uint8_t *cdb, unsigned cdb_len, uint32_t len, int data_in)
+ {
+ 	struct utrd *utrd = (struct utrd *)(su.dma + DMA_UTRL);
+ 	struct ucd *ucd = (struct ucd *)(su.dma + DMA_UCD);
+@@ -214,7 +221,7 @@ ufs_scsi(const uint8_t *cdb, unsigned cdb_len, uint32_t len)
+ 	bzero(ucd, sizeof(*ucd));
+ 
+ 	ucd->cmd[0] = 0x01;                     /* COMMAND UPIU */
+-	ucd->cmd[1] = len ? 0x40 : 0x00;        /* R: data in */
++	ucd->cmd[1] = len ? (data_in ? 0x40 : 0x20) : 0x00;   /* R: data in, W: data out */
+ 	ucd->cmd[2] = su.lun;
+ 	ucd->cmd[3] = ++su.tag;
+ 	ucd->cmd[12] = (uint8_t)(len >> 24);
+@@ -223,7 +230,7 @@ ufs_scsi(const uint8_t *cdb, unsigned cdb_len, uint32_t len)
+ 	ucd->cmd[15] = (uint8_t)len;
+ 	memcpy(&ucd->cmd[16], cdb, cdb_len);
+ 
+-	utrd->dw0 = (1u << 28) | ((len ? 2u : 0u) << 25) | (1u << 24);
++	utrd->dw0 = (1u << 28) | ((len ? (data_in ? 2u : 1u) : 0u) << 25) | (1u << 24);
+ 	utrd->dw2 = 0x0f;                       /* OCS invalid until updated */
+ 	utrd->ucdba = (uint32_t)ucd_pa;
+ 	utrd->ucdbau = (uint32_t)(ucd_pa >> 32);
+@@ -288,7 +295,30 @@ ufs_read_blocks(uint64_t lba, uint32_t count)
+ 		(uint8_t)(lba >> 24), (uint8_t)(lba >> 16), (uint8_t)(lba >> 8), (uint8_t)lba,
+ 		0, (uint8_t)(count >> 8), (uint8_t)count, 0
+ 	};
+-	return ufs_scsi(cdb, sizeof(cdb), count * UFS_BLOCK);
++	return ufs_scsi_dir(cdb, sizeof(cdb), count * UFS_BLOCK, 1);
++}
++
++static int
++ufs_scsi(const uint8_t *cdb, unsigned cdb_len, uint32_t len)
++{
++	return ufs_scsi_dir(cdb, cdb_len, len, 1);
++}
++
++/* m87: WRITE(10) of count device blocks at lba from src, staged through the
++ * same shared bounce buffer the read path uses.  The caller holds the lock. */
++static int
++ufs_write_blocks(uint64_t lba, uint32_t count, const void *src)
++{
++	if (lba > UINT32_MAX || count == 0 || count > BOUNCE_SIZE / UFS_BLOCK) {
++		return EINVAL;
++	}
++	uint8_t cdb[10] = {
++		0x2a, 0,
++		(uint8_t)(lba >> 24), (uint8_t)(lba >> 16), (uint8_t)(lba >> 8), (uint8_t)lba,
++		0, (uint8_t)(count >> 8), (uint8_t)count, 0
++	};
++	memcpy((void *)(su.dma + DMA_BOUNCE), src, count * UFS_BLOCK);
++	return ufs_scsi_dir(cdb, sizeof(cdb), count * UFS_BLOCK, 0);
+ }
+ 
+ /* Exported for the SHNGROOT window publisher (Rmx1901WindowPublisher.cpp).
+@@ -383,7 +413,7 @@ rmx1901_ufs_geometry(uint64_t *first, uint64_t *nblocks, uint32_t *block_bytes)
+ }
+ 
+ static int
+-ufs_find_partition(const char *want)
++ufs_find_partition(const char *want, uint64_t *pfirst, uint64_t *pnblocks)
+ {
+ 	const uint8_t *b = (const uint8_t *)(su.dma + DMA_BOUNCE);
+ 	int error = ufs_read_blocks(1, 1);
+@@ -428,8 +458,8 @@ ufs_find_partition(const char *want)
+ 		if (last < first) {
+ 			return ENXIO;
+ 		}
+-		su.first_block = first;
+-		su.nblocks = last - first + 1;
++		*pfirst = first;
++		*pnblocks = last - first + 1;
+ 		return 0;
+ 	}
+ 	printf("SWEET UFS: no GPT partition named \"%s\"\n", want);
+@@ -616,6 +646,183 @@ sweet_ufs_write(__unused dev_t dev, __unused struct uio *uio, __unused int iofla
+ 	return EROFS;
+ }
+ 
++/*
++ * m87: the Data volume device.  Same transport and bounce buffer as the root
++ * device, but with its own GPT window and both directions enabled, so APFS can
++ * mount it read-write.
++ */
++static void
++sweet_ufs_data_strategy(buf_t bp)
++{
++	int error = 0;
++	caddr_t vaddr = NULL;
++	uint64_t off = (uint64_t)buf_blkno(bp) * su.data_secsize;
++	uint32_t count = buf_count(bp);
++	int is_write = (buf_flags(bp) & B_READ) ? 0 : 1;
++	uint64_t part_bytes = su.data_nblocks * UFS_BLOCK;
++
++	buf_setresid(bp, count);
++	if (off > part_bytes || count > part_bytes - off) {
++		error = EINVAL;
++		goto done;
++	}
++	if (count == 0) {
++		goto done;
++	}
++	if (buf_map(bp, &vaddr)) {
++		error = EIO;
++		goto done;
++	}
++
++	lck_mtx_lock(&sweet_ufs_lock);
++	for (uint32_t done = 0; done < count;) {
++		uint64_t pos = off + done;
++		uint64_t lba = pos / UFS_BLOCK;
++		uint32_t skip = (uint32_t)(pos % UFS_BLOCK);
++		uint32_t want = MIN(count - done, BOUNCE_SIZE - skip);
++		uint32_t blocks = (skip + want + UFS_BLOCK - 1) / UFS_BLOCK;
++		uint8_t *bb = (uint8_t *)(su.dma + DMA_BOUNCE);
++
++		if (is_write) {
++			/* A partial 4 KiB block has to keep its untouched tail, so read
++			 * the span back first and overlay only the bytes being written. */
++			if (skip || want < blocks * UFS_BLOCK) {
++				error = ufs_read_blocks(su.data_first_block + lba, blocks);
++				if (error) {
++					break;
++				}
++			}
++			memcpy(bb + skip, vaddr + done, want);
++			error = ufs_write_blocks(su.data_first_block + lba, blocks, bb);
++			if (error) {
++				break;
++			}
++		} else {
++			error = ufs_read_blocks(su.data_first_block + lba, blocks);
++			if (error) {
++				break;
++			}
++			memcpy(vaddr + done, bb + skip, want);
++		}
++		done += want;
++		buf_setresid(bp, count - done);
++	}
++	lck_mtx_unlock(&sweet_ufs_lock);
++	buf_unmap(bp);
++
++done:
++	if (error) {
++		buf_seterror(bp, error);
++	}
++	buf_biodone(bp);
++}
++
++static int
++sweet_ufs_data_open(__unused dev_t dev, __unused int flags, __unused int devtype,
++    __unused struct proc *p)
++{
++	return su.data_ready ? 0 : ENXIO;
++}
++
++static int
++sweet_ufs_data_ioctl(__unused dev_t dev, u_long cmd, caddr_t data, __unused int flag,
++    __unused struct proc *p, __unused int is_char)
++{
++	uint32_t *f = (uint32_t *)data;
++	uint64_t *o = (uint64_t *)data;
++
++	switch (cmd) {
++	case DKIOCGETBLOCKSIZE:
++		*f = su.data_secsize;
++		return 0;
++	case DKIOCSETBLOCKSIZE:
++		if (*f < DEV_BSIZE || *f > UFS_BLOCK || (*f & (*f - 1))) {
++			return EINVAL;
++		}
++		su.data_secsize = *f;
++		return 0;
++	case DKIOCGETPHYSICALBLOCKSIZE:
++		*f = UFS_BLOCK;
++		return 0;
++	case DKIOCGETBLOCKCOUNT:
++		*o = su.data_nblocks * UFS_BLOCK / su.data_secsize;
++		return 0;
++	case DKIOCGETMAXBLOCKCOUNTREAD:
++	case DKIOCGETMAXBLOCKCOUNTWRITE:
++		*o = BOUNCE_SIZE / su.data_secsize;
++		return 0;
++	case DKIOCGETMAXSEGMENTCOUNTREAD:
++	case DKIOCGETMAXSEGMENTCOUNTWRITE:
++		*o = 1;
++		return 0;
++	case DKIOCISWRITABLE:
++		*f = 1;
++		return 0;
++	default:
++		return ENOTTY;
++	}
++}
++
++static int
++sweet_ufs_data_bioctl(dev_t dev, u_long cmd, caddr_t data, int flag, struct proc *p)
++{
++	return sweet_ufs_data_ioctl(dev, cmd, data, flag, p, 0);
++}
++
++static int
++sweet_ufs_data_cioctl(dev_t dev, u_long cmd, caddr_t data, int flag, struct proc *p)
++{
++	return sweet_ufs_data_ioctl(dev, cmd, data, flag, p, 1);
++}
++
++static int
++sweet_ufs_data_psize(__unused dev_t dev)
++{
++	return su.data_ready ?
++	       (int)MIN(su.data_nblocks * UFS_BLOCK / su.data_secsize, INT_MAX) : -1;
++}
++
++static int
++sweet_ufs_data_read(dev_t dev, struct uio *uio, __unused int ioflag)
++{
++	return physio(sweet_ufs_data_strategy, NULL, dev, B_READ, minphys, uio,
++	           (int)su.data_secsize);
++}
++
++static int
++sweet_ufs_data_write(dev_t dev, struct uio *uio, __unused int ioflag)
++{
++	return physio(sweet_ufs_data_strategy, NULL, dev, B_WRITE, minphys, uio,
++	           (int)su.data_secsize);
++}
++
++static const struct bdevsw sweet_ufs_data_bdevsw = {
++	.d_open     = sweet_ufs_data_open,
++	.d_close    = sweet_ufs_close,
++	.d_strategy = sweet_ufs_data_strategy,
++	.d_ioctl    = sweet_ufs_data_bioctl,
++	.d_dump     = eno_dump,
++	.d_psize    = sweet_ufs_data_psize,
++	.d_type     = D_DISK,
++};
++
++static const struct cdevsw sweet_ufs_data_cdevsw = {
++	.d_open       = sweet_ufs_data_open,
++	.d_close      = sweet_ufs_close,
++	.d_read       = sweet_ufs_data_read,
++	.d_write      = sweet_ufs_data_write,
++	.d_ioctl      = sweet_ufs_data_cioctl,
++	.d_stop       = eno_stop,
++	.d_reset      = eno_reset,
++	.d_ttys       = NULL,
++	.d_select     = eno_select,
++	.d_mmap       = eno_mmap,
++	.d_strategy   = eno_strat,
++	.d_reserved_1 = eno_getc,
++	.d_reserved_2 = eno_putc,
++	.d_type       = D_DISK,
++};
++
+ static const struct bdevsw sweet_ufs_bdevsw = {
+ 	.d_open     = sweet_ufs_open,
+ 	.d_close    = sweet_ufs_close,
+@@ -690,7 +897,7 @@ sweet_ufs_init(void)
+ 		}
+ 	}
+ 	if (!error) {
+-		error = ufs_find_partition(want);
++		error = ufs_find_partition(want, &su.first_block, &su.nblocks);
+ 	}
+ 	lck_mtx_unlock(&sweet_ufs_lock);
+ 	if (error) {
+@@ -711,6 +918,34 @@ sweet_ufs_init(void)
+ 	su.ready = true;
+ 	printf("SWEET UFS: \"%s\" on LUN %u: first block 0x%llx, %llu MiB, read-only\n",
+ 	    want, su.lun, su.first_block, su.nblocks * UFS_BLOCK >> 20);
++
++	/* m87: a second, writable window for the APFS Data volume.  Its absence is
++	 * not fatal for the root mount, so failures only cost the /private/var mount. */
++	{
++		char want2[64] = "cache";
++		PE_parse_boot_argn("ufsdata", want2, sizeof(want2));
++		su.data_secsize = DEV_BSIZE;
++		lck_mtx_lock(&sweet_ufs_lock);
++		error = ufs_find_partition(want2, &su.data_first_block, &su.data_nblocks);
++		lck_mtx_unlock(&sweet_ufs_lock);
++		if (error) {
++			printf("SWEET UFS: no data window (\"%s\": %d)\n", want2, error);
++			return 0;
++		}
++		su.data_bmajor = bdevsw_add(-1, &sweet_ufs_data_bdevsw);
++		su.data_cmajor = cdevsw_add_with_bdev(-1, &sweet_ufs_data_cdevsw, su.data_bmajor);
++		if (su.data_bmajor < 0 || su.data_cmajor < 0) {
++			printf("SWEET UFS: data device registration failed\n");
++			return 0;
++		}
++		su.data_bdev = makedev(su.data_bmajor, 0);
++		devfs_make_node(su.data_bdev, DEVFS_BLOCK, UID_ROOT, GID_OPERATOR, 0640, "ufsdata0");
++		devfs_make_node(makedev(su.data_cmajor, 0), DEVFS_CHAR, UID_ROOT, GID_OPERATOR, 0640,
++		    "rufsdata0");
++		su.data_ready = true;
++		printf("SWEET UFS: data \"%s\" first block 0x%llx, %llu MiB, writable\n",
++		    want2, su.data_first_block, su.data_nblocks * UFS_BLOCK >> 20);
++	}
+ 	return 0;
+ }
+ 
+diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
+index 6221e58..29274b0 100644
+--- a/bsd/kern/bsd_init.c
++++ b/bsd/kern/bsd_init.c
+@@ -926,6 +926,27 @@ bsd_init(void)
+ 	set_rootvnode(init_rootvnode);
+ 	lck_rw_unlock_exclusive(&rootvnode_rw_lock);
+ 	boot_progress_stage("rmx probe: post set_rootvnode");
++	/* m87: the root volume is up and rootvnode exists, so the Data volume can be
++	 * mounted where launchd expects it.  Its absence is what made tzinit fail
++	 * with EROFS and keybagd with 71.  Mounted here, before initproc runs. */
++	{
++		extern int rmx1901_mount_named_at(const char *, const char *, const char *,
++		    int) __attribute__((weak));
++		extern void rmx1901_mount_note(const char *, const char *, int)
++		    __attribute__((weak));
++		int rmx_data_mount = 0;
++		int rmx_data_err = 0;
++
++		PE_parse_boot_argn("rmx1901-data-volume", &rmx_data_mount,
++		    sizeof(rmx_data_mount));
++		if (rmx_data_mount && &rmx1901_mount_named_at) {
++			rmx_data_err = rmx1901_mount_named_at("apfs", "/dev/ufsdata0",
++			    "/private/var", 0);
++			if (&rmx1901_mount_note) {
++				rmx1901_mount_note("/private/var", "apfsdata", rmx_data_err);
++			}
++		}
++	}
+ 	/* m28: bdevvp() and the mount itself are settled (row 47 reads mr=1/1 with no
+ 	 * retry), so the next question is which file system actually took the mount and
+ 	 * whether bsd_init() got as far as a real root vnode. Write its name into the
 diff --git a/bsd/kern/kern_cs.c b/bsd/kern/kern_cs.c
 index 3e62618..6fcd0f2 100644
 --- a/bsd/kern/kern_cs.c
@@ -349,6 +710,19 @@ index f229fc1..5a9c30f 100644
  }
  
  int
+diff --git a/bsd/sys/mount_internal.h b/bsd/sys/mount_internal.h
+index 21456ac..9bb52c3 100644
+--- a/bsd/sys/mount_internal.h
++++ b/bsd/sys/mount_internal.h
+@@ -488,6 +488,8 @@ void mount_iterreset(mount_t);
+ #define KERNEL_MOUNT_DEVFS             0x100 /* kernel startup mount of devfs */
+ #define KERNEL_MOUNT_FMOUNT            0x200 /* is fmount() system call */
+ #define KERNEL_MOUNT_KMOUNT            0x400 /* is kernel_mount() call */
++/* m87: fsmountargs is a kernel (char **) pointing at the device path string */
++#define KERNEL_MOUNT_KDEVNAME          0x800
+ 
+ /* mask for checking if any of the "mount volume by role" flags are set */
+ #define KERNEL_MOUNT_VOLBYROLE_MASK (KERNEL_MOUNT_DATAVOL | KERNEL_MOUNT_VMVOL | KERNEL_MOUNT_PREBOOTVOL | KERNEL_MOUNT_RECOVERYVOL)
 diff --git a/bsd/vfs/vfs_lookup.c b/bsd/vfs/vfs_lookup.c
 index 3db098f..fd10b1a 100644
 --- a/bsd/vfs/vfs_lookup.c
@@ -377,10 +751,48 @@ index 3db098f..fd10b1a 100644
  	 * Since the name cache may contain positive entries of
  	 * the incorrect case, force lookup() to bypass the cache
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
-index 34c921b..1de4391 100644
+index 34c921b..27e26db 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -389,13 +389,51 @@ int
+@@ -342,6 +342,37 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
+ 	return error;
+ }
+ 
++/*
++ * m87: mount a file system at a path from inside the kernel, naming the device
++ * with a kernel-resident path string (no user-space mount args).  Used by
++ * bsd_init() to put the APFS Data volume on /private/var before launchd runs.
++ */
++int
++rmx1901_mount_named_at(const char *fstype, const char *devpath, const char *path,
++    int mnt_flags)
++{
++	struct nameidata nd;
++	char *dev = __DECONST(char *, devpath);
++	int error;
++	vfs_context_t ctx = vfs_context_kernel();
++
++	NDINIT(&nd, LOOKUP, OP_MOUNT, FOLLOW | AUDITVNPATH1 | WANTPARENT,
++	    UIO_SYSSPACE, CAST_USER_ADDR_T(path), ctx);
++	if ((error = namei(&nd))) {
++		printf("rmx1901_mount_named_at: no mount point %s (%d)\n", path, error);
++		return error;
++	}
++	error = mount_common(fstype, nd.ni_dvp, nd.ni_vp, &nd.ni_cnd,
++	    CAST_USER_ADDR_T(&dev), mnt_flags,
++	    KERNEL_MOUNT_KMOUNT | KERNEL_MOUNT_KDEVNAME, NULL, ctx);
++	printf("rmx1901_mount_named_at: %s on %s %s (%d)\n", fstype, path,
++	    error ? "failed" : "ok", error);
++	vnode_put(nd.ni_vp);
++	vnode_put(nd.ni_dvp);
++	nameidone(&nd);
++	return error;
++}
++
+ int
+ vfs_mount_at_path(const char *fstype, const char *path,
+     vnode_t pvp, vnode_t vp, void *data, size_t datalen,
+@@ -389,13 +420,51 @@ int
  mount(proc_t p, struct mount_args *uap, __unused int32_t *retval)
  {
  	struct __mac_mount_args muap;
@@ -433,7 +845,48 @@ index 34c921b..1de4391 100644
  }
  
  int
-@@ -4578,6 +4616,8 @@ fg_vn_data_free(void *fgvndata)
+@@ -1172,8 +1241,8 @@ mount_common(const char *fstypename, vnode_t pvp, vnode_t vp,
+ 	 * except in ROSV configs and for the initial BaseSystem root.
+ 	 */
+ 	if (kernelmount && (vfsp->vfc_vfsflags & VFC_VFSLOCALARGS) &&
+-	    ((internal_flags & KERNEL_MOUNT_VOLBYROLE_MASK) == 0) &&
+-	    ((internal_flags & KERNEL_MOUNT_BASESYSTEMROOT) == 0)) {
++	    ((internal_flags & (KERNEL_MOUNT_VOLBYROLE_MASK | KERNEL_MOUNT_BASESYSTEMROOT |
++	    KERNEL_MOUNT_KDEVNAME)) == 0)) {
+ 		error = EINVAL;  /* unsupported request */
+ 		goto out1;
+ 	}
+@@ -1334,6 +1403,16 @@ update:
+ 		}
+ #endif // CONFIG_BASESYSTEMROOT
+ 
++		if (internal_flags & KERNEL_MOUNT_KDEVNAME) {
++			/* m87: the caller is the kernel and handed us a (char **) to a
++			 * kernel-resident device path, the same shape imageboot uses,
++			 * but without marking the mount as a base system root. */
++			char **devnamepp = (char **)fsmountargs;
++			devpath = CAST_USER_ADDR_T(*devnamepp);
++			do_copyin_devpath = false;
++			fsmountargs = USER_ADDR_NULL;
++		}
++
+ 		if (do_copyin_devpath) {
+ 			if (vfs_context_is64bit(ctx)) {
+ 				if ((error = copyin(fsmountargs, (caddr_t)&devpath, sizeof(devpath)))) {
+@@ -1356,8 +1435,11 @@ update:
+ 			struct nameidata nd;
+ 
+ 			enum uio_seg seg = UIO_USERSPACE;
++			if (internal_flags & KERNEL_MOUNT_KDEVNAME) {
++				seg = UIO_SYSSPACE;
++			}
+ #if CONFIG_BASESYSTEMROOT
+-			if (internal_flags & KERNEL_MOUNT_BASESYSTEMROOT) {
++			else if (internal_flags & KERNEL_MOUNT_BASESYSTEMROOT) {
+ 				seg = UIO_SYSSPACE;
+ 			}
+ #endif // CONFIG_BASESYSTEMROOT
+@@ -4578,6 +4660,8 @@ fg_vn_data_free(void *fgvndata)
   *
   * XXX Need to implement uid, gid
   */
@@ -442,7 +895,7 @@ index 34c921b..1de4391 100644
  int
  open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
      struct vnode_attr *vap, fp_initfn_t fp_init, void *initarg, int32_t *retval, int authfd)
-@@ -4858,6 +4898,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
+@@ -4858,6 +4942,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
  
  	*retval = indx;
  
@@ -452,7 +905,7 @@ index 34c921b..1de4391 100644
  	return 0;
  bad:
  	context = *vfs_context_current();
-@@ -4878,6 +4921,13 @@ bad:
+@@ -4878,6 +4965,13 @@ bad:
  	vnode_put(vp);
  	fp_free(p, indx, fp);
  

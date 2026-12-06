@@ -1351,10 +1351,26 @@ index 8696353..357f8e2 100644
  	kfree_data(mappings, mappings_count * sizeof(mappings[0]));
  	return kr;
 diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp
-index becc2f5..c3c8eb5 100644
+index becc2f5..61dccbf 100644
 --- a/libkern/c++/OSKext.cpp
 +++ b/libkern/c++/OSKext.cpp
-@@ -16407,6 +16407,9 @@ OSKext::updateLoadedKextSummaries(void)
+@@ -6464,6 +6464,7 @@ OSKext::load(
+ 	OSReturn             result                       = kOSReturnError;
+ 	OSKextExcludeLevel   dependenciesStartOpt         = startOpt;
+ 	OSKextExcludeLevel   dependenciesStartMatchingOpt = startMatchingOpt;
++	printf("RMXKL> %s\n", getIdentifierCString());
+ 	unsigned int         i, count;
+ 	Boolean              alreadyLoaded                = false;
+ 	OSKext             * lastLoadedKext               = NULL;        // do not release
+@@ -6831,6 +6832,7 @@ finish:
+ 		queueKextNotification(kKextRequestPredicateLoadNotification,
+ 		    OSDynamicCast(OSString, bundleID.get()), getDextUniqueID());
+ 	}
++	printf("RMXKL< %s r=%d\n", getIdentifierCString(), (int)result);
+ 	return result;
+ }
+ 
+@@ -16407,6 +16409,9 @@ OSKext::updateLoadedKextSummaries(void)
  	/* Populate the summary header.
  	 */
  
@@ -1364,7 +1380,7 @@ index becc2f5..c3c8eb5 100644
  	bzero(summaryHeader, summarySize);
  	summaryHeader->version = kOSKextLoadedKextSummaryVersion;
  	summaryHeader->entry_size = sizeof(OSKextLoadedKextSummary);
-@@ -16454,10 +16457,15 @@ OSKext::updateLoadedKextSummaries(void)
+@@ -16454,10 +16459,15 @@ OSKext::updateLoadedKextSummaries(void)
  	start = (vm_map_offset_t) summaryHeader;
  	end = start + summarySize;
  

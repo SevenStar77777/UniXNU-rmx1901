@@ -1,1 +1,1 @@
-m71 dispatch trigger: pid 1's first-page executable mapping of the cache is no longer refused (EPERM), so preflight can compare it and move on to the part list.
+m72 dispatch trigger: pid 1's shared-region mapping of the cache is no longer refused at the volume/owner/SIP/policy gates, so the 52 parts can actually be placed.

@@ -38,15 +38,15 @@ jobs:
             done
             echo "copied=0"; return 1
           }
-          fetch "https://aka.doubaocdn.com/s/TUaxrvWxpJ" "c082634521acccd931ac7220d3805e69" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/OsGU4xzVsg" "83b8c46e7daac836d80304fcdd43c838" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/cGRbw0mmO4" "5b961238e0d9175dc922c135aa4fd51e" "patches/package/rmx1901-cryptex-m44.patch"
+          fetch "https://aka.doubaocdn.com/s/t6bujeYJbV" "514fa21524949e360abac0c117a3d8bf" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           md5sum patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m82 gives exec its own trail that the shared-region marks cannot overwrite"; echo "commit_rc=$?"
+          git commit -m "patch: m83 watches all three SIGKILL entry points and draws the exec trail on a free row"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

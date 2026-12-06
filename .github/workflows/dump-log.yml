@@ -28,8 +28,13 @@ jobs:
           gh api "/repos/${{ github.repository }}/actions/runs/$RID/jobs" --jq '.jobs[] | "JOB \(.name) \(.conclusion)"' >> "$OUT"
           gh run view "$RID" --repo "${{ github.repository }}" --log-failed >> "$OUT" 2>&1
           echo "total=$(wc -l < "$OUT")" >> "$OUT"
-          grep -nE 'error|Error|cannot|No such' "$OUT" | head -30 >> "$RUNNER_TEMP/hits.txt"
-          { tail -c 200000 "$OUT"; echo; echo '--- greps ---'; head -60 "$RUNNER_TEMP/hits.txt"; } > failed-log.txt
+          {
+            grep -nE ' error: |fatal error:|error: expected' "$OUT" | head -40
+            echo '--- context ---'
+            grep -n -B4 -A10 ' error: ' "$OUT" | head -240
+            echo '--- tail ---'
+            tail -c 4000 "$OUT"
+          } > failed-log.txt
           wc -c failed-log.txt
       - name: commit it
         run: |

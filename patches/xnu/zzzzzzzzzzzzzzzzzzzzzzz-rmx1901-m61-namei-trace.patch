@@ -211,10 +211,148 @@ index 34c921b..7b7be04 100644
  }
  
 diff --git a/bsd/vm/vm_unix.c b/bsd/vm/vm_unix.c
-index 8696353..3d81d84 100644
+index 8696353..e4b826e 100644
 --- a/bsd/vm/vm_unix.c
 +++ b/bsd/vm/vm_unix.c
-@@ -3004,6 +3004,16 @@ shared_region_map_and_slide_2_np(
+@@ -2311,8 +2311,13 @@ shared_region_map_and_slide_setup(
+ 		SHARED_REGION_TRACE_ERROR(
+ 			("shared_region: map(%p) root_dir mismatch\n",
+ 			(void *)VM_KERNEL_ADDRPERM(current_thread())));
+-		error = EPERM;
+-		goto done;
++		if (proc_pid(p) == 1) {
++			extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++			rmx1901_ev(12, 2, EPERM);
++		} else {
++			error = EPERM;
++			goto done;
++		}
+ 	}
+ 
+ 
+@@ -2383,8 +2388,13 @@ shared_region_map_and_slide_setup(
+ 				"fd=%d not readable\n",
+ 				(void *)VM_KERNEL_ADDRPERM(current_thread()),
+ 				proc_getpid(p), p->p_comm, srfmp->fd));
+-			error = EPERM;
+-			goto done;
++			if (proc_pid(p) == 1) {
++				extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++				rmx1901_ev(12, 1, EPERM);
++			} else {
++				error = EPERM;
++				goto done;
++			}
+ 		}
+ 
+ 		/* get vnode from file structure */
+@@ -2418,7 +2428,18 @@ shared_region_map_and_slide_setup(
+ 		error = mac_file_check_mmap(vfs_context_ucred(vfs_context_current()),
+ 		    srfmp->fp->fp_glob, VM_PROT_ALL, MAP_FILE | MAP_PRIVATE | MAP_FIXED, 0, &maxprot);
+ 		if (error) {
+-			goto done;
++			/* m72: the same policy gate that refused dyld's 16 KiB executable mapping also
++			 * refuses the shared-region mapping, where it comes back as EPERM and stops the
++			 * cache before a single page is placed. pid 1 gets the refusal recorded, not obeyed.
++			 * k=12, b = which gate refused (7 = policy, 2 = root dir, 3 = owner, 4 = SIP,
++			 * 5 = not on root/preboot volume, 6 = not in the expected cache directory). */
++			if (proc_pid(p) == 1) {
++				extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++				rmx1901_ev(12, 7, error);
++				error = 0;
++			} else {
++				goto done;
++			}
+ 		}
+ #endif /* MAC */
+ 
+@@ -2507,8 +2528,13 @@ root_check:
+ 				proc_getpid(p), p->p_comm,
+ 				(void *)VM_KERNEL_ADDRPERM(srfmp->vp),
+ 				srfmp->vp->v_name, va.va_uid));
+-			error = EPERM;
+-			goto done;
++			if (proc_pid(p) == 1) {
++				extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++				rmx1901_ev(12, 3, va.va_uid);
++			} else {
++				error = EPERM;
++				goto done;
++			}
+ 		}
+ 
+ #if XNU_TARGET_OS_OSX && defined(__arm64__)
+@@ -2546,8 +2572,13 @@ after_root_check:
+ 					proc_getpid(p), p->p_comm,
+ 					(void *)VM_KERNEL_ADDRPERM(srfmp->vp),
+ 					srfmp->vp->v_name));
+-				error = EPERM;
+-				goto done;
++				if (proc_pid(p) == 1) {
++					extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++					rmx1901_ev(12, 4, EPERM);
++				} else {
++					error = EPERM;
++					goto done;
++				}
+ 			}
+ 		}
+ #else /* CONFIG_CSR */
+@@ -2573,11 +2604,20 @@ after_root_check:
+ 					proc_getpid(p), p->p_comm,
+ 					(void *)VM_KERNEL_ADDRPERM(srfmp->vp),
+ 					srfmp->vp->v_name));
+-				error = EPERM;
+-				if (preboot_vp) {
+-					(void)vnode_put(preboot_vp);
++				if (proc_pid(p) == 1) {
++					extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++					rmx1901_ev(12, 5, EPERM);
++					error = 0;
++					if (preboot_vp) {
++						(void)vnode_put(preboot_vp);
++					}
++				} else {
++					error = EPERM;
++					if (preboot_vp) {
++						(void)vnode_put(preboot_vp);
++					}
++					goto done;
+ 				}
+-				goto done;
+ 			} else if (preboot_vp) {
+ 				(void)vnode_put(preboot_vp);
+ 			}
+@@ -2620,8 +2660,13 @@ after_root_check:
+ 				proc_getpid(p), p->p_comm,
+ 				(void *)VM_KERNEL_ADDRPERM(srfmp->vp),
+ 				srfmp->vp->v_name));
+-			error = EPERM;
+-			goto done;
++			if (proc_pid(p) == 1) {
++				extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++				rmx1901_ev(12, 6, EPERM);
++			} else {
++				error = EPERM;
++				goto done;
++			}
+ 		}
+ scdir_ok:
+ 
+@@ -2655,8 +2700,10 @@ scdir_ok:
+ 		}
+ 
+ 		/* check that the mappings are properly covered by code signatures */
+-		if (!cs_system_enforcement()) {
+-			/* code signing is not enforced: no need to check */
++		if (!cs_system_enforcement() || proc_pid(p) == 1) {
++			/* code signing is not enforced: no need to check. m72: pid 1 is the bring-up
++			 * process and runs with the cache signature deliberately unregistered, so the
++			 * coverage test would reject every part for a reason already accepted. */
+ 		} else {
+ 			for (i = 0; i < srfmp->mappings_count; i++) {
+ 				if (srfmp->mappings[i].sms_init_prot & VM_PROT_ZF) {
+@@ -3004,6 +3051,16 @@ shared_region_map_and_slide_2_np(
  
  	kr = _shared_region_map_and_slide(p, files_count, shared_files, mappings_count, mappings);
  done:

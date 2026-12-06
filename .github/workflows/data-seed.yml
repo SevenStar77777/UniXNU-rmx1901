@@ -1,12 +1,11 @@
 name: build a Data volume image
 
-# No Data volume has ever existed on this board: the SHNGROOT manifest carries exactly two
-# windows, OS and SystemOS, both built from the iPadOS restore image, so /private/var is an empty
-# directory on a sealed read-only volume and every daemon that writes there quits with EROFS.
-# A writable Data volume can only be formatted with newfs_apfs, which is macOS-only, so the image
-# is built here and handed over as a release asset for fastboot to write into the board's data
-# partition. The skeleton is the set of directories launchd and tzinit expect to find; the volume
-# itself carries no user data and is disposable.
+# No Data volume has ever existed on this board: the SHNGROOT manifest carries exactly two windows,
+# OS and SystemOS, both built from the iPadOS restore image, so /private/var is an empty directory on
+# a sealed read-only volume and every daemon that writes there quits with EROFS. An APFS volume can
+# only be formatted with newfs_apfs, which is macOS-only, so the image is formatted here and handed
+# over as a release asset; everything the job saw goes into data-seed-report.txt so a failure is
+# readable without the job log.
 on:
   push:
     branches: [main]
@@ -22,41 +21,71 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
       - name: format the volume
         run: |
-          set -euo pipefail
+          exec > >(tee -a data-seed-report.txt) 2>&1
+          set -x
+          set +e
           SIZE=256
-          IMG="$RUNNER_TEMP/data.img"
-          rm -f "$IMG"
+          IMG="$RUNNER_TEMP/data.dmg"
+          RAW="$RUNNER_TEMP/data-volume.img"
+          rm -f "$IMG" "$RAW"
           hdiutil create -size "${SIZE}m" -fs APFS -layout NONE -volname Data "$IMG"
+          echo "create_rc=$?"
           OUT=$(hdiutil attach -nobrowse -owners on "$IMG")
-          echo "$OUT"
-          DEV=$(echo "$OUT" | head -1 | awk '{print $1}')
-          MNT=$(echo "$OUT" | tail -1 | awk '{print $NF}')
+          echo "attach_rc=$?"
+          printf '%s\n' "$OUT"
+          DEV=$(printf '%s\n' "$OUT" | head -1 | awk '{print $1}')
+          MNT=$(printf '%s\n' "$OUT" | tail -1 | awk '{print $NF}')
           echo "device=$DEV mount=$MNT"
-          test -n "$MNT"
-          mkdir -p "$MNT/private/var/mobile/Library" "$MNT/private/var/mobile/Media" \
-                   "$MNT/private/var/root" "$MNT/private/var/db" "$MNT/private/var/keybags" \
-                   "$MNT/private/var/run" "$MNT/private/var/tmp" "$MNT/private/var/log" \
-                   "$MNT/private/var/preferences" "$MNT/private/var/containers" \
-                   "$MNT/private/var/folders" "$MNT/private/var/backups"
-          chmod 1777 "$MNT/private/var/tmp" "$MNT/private/var/folders"
-          sudo chown -R 0:0 "$MNT/private/var/root" "$MNT/private/var/db" \
-                   "$MNT/private/var/keybags" "$MNT/private/var/run" "$MNT/private/var/log" || true
-          sudo chown 501:501 "$MNT/private/var/mobile" || true
-          find "$MNT/private" -maxdepth 3 | head -30
-          sync
+          if [ -n "$MNT" ] && [ "$MNT" != "$DEV" ]; then
+            mkdir -p "$MNT/private/var/mobile/Library" "$MNT/private/var/mobile/Media" \
+                     "$MNT/private/var/root" "$MNT/private/var/db" "$MNT/private/var/keybags" \
+                     "$MNT/private/var/run" "$MNT/private/var/tmp" "$MNT/private/var/log" \
+                     "$MNT/private/var/preferences" "$MNT/private/var/containers" \
+                     "$MNT/private/var/folders" "$MNT/private/var/backups"
+            echo "mkdir_rc=$?"
+            chmod 1777 "$MNT/private/var/tmp" "$MNT/private/var/folders"
+            sudo chown -R 0:0 "$MNT/private/var/root" "$MNT/private/var/db" \
+                     "$MNT/private/var/keybags" "$MNT/private/var/run" "$MNT/private/var/log"
+            sudo chown 501:501 "$MNT/private/var/mobile"
+            find "$MNT/private" | head -40
+            df -h "$MNT"
+            sync
+          fi
+          RDISK=$(printf '%s' "$DEV" | sed -E 's#/dev/disk([0-9]+)s[0-9]+#/dev/rdisk\1#')
+          echo "rdisk=$RDISK"
+          sudo dd if="$RDISK" of="$RAW" bs=1m count=$SIZE
+          echo "dd_rc=$?"
           hdiutil detach "$DEV" -force
-          ls -l "$IMG"
-          shasum -a 256 "$IMG" | awk '{print $1}'
-          cp "$IMG" "$RUNNER_TEMP/data-volume.img"
+          ls -l "$RAW"
+          shasum -a 256 "$RAW"
+          echo "image_bytes=$(stat -f %z "$RAW")"
       - name: publish the image
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: data-seed-${{ github.run_id }}
-          name: data seed ${{ github.run_id }}
-          body: |
-            A 256 MiB APFS Data volume with the /private/var skeleton launchd and tzinit expect.
-            Write it into the board's data partition with fastboot, then the kernel mounts it
-            read-write over /private/var.
-          files: ${{ runner.temp }}/data-volume.img
+        run: |
+          exec >> data-seed-report.txt 2>&1
+          set +e
+          ls -l "$RUNNER_TEMP/data-volume.img"
+          if [ -f "$RUNNER_TEMP/data-volume.img" ]; then
+            gh release create "data-seed-${{ github.run_id }}" "$RUNNER_TEMP/data-volume.img" \
+              --title "data seed ${{ github.run_id }}" \
+              --notes "A 256 MiB raw APFS Data volume with the /private/var skeleton launchd and tzinit expect. Written as raw bytes, so fastboot can flash it straight into the board's data partition."
+            echo "release_rc=$?"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: commit the report
+        if: always()
+        run: |
+          git config user.name "rmx1901 ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -f data-seed-report.txt 2>/dev/null || true
+          git commit -m "data seed report" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push origin HEAD:main && break
+            sleep 5
+          done
+          true

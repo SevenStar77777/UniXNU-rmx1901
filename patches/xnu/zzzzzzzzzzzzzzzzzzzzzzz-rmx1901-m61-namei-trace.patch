@@ -463,7 +463,7 @@ index 896a7c8..1cee6d2 100644
  
  	// Populate logical CPU -> logical cluster table
 diff --git a/osfmk/vm/vm_shared_region.c b/osfmk/vm/vm_shared_region.c
-index 0bb45c5..49ca446 100644
+index 0bb45c5..9afc62c 100644
 --- a/osfmk/vm/vm_shared_region.c
 +++ b/osfmk/vm/vm_shared_region.c
 @@ -133,6 +133,13 @@
@@ -535,7 +535,96 @@ index 0bb45c5..49ca446 100644
  		kr = vm_shared_region_slide(shared_region->sr_slide,
  		    mappings_to_slide[i]->sms_file_offset,
  		    mappings_to_slide[i]->sms_size,
-@@ -2600,6 +2618,12 @@ vm_shared_region_slide_mapping(
+@@ -2067,6 +2085,12 @@ vm_shared_region_map_file(
+ 
+ 	assert(kr == KERN_SUCCESS);
+ 
++	/* m77: m76 returned from the fourth and last slide at 12.084 s and then sat here for the rest of
++	 * the run without reaching the caller, so the tail of this function is marked too: 38 the slide
++	 * loop finished, 39 the map's lowest-unnestable address adjusted, 40 the shared-region lock held,
++	 * 41 map_file_final returned, 42 the "cache info for telemetry" step, 43 the return. */
++	rmx1901_sr_mark(38, mappings_to_slide_cnt);
++
+ 	/* adjust the map's "lowest_unnestable_start" */
+ 	lowest_unnestable_addr &= ~(pmap_shared_region_size_min(sr_map->pmap) - 1);
+ 	if (lowest_unnestable_addr != sr_map->lowest_unnestable_start) {
+@@ -2074,12 +2098,25 @@ vm_shared_region_map_file(
+ 		sr_map->lowest_unnestable_start = lowest_unnestable_addr;
+ 		vm_map_unlock(sr_map);
+ 	}
++	rmx1901_sr_mark(39, 0);
++
++	/* m77: map_file_final's first act is a copyin of the cache header straight out of the shared
++	 * region - a page fault - and it runs with vm_shared_region_lock held. Touch that page here, with
++	 * no lock held, so the fault cannot land inside the locked region. An error is not interesting:
++	 * map_file_final reads the same address again and treats a failure the same way. */
++	if (shared_region->sr_first_mapping != (mach_vm_offset_t)-1) {
++		char header_probe[64];
++		(void)copyin((user_addr_t)(shared_region->sr_base_address + shared_region->sr_first_mapping),
++		    (void *)header_probe, sizeof(header_probe));
++	}
+ 
+ 	vm_shared_region_lock();
++	rmx1901_sr_mark(40, 0);
+ 	assert(shared_region->sr_ref_count > 0);
+ 	assert(shared_region->sr_mapping_in_progress == current_thread());
+ 
+ 	vm_shared_region_map_file_final(shared_region, sr_map, sfm_min_address, sfm_max_address);
++	rmx1901_sr_mark(41, 0);
+ 
+ done:
+ 	/*
+@@ -2102,11 +2139,13 @@ done:
+ #endif /* __has_feature(ptrauth_calls) */
+ 
+ 	/* Cache shared region info needed for telemetry in the task */
++	rmx1901_sr_mark(42, 0);
+ 	task_t task;
+ 	if (kr == KERN_SUCCESS && (task = current_task())->task_shared_region_slide == -1) {
+ 		mach_vm_offset_t start_address;
+ 		(void)vm_shared_region_start_address(shared_region, &start_address, task);
+ 	}
++	rmx1901_sr_mark(43, (unsigned)kr);
+ 
+ 	SHARED_REGION_TRACE_DEBUG(
+ 		("shared_region: map(%p) <- 0x%x \n",
+@@ -2138,6 +2177,11 @@ vm_shared_region_map_file_final(
+ 	struct _dyld_cache_image_text_info *sr_image_layout;
+ 	boolean_t                 locally_built = FALSE;
+ 
++	/* m77: this runs while vm_shared_region_lock is held, and its first act is a copyin from the
++	 * cache's own first page - a fault taken under that lock. 44 entry, 45 the header copied,
++	 * 46 the images layout copied, 47 pmap_trim returned. */
++	rmx1901_sr_mark(44, shared_region->sr_uuid_copied);
++
+ 
+ 	/*
+ 	 * copy in the shared region UUID to the shared region structure.
+@@ -2165,6 +2209,7 @@ vm_shared_region_map_file_final(
+ 			shared_region->sr_uuid_copied = FALSE;
+ 		}
+ 	}
++	rmx1901_sr_mark(45, shared_region->sr_uuid_copied);
+ 
+ 	/*
+ 	 * We save a pointer to the shared cache mapped by the "init task", i.e. launchd.  This is used by
+@@ -2213,6 +2258,7 @@ vm_shared_region_map_file_final(
+ 		}
+ 		primary_system_shared_region = shared_region;
+ 	}
++	rmx1901_sr_mark(46, 0);
+ 
+ 	/*
+ 	 * If we succeeded, we know the bounds of the shared region.
+@@ -2222,6 +2268,7 @@ vm_shared_region_map_file_final(
+ 	if (VM_MAP_PAGE_SHIFT(current_map()) == VM_MAP_PAGE_SHIFT(sr_map)) {
+ 		pmap_trim(current_map()->pmap, sr_map->pmap, sfm_min_address, sfm_max_address - sfm_min_address);
+ 	}
++	rmx1901_sr_mark(47, 0);
+ }
+ 
+ /*
+@@ -2600,6 +2647,12 @@ vm_shared_region_slide_mapping(
  	int                     error;
  
  	assert(sr->sr_slide_in_progress);
@@ -548,7 +637,7 @@ index 0bb45c5..49ca446 100644
  
  	if (sr_file_control == MEMORY_OBJECT_CONTROL_NULL) {
  		return KERN_INVALID_ARGUMENT;
-@@ -2627,11 +2651,13 @@ vm_shared_region_slide_mapping(
+@@ -2627,11 +2680,13 @@ vm_shared_region_slide_mapping(
  		kr = KERN_INVALID_ADDRESS;
  		goto done;
  	}
@@ -562,7 +651,7 @@ index 0bb45c5..49ca446 100644
  
  	/*
  	 * Allocate and fill in a vm_shared_region_slide_info.
-@@ -2700,6 +2726,7 @@ vm_shared_region_slide_mapping(
+@@ -2700,6 +2755,7 @@ vm_shared_region_slide_mapping(
  		goto done;
  	}
  	tmp_entry = &tmp_entry_store;
@@ -570,7 +659,7 @@ index 0bb45c5..49ca446 100644
  
  	/*
  	 * The object must exactly cover the region to slide.
-@@ -2708,7 +2735,9 @@ vm_shared_region_slide_mapping(
+@@ -2708,7 +2764,9 @@ vm_shared_region_slide_mapping(
  	assert(tmp_entry->vme_end - tmp_entry->vme_start == size);
  
  	/* create a "shared_region" sliding pager */
@@ -580,7 +669,7 @@ index 0bb45c5..49ca446 100644
  	if (sr_pager == MEMORY_OBJECT_NULL) {
  		kr = KERN_RESOURCE_SHORTAGE;
  		goto done;
-@@ -2734,6 +2763,7 @@ vm_shared_region_slide_mapping(
+@@ -2734,6 +2792,7 @@ vm_shared_region_slide_mapping(
  	    tmp_entry->max_protection);
  	vmk_flags.vmf_tpro = shared_region_tpro_protect(sr,
  	    prot);
@@ -588,7 +677,7 @@ index 0bb45c5..49ca446 100644
  	kr = vm_map_enter_mem_object(sr_map,
  	    &map_addr,
  	    (tmp_entry->vme_end - tmp_entry->vme_start),
-@@ -2745,6 +2775,7 @@ vm_shared_region_slide_mapping(
+@@ -2745,6 +2804,7 @@ vm_shared_region_slide_mapping(
  	    tmp_entry->protection,
  	    tmp_entry->max_protection,
  	    tmp_entry->inheritance);
@@ -596,7 +685,7 @@ index 0bb45c5..49ca446 100644
  	assertf(kr == KERN_SUCCESS, "kr = 0x%x\n", kr);
  	assertf(map_addr == tmp_entry->vme_start,
  	    "map_addr=0x%llx vme_start=0x%llx tmp_entry=%p\n",
-@@ -2785,6 +2816,7 @@ done:
+@@ -2785,6 +2845,7 @@ done:
  			slide_info_entry = NULL;
  		}
  	}

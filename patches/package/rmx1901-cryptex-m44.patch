@@ -1,5 +1,5 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..fee89eb 100644
+index 4a1ce33..6adedb6 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
 @@ -257,10 +257,162 @@ volatile uint64_t native_p1_abort_code;
@@ -262,27 +262,7 @@ index 4a1ce33..fee89eb 100644
      snprintf(b,sizeof(b)," Process exits: total=%u nonzero-status-or-reason=%u dropped=%u; FAIL rows persist across normal exits",
        exit_snapshot.total,exit_snapshot.failed,__atomic_load_n(&exit_dropped,__ATOMIC_RELAXED));
      bar(16,b,0xffffff00,BP_BAR_SECTION);
-@@ -504,6 +720,19 @@ static void draw(unsigned now) {
-       line(20+i,n+i<exit_snapshot.total?exit_snapshot.recent[(n+i)%4]:"",0xffffffff);
-     }
-   }
-+  /* m91: the data-volume verdict and any apfs complaint, pulled out of the ring by
-+     substring, so they stay on screen on every console page instead of one page in 11. */
-+  {
-+    const char *mine=0,*fsword=0; unsigned start=(visible->log_row+1)%BP_LOGS;
-+    for(unsigned i=0;i<BP_LOGS;++i) {
-+      const char *l=visible->logs[(start+i)%BP_LOGS];
-+      if(!l||!l[0]) continue;
-+      if(!mine && bp_has(l,"rmx1901_mount_named_at")) mine=l;
-+      else if(!fsword && bp_has(l,"apfs")) fsword=l;
-+    }
-+    if(mine){ snprintf(b,sizeof(b),"M %s",mine); line(22,b,0xff55ff55); }
-+    if(fsword){ snprintf(b,sizeof(b),"A %s",fsword); line(23,b,0xffff9955); }
-+  }
-   }
-   if(trace_visible) {
-     for(unsigned i=0;i<14;++i)line(6+i,boot_ui_trace_rows[i],0xffaaffff);
-@@ -543,11 +772,13 @@ static void draw(unsigned now) {
+@@ -543,11 +759,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -301,7 +281,7 @@ index 4a1ce33..fee89eb 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +825,70 @@ static void draw(unsigned now) {
+@@ -594,11 +812,70 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -377,7 +357,7 @@ index 4a1ce33..fee89eb 100644
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
-@@ -606,10 +896,32 @@ static void draw(unsigned now) {
+@@ -606,10 +883,32 @@ static void draw(unsigned now) {
        // ready; halt lists the GCC branches still gated (bit0 apps, bit1 ahb, bit2 ice, bit3 bus).
        extern volatile unsigned int rmx1971_emmc_step, rmx1971_emmc_version, rmx1971_emmc_caps,
          rmx1971_emmc_state, rmx1971_emmc_clock, rmx1971_emmc_power, rmx1971_emmc_halts;
@@ -414,7 +394,7 @@ index 4a1ce33..fee89eb 100644
      }
      {
        // bring-up note: why the native ArmCpu declines the /cpus nubs (AppleARMCPU panic).
-@@ -678,9 +990,43 @@ static void draw(unsigned now) {
+@@ -678,9 +977,43 @@ static void draw(unsigned now) {
      }
    }
    if (!visible->frozen && &native_legacy_stage) {
@@ -461,7 +441,7 @@ index 4a1ce33..fee89eb 100644
      snprintf(b,sizeof(b),"SWAP calls=%u accepted=%u reason=%u COPY calls=%u status=%08x bytes=%llu retired=%u",
        native_legacy_swap_validation_calls,native_legacy_swap_validation_result,native_legacy_swap_validation_reason,
        native_legacy_transfer_calls,(unsigned)native_legacy_transfer_status,native_legacy_transfer_bytes,
-@@ -772,8 +1118,12 @@ static void draw(unsigned now) {
+@@ -772,8 +1105,14 @@ static void draw(unsigned now) {
      uint64_t freq;__asm__ volatile("mrs %0,cntfrq_el0":"=r"(freq));if(!freq)freq=1;
      uint64_t vt=__atomic_load_n(&native_ufs_verify_ticks,__ATOMIC_RELAXED),rt=__atomic_load_n(&native_ufs_read_ticks,__ATOMIC_RELAXED);
      uint64_t blocks=__atomic_load_n(&native_ufs_verified_blocks,__ATOMIC_RELAXED);
@@ -470,12 +450,63 @@ index 4a1ce33..fee89eb 100644
 +    /* m91: the window's own header, read back from the device, rides on this row. */
 +    extern uint32_t rmx1901_ufs_data_magic, rmx1901_ufs_data_bs;
 +    extern uint64_t rmx1901_ufs_data_bc;
-+    snprintf(b,sizeof(b),"UFS v=%llums r=%llums blk=%llu req=%llu NX=%08x BS=%u BC=%lluMiB",
++    extern int rmx1901_ufs_data_lk;
++    snprintf(b,sizeof(b),"UFS v=%llums r=%llums blk=%llu req=%llu NX=%08x BS=%u BC=%lluMiB LK=%d",
 +      vt*1000/freq,rt*1000/freq,blocks,__atomic_load_n(&native_ufs_block_reads,__ATOMIC_RELAXED),
-+      rmx1901_ufs_data_magic,rmx1901_ufs_data_bs,rmx1901_ufs_data_bc*rmx1901_ufs_data_bs>>20);
++      rmx1901_ufs_data_magic,rmx1901_ufs_data_bs,rmx1901_ufs_data_bc*rmx1901_ufs_data_bs>>20,
++      rmx1901_ufs_data_lk);
      line(46,b,0xffffaa00);
    }
    snprintf(b,sizeof(b),"MEM totalMiB=%llu free4K=%u active=%u inactive=%u wired=%u speculative=%u",
+@@ -819,6 +1158,10 @@ static void draw(unsigned now) {
+       b[k]=0;line(23,b,0xffff8080);
+     }
+   }
++  // m92: the two lines that decide the Data volume question, captured when printed and drawn
++  // last so neither the process rows nor the trap row can take them off the screen.
++  if(visible->sticky_mount[0]) { snprintf(b,sizeof(b),"M %.112s",visible->sticky_mount); line(21,b,0xff55ff55); }
++  if(visible->sticky_apfs[0]) { snprintf(b,sizeof(b),"A %.112s",visible->sticky_apfs); line(22,b,0xffff9955); }
+   __asm__ volatile("dsb sy" ::: "memory");
+   last_draw=now;
+ }
+diff --git a/package/BootProgressCore.h b/package/BootProgressCore.h
+index 68b987b..71fcdae 100644
+--- a/package/BootProgressCore.h
++++ b/package/BootProgressCore.h
+@@ -11,6 +11,10 @@ struct bp_core {
+   unsigned log_row, log_col, log_lines, history_count, dropped;
+   unsigned long long reads, verified, failures;
+   char logs[BP_LOGS][BP_COLS];
++  /* m92: the two lines that answer the Data volume question are captured the moment they are
++     printed, because the ring is a window and the panel repaints long after. */
++  char sticky_apfs[BP_COLS];
++  char sticky_mount[BP_COLS];
+   struct bp_history history[BP_HISTORY];
+ };
+ static void bp_copy(char *out, const char *in) {
+@@ -23,11 +27,22 @@ static void bp_stage(struct bp_core *s, const char *text, unsigned now) {
+   struct bp_history *h = &s->history[s->history_count++ % BP_HISTORY];
+   h->seconds = now; bp_copy(h->text, text); s->activity_at = now;
+ }
++static int bp_holds(const char *s, const char *n) {
++  for (; *s; s++) { const char *a = s, *b = n; while (*b && *a == *b) { a++; b++; } if (!*b) return 1; }
++  return 0;
++}
++static void bp_sticky(struct bp_core *s) {
++  const char *l = s->logs[s->log_row];
++  if (!l[0]) return;
++  if (bp_holds(l, "rmx1901_mount_named_at")) bp_copy(s->sticky_mount, l);
++  if (bp_holds(l, "apfs")) bp_copy(s->sticky_apfs, l);
++}
+ static void bp_char(struct bp_core *s, char c) {
+   if (s->frozen || c == '\r') return;
+   if (c == '\t') c = ' ';
+   if (c != '\n' && (c < 32 || c > 126)) return;
+   if (c == '\n' || s->log_col == BP_COLS-1) {
++    bp_sticky(s);
+     s->log_row = (s->log_row + 1) % BP_LOGS;
+     s->log_col = 0; s->logs[s->log_row][0] = 0; ++s->log_lines;
+     if (c == '\n') return;
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
 index 948467b..2529e78 100644
 --- a/package/BootWatchdogPolicy.c

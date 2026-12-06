@@ -769,10 +769,10 @@ index 3db098f..fd10b1a 100644
  	 * Since the name cache may contain positive entries of
  	 * the incorrect case, force lookup() to bypass the cache
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
-index 34c921b..f77f2f1 100644
+index 34c921b..b51f8d4 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -342,6 +342,74 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
+@@ -342,6 +342,89 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
  	return error;
  }
  
@@ -808,6 +808,15 @@ index 34c921b..f77f2f1 100644
 +	int error;
 +	vfs_context_t ctx = vfs_context_kernel();
 +	extern dev_t rmx1901_ufs_data_dev;
++	/* m90: the same argument block the owner-data mount in this port's upstream
++	 * builds hands to apfs: a device path pointer, mode 1 at +0x10 and an
++	 * anonymous owner at +0x144/+0x148.  With no options at all apfs answered
++	 * ENOENT, which is "no volume to mount" rather than a bad container. */
++	static const char rmx1901_data_devpath[] = "/dev/ufsdata0";
++	uint8_t rmx1901_args[0x150];
++	uint64_t rmx1901_spec;
++	uint16_t rmx1901_mode = 1;
++	uint32_t rmx1901_owner = 99;
 +
 +	rmx1901_data_mount_stage = 1;
 +	NDINIT(&nd, LOOKUP, OP_MOUNT, FOLLOW | AUDITVNPATH1 | WANTPARENT,
@@ -830,10 +839,16 @@ index 34c921b..f77f2f1 100644
 +		nameidone(&nd);
 +		return rmx1901_data_mount_code;
 +	}
++	bzero(rmx1901_args, sizeof(rmx1901_args));
++	rmx1901_spec = (uint64_t)(uintptr_t)rmx1901_data_devpath;
++	memcpy(rmx1901_args, &rmx1901_spec, sizeof(rmx1901_spec));
++	memcpy(rmx1901_args + 0x10, &rmx1901_mode, sizeof(rmx1901_mode));
++	memcpy(rmx1901_args + 0x144, &rmx1901_owner, sizeof(rmx1901_owner));
++	memcpy(rmx1901_args + 0x148, &rmx1901_owner, sizeof(rmx1901_owner));
 +	rmx1901_set_mount_devvp(devvp);
 +	rmx1901_data_mount_stage = 3;
 +	error = mount_common(fstype, nd.ni_dvp, nd.ni_vp, &nd.ni_cnd,
-+	    CAST_USER_ADDR_T(&devpath), mnt_flags,
++	    CAST_USER_ADDR_T(rmx1901_args), mnt_flags,
 +	    KERNEL_MOUNT_KMOUNT | KERNEL_MOUNT_KDEVNAME | KERNEL_MOUNT_KDEVVP, NULL, ctx);
 +	rmx1901_data_mount_code = error;
 +	printf("rmx1901_mount_named_at: %s on %s %s (%d)\n", fstype, path,
@@ -847,7 +862,7 @@ index 34c921b..f77f2f1 100644
  int
  vfs_mount_at_path(const char *fstype, const char *path,
      vnode_t pvp, vnode_t vp, void *data, size_t datalen,
-@@ -389,13 +457,51 @@ int
+@@ -389,13 +472,51 @@ int
  mount(proc_t p, struct mount_args *uap, __unused int32_t *retval)
  {
  	struct __mac_mount_args muap;
@@ -900,7 +915,7 @@ index 34c921b..f77f2f1 100644
  }
  
  int
-@@ -1172,8 +1278,8 @@ mount_common(const char *fstypename, vnode_t pvp, vnode_t vp,
+@@ -1172,8 +1293,8 @@ mount_common(const char *fstypename, vnode_t pvp, vnode_t vp,
  	 * except in ROSV configs and for the initial BaseSystem root.
  	 */
  	if (kernelmount && (vfsp->vfc_vfsflags & VFC_VFSLOCALARGS) &&
@@ -911,7 +926,7 @@ index 34c921b..f77f2f1 100644
  		error = EINVAL;  /* unsupported request */
  		goto out1;
  	}
-@@ -1334,6 +1440,16 @@ update:
+@@ -1334,6 +1455,19 @@ update:
  		}
  #endif // CONFIG_BASESYSTEMROOT
  
@@ -922,13 +937,16 @@ index 34c921b..f77f2f1 100644
 +			char **devnamepp = (char **)fsmountargs;
 +			devpath = CAST_USER_ADDR_T(*devnamepp);
 +			do_copyin_devpath = false;
-+			fsmountargs = USER_ADDR_NULL;
++			/* m90: keep whatever trails the device path.  The real mount(2) path
++			 * advances past the path and hands the remainder to the file system;
++			 * apfs reads its mount options from there and refuses without them. */
++			fsmountargs += sizeof(char *);
 +		}
 +
  		if (do_copyin_devpath) {
  			if (vfs_context_is64bit(ctx)) {
  				if ((error = copyin(fsmountargs, (caddr_t)&devpath, sizeof(devpath)))) {
-@@ -1352,12 +1468,32 @@ update:
+@@ -1352,12 +1486,32 @@ update:
  		}
  
  		/* Lookup device and authorize access to it */
@@ -963,7 +981,7 @@ index 34c921b..f77f2f1 100644
  				seg = UIO_SYSSPACE;
  			}
  #endif // CONFIG_BASESYSTEMROOT
-@@ -1603,6 +1739,9 @@ update:
+@@ -1603,6 +1757,9 @@ update:
  		error = EINVAL;
  #endif
  	} else {
@@ -973,7 +991,7 @@ index 34c921b..f77f2f1 100644
  		error = VFS_MOUNT(mp, device_vnode, fsmountargs, ctx);
  	}
  
-@@ -4578,6 +4717,8 @@ fg_vn_data_free(void *fgvndata)
+@@ -4578,6 +4735,8 @@ fg_vn_data_free(void *fgvndata)
   *
   * XXX Need to implement uid, gid
   */
@@ -982,7 +1000,7 @@ index 34c921b..f77f2f1 100644
  int
  open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
      struct vnode_attr *vap, fp_initfn_t fp_init, void *initarg, int32_t *retval, int authfd)
-@@ -4858,6 +4999,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
+@@ -4858,6 +5017,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
  
  	*retval = indx;
  
@@ -992,7 +1010,7 @@ index 34c921b..f77f2f1 100644
  	return 0;
  bad:
  	context = *vfs_context_current();
-@@ -4878,6 +5022,13 @@ bad:
+@@ -4878,6 +5040,13 @@ bad:
  	vnode_put(vp);
  	fp_free(p, indx, fp);
  

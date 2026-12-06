@@ -1351,7 +1351,7 @@ index 8696353..357f8e2 100644
  	kfree_data(mappings, mappings_count * sizeof(mappings[0]));
  	return kr;
 diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp
-index becc2f5..a48accb 100644
+index becc2f5..c3c8eb5 100644
 --- a/libkern/c++/OSKext.cpp
 +++ b/libkern/c++/OSKext.cpp
 @@ -16407,6 +16407,9 @@ OSKext::updateLoadedKextSummaries(void)
@@ -1364,6 +1364,26 @@ index becc2f5..a48accb 100644
  	bzero(summaryHeader, summarySize);
  	summaryHeader->version = kOSKextLoadedKextSummaryVersion;
  	summaryHeader->entry_size = sizeof(OSKextLoadedKextSummary);
+@@ -16454,10 +16457,15 @@ OSKext::updateLoadedKextSummaries(void)
+ 	start = (vm_map_offset_t) summaryHeader;
+ 	end = start + summarySize;
+ 
+-	result = vm_map_protect(kernel_map, start, end, VM_PROT_READ, FALSE);
+-	if (result != KERN_SUCCESS) {
+-		goto finish;
+-	}
++	/*
++	 * rmx1901: do not downgrade this buffer to read-only. On this port the
++	 * read-only pass takes effect but the later pass back to VM_PROT_DEFAULT
++	 * (the reuse branch at the top of this function) does not, so the second
++	 * kext to finish loading bzero()s into a level-3 read-only page, aborts,
++	 * and spins there forever. Leaving the summaries writable costs nothing
++	 * but a page of kernel data.
++	 */
++	result = KERN_SUCCESS;
+ 
+ 	gLoadedKextSummaries = summaryHeader;
+ 	gLoadedKextSummariesTimestamp = mach_absolute_time();
 diff --git a/osfmk/arm/commpage/commpage.c b/osfmk/arm/commpage/commpage.c
 index 896a7c8..1cee6d2 100644
 --- a/osfmk/arm/commpage/commpage.c
@@ -1388,7 +1408,7 @@ index 896a7c8..1cee6d2 100644
  
  	// Populate logical CPU -> logical cluster table
 diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
-index cc16fba..65192a7 100644
+index cc16fba..e83845f 100644
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
 @@ -1749,7 +1749,27 @@ handle_kernel_abort(arm_saved_state_t *state, uint32_t esr, vm_offset_t fault_ad
@@ -1405,7 +1425,7 @@ index cc16fba..65192a7 100644
 +			rmx_ka_1esr = esr;
 +			rmx_ka_1fc = fault_code;
 +		}
-+		if (rmx_ka_n > 1ULL) {
++		if (rmx_ka_n > 1ULL && rmx_ka_n <= 12ULL) {
 +			RMX_KA_PUT("K1 pc=");
 +			RMX_KA_HEX(rmx_ka_1pc, 16);
 +			RMX_KA_PUT(" lr=");

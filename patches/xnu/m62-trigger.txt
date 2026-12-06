@@ -1,1 +1,1 @@
-m72 dispatch trigger: pid 1's shared-region mapping of the cache is no longer refused at the volume/owner/SIP/policy gates, so the 52 parts can actually be placed.
+m73 dispatch trigger: the panel now prints the shared-region syscall's files/mappings/kr and pid 1's syscall count, so the next photo says whether the 52 parts really went in.

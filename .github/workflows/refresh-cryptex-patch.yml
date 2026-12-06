@@ -38,15 +38,15 @@ jobs:
             done
             echo "copied=0"; return 1
           }
-          fetch "https://aka.doubaocdn.com/s/7GN6ashEJX" "75495a296e823a1900cb7d0c7b73fec2" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/89s82Ipxcb" "0879edd0b91b30cea7146fafba9ba9ce" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/kiXoCeEhAj" "cd2ee7f963624293d8efc1c3e37cb7af" "patches/package/rmx1901-cryptex-m44.patch"
+          fetch "https://aka.doubaocdn.com/s/TvsCUjkXyd" "c00480dbb89176e442c0aafc79162200" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           md5sum patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m90 hands apfs the option block the owner-data mount uses"; echo "commit_rc=$?"
+          git commit -m "patch: m91 reads the window header and surfaces the ring verdict"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

@@ -793,3 +793,19 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    01f4588..caac892  HEAD -> main
 push_ok=1
+head=fd2188f
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn d21754e4015648022c1888836d293390 want d21754e4015648022c1888836d293390 bytes=70592
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 7e2d523ac7ff3b2b9b12b4e161d14030 want 7e2d523ac7ff3b2b9b12b4e161d14030 bytes=62527
+copied=1
+d21754e4015648022c1888836d293390  patches/package/rmx1901-cryptex-m44.patch
+7e2d523ac7ff3b2b9b12b4e161d14030  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 1fdb367] patch: m92 mounts the Data volume after devfs exists
+ 1 file changed, 24 insertions(+), 15 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD

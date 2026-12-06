@@ -1,0 +1,11 @@
+run=47652839714
+15988614511 unixnu-rmx1901-logs-1 755850
+artifact=15988614511
+zip=755850
+archive-01-build-corecrypto-14.log
+kernel-bootstrap.log
+storage-headers.log
+hits=2
+/home/runner/work/_temp/lg/kernel-bootstrap.log:4953:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/dev/sweet_ufs.c:946:3: error: use of undeclared identifier 'rmx1901_ufs_data_ready'
+/home/runner/work/_temp/lg/kernel-bootstrap.log:4956:/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/bsd/dev/sweet_ufs.c:947:3: error: use of undeclared identifier 'rmx1901_ufs_data_mib'
+--- context 1:/home/runner/work/_temp/lg/kernel-bootstrap.log ---

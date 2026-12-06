@@ -355,3 +355,26 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    9d7f562..99275b3  HEAD -> main
 push_ok=1
+head=2198e7d
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn ae533c574db64ab0dd5e7346a07ebc7c want ae533c574db64ab0dd5e7346a07ebc7c bytes=62950
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 688d627f532dffd8552c710f2542ae3c want 688d627f532dffd8552c710f2542ae3c bytes=20743
+copied=1
+ae533c574db64ab0dd5e7346a07ebc7c  patches/package/rmx1901-cryptex-m44.patch
+688d627f532dffd8552c710f2542ae3c  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 0a3396c] patch: m75 gives up the private cache map and marks every step of the system-wide one
+ 2 files changed, 102 insertions(+), 17 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   2198e7d..0a3396c  HEAD -> main
+push_ok=1

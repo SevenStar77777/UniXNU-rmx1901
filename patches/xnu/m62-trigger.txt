@@ -1,1 +1,1 @@
-m70 dispatch trigger: pid 1's cache signature registration is answered with the file's own length, so EBADEXEC can no longer drop the cache.
+m71 dispatch trigger: pid 1's first-page executable mapping of the cache is no longer refused (EPERM), so preflight can compare it and move on to the part list.

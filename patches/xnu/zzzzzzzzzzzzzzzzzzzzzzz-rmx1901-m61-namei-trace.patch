@@ -1,5 +1,5 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
-index 34053ff..5d54ae1 100644
+index 34053ff..0cd0098 100644
 --- a/bsd/dev/sweet_ufs.c
 +++ b/bsd/dev/sweet_ufs.c
 @@ -131,6 +131,12 @@ static struct {
@@ -292,7 +292,7 @@ index 34053ff..5d54ae1 100644
  	}
  	lck_mtx_unlock(&sweet_ufs_lock);
  	if (error) {
-@@ -711,6 +918,34 @@ sweet_ufs_init(void)
+@@ -711,9 +918,43 @@ sweet_ufs_init(void)
  	su.ready = true;
  	printf("SWEET UFS: \"%s\" on LUN %u: first block 0x%llx, %llu MiB, read-only\n",
  	    want, su.lun, su.first_block, su.nblocks * UFS_BLOCK >> 20);
@@ -321,11 +321,20 @@ index 34053ff..5d54ae1 100644
 +		devfs_make_node(makedev(su.data_cmajor, 0), DEVFS_CHAR, UID_ROOT, GID_OPERATOR, 0640,
 +		    "rufsdata0");
 +		su.data_ready = true;
++		rmx1901_ufs_data_ready = 1;
++		rmx1901_ufs_data_mib = su.data_nblocks * UFS_BLOCK >> 20;
 +		printf("SWEET UFS: data \"%s\" first block 0x%llx, %llu MiB, writable\n",
 +		    want2, su.data_first_block, su.data_nblocks * UFS_BLOCK >> 20);
 +	}
  	return 0;
  }
+ 
++/* m88: visible to the panel, so a missing data window is not silent. */
++int rmx1901_ufs_data_ready;
++uint64_t rmx1901_ufs_data_mib;
++
+ /* Root device for rd=ufsroot0 (IOFindBSDRoot). */
+ int sweet_ufs_rootdev(dev_t *dev);
  
 diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
 index 6221e58..29274b0 100644
@@ -751,10 +760,10 @@ index 3db098f..fd10b1a 100644
  	 * Since the name cache may contain positive entries of
  	 * the incorrect case, force lookup() to bypass the cache
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
-index 34c921b..27e26db 100644
+index 34c921b..cde2c75 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -342,6 +342,37 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
+@@ -342,6 +342,62 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
  	return error;
  }
  
@@ -763,24 +772,49 @@ index 34c921b..27e26db 100644
 + * with a kernel-resident path string (no user-space mount args).  Used by
 + * bsd_init() to put the APFS Data volume on /private/var before launchd runs.
 + */
++/* m88: staged result of the Data volume mount, read by the panel row 39.
++ * stage 1 = mount point lookup, 2 = device node lookup, 3 = the APFS mount. */
++int rmx1901_data_mount_stage;
++int rmx1901_data_mount_code;
++
 +int
 +rmx1901_mount_named_at(const char *fstype, const char *devpath, const char *path,
 +    int mnt_flags)
 +{
 +	struct nameidata nd;
++	struct nameidata dnd;
 +	char *dev = __DECONST(char *, devpath);
 +	int error;
 +	vfs_context_t ctx = vfs_context_kernel();
 +
++	rmx1901_data_mount_stage = 1;
 +	NDINIT(&nd, LOOKUP, OP_MOUNT, FOLLOW | AUDITVNPATH1 | WANTPARENT,
 +	    UIO_SYSSPACE, CAST_USER_ADDR_T(path), ctx);
 +	if ((error = namei(&nd))) {
++		rmx1901_data_mount_code = error;
 +		printf("rmx1901_mount_named_at: no mount point %s (%d)\n", path, error);
 +		return error;
 +	}
++	/* Look the device node up on its own first, so the panel can tell a missing
++	 * devfs node from an APFS refusal. */
++	rmx1901_data_mount_stage = 2;
++	NDINIT(&dnd, LOOKUP, OP_LOOKUP, FOLLOW, UIO_SYSSPACE, CAST_USER_ADDR_T(devpath), ctx);
++	if ((error = namei(&dnd))) {
++		rmx1901_data_mount_code = error;
++		printf("rmx1901_mount_named_at: no device %s (%d)\n", devpath, error);
++		vnode_put(nd.ni_vp);
++		vnode_put(nd.ni_dvp);
++		nameidone(&nd);
++		return error;
++	}
++	vnode_put(dnd.ni_vp);
++	vnode_put(dnd.ni_dvp);
++	nameidone(&dnd);
++	rmx1901_data_mount_stage = 3;
 +	error = mount_common(fstype, nd.ni_dvp, nd.ni_vp, &nd.ni_cnd,
 +	    CAST_USER_ADDR_T(&dev), mnt_flags,
 +	    KERNEL_MOUNT_KMOUNT | KERNEL_MOUNT_KDEVNAME, NULL, ctx);
++	rmx1901_data_mount_code = error;
 +	printf("rmx1901_mount_named_at: %s on %s %s (%d)\n", fstype, path,
 +	    error ? "failed" : "ok", error);
 +	vnode_put(nd.ni_vp);
@@ -792,7 +826,7 @@ index 34c921b..27e26db 100644
  int
  vfs_mount_at_path(const char *fstype, const char *path,
      vnode_t pvp, vnode_t vp, void *data, size_t datalen,
-@@ -389,13 +420,51 @@ int
+@@ -389,13 +445,51 @@ int
  mount(proc_t p, struct mount_args *uap, __unused int32_t *retval)
  {
  	struct __mac_mount_args muap;
@@ -845,7 +879,7 @@ index 34c921b..27e26db 100644
  }
  
  int
-@@ -1172,8 +1241,8 @@ mount_common(const char *fstypename, vnode_t pvp, vnode_t vp,
+@@ -1172,8 +1266,8 @@ mount_common(const char *fstypename, vnode_t pvp, vnode_t vp,
  	 * except in ROSV configs and for the initial BaseSystem root.
  	 */
  	if (kernelmount && (vfsp->vfc_vfsflags & VFC_VFSLOCALARGS) &&
@@ -856,7 +890,7 @@ index 34c921b..27e26db 100644
  		error = EINVAL;  /* unsupported request */
  		goto out1;
  	}
-@@ -1334,6 +1403,16 @@ update:
+@@ -1334,6 +1428,16 @@ update:
  		}
  #endif // CONFIG_BASESYSTEMROOT
  
@@ -873,7 +907,7 @@ index 34c921b..27e26db 100644
  		if (do_copyin_devpath) {
  			if (vfs_context_is64bit(ctx)) {
  				if ((error = copyin(fsmountargs, (caddr_t)&devpath, sizeof(devpath)))) {
-@@ -1356,8 +1435,11 @@ update:
+@@ -1356,8 +1460,11 @@ update:
  			struct nameidata nd;
  
  			enum uio_seg seg = UIO_USERSPACE;
@@ -886,7 +920,7 @@ index 34c921b..27e26db 100644
  				seg = UIO_SYSSPACE;
  			}
  #endif // CONFIG_BASESYSTEMROOT
-@@ -4578,6 +4660,8 @@ fg_vn_data_free(void *fgvndata)
+@@ -4578,6 +4685,8 @@ fg_vn_data_free(void *fgvndata)
   *
   * XXX Need to implement uid, gid
   */
@@ -895,7 +929,7 @@ index 34c921b..27e26db 100644
  int
  open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
      struct vnode_attr *vap, fp_initfn_t fp_init, void *initarg, int32_t *retval, int authfd)
-@@ -4858,6 +4942,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
+@@ -4858,6 +4967,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
  
  	*retval = indx;
  
@@ -905,7 +939,7 @@ index 34c921b..27e26db 100644
  	return 0;
  bad:
  	context = *vfs_context_current();
-@@ -4878,6 +4965,13 @@ bad:
+@@ -4878,6 +4990,13 @@ bad:
  	vnode_put(vp);
  	fp_free(p, indx, fp);
  

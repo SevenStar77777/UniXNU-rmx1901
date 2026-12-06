@@ -648,3 +648,28 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    c9fd2be..4cfe556  HEAD -> main
 push_ok=1
+head=a8116e1
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn 75495a296e823a1900cb7d0c7b73fec2 want 75495a296e823a1900cb7d0c7b73fec2 bytes=67034
+copied=1
+curl: (28) Connection timed out after 20001 milliseconds
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 75495a296e823a1900cb7d0c7b73fec2 want b953ac51a8df711218aefa6a5ee54470 bytes=67034
+try=2 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn b953ac51a8df711218aefa6a5ee54470 want b953ac51a8df711218aefa6a5ee54470 bytes=58903
+copied=1
+75495a296e823a1900cb7d0c7b73fec2  patches/package/rmx1901-cryptex-m44.patch
+b953ac51a8df711218aefa6a5ee54470  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main adaf68d] patch: m88 stages the Data mount probe and prints its stage/errno on row 39
+ 2 files changed, 55 insertions(+), 16 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   a8116e1..adaf68d  HEAD -> main
+push_ok=1

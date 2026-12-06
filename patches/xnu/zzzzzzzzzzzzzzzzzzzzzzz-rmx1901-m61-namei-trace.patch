@@ -463,10 +463,10 @@ index 896a7c8..1cee6d2 100644
  
  	// Populate logical CPU -> logical cluster table
 diff --git a/osfmk/vm/vm_shared_region.c b/osfmk/vm/vm_shared_region.c
-index 0bb45c5..bc3725c 100644
+index 0bb45c5..49ca446 100644
 --- a/osfmk/vm/vm_shared_region.c
 +++ b/osfmk/vm/vm_shared_region.c
-@@ -133,6 +133,12 @@
+@@ -133,6 +133,13 @@
  #include <ptrauth.h>
  #endif /* __has_feature(ptrauth_calls) */
  
@@ -475,11 +475,12 @@ index 0bb45c5..bc3725c 100644
 + * bsd/vm caller, which cannot separate "inside vm_shared_region_map_file" from "inside one of its 52
 + * files" or "inside one of their mappings". */
 +extern void rmx1901_sr_mark(unsigned stage, unsigned index);
++extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
 +
  /* "dyld" uses this to figure out what the kernel supports */
  int shared_region_version = 3;
  
-@@ -1470,11 +1476,16 @@ vm_shared_region_map_file_setup(
+@@ -1470,11 +1477,16 @@ vm_shared_region_map_file_setup(
  	 * shared region, to avoid race conditions.  This should not
  	 * happen frequently...
  	 */
@@ -496,7 +497,7 @@ index 0bb45c5..bc3725c 100644
  	assert(!shared_region->sr_mapping_in_progress);
  	assert(shared_region->sr_ref_count > 0);
  
-@@ -1716,6 +1727,7 @@ vm_shared_region_map_file_setup(
+@@ -1716,6 +1728,7 @@ vm_shared_region_map_file_setup(
  
  		/* establish the mappings for that file */
  		for (i = 0; i < mappings_count; i++) {
@@ -504,7 +505,7 @@ index 0bb45c5..bc3725c 100644
  			SHARED_REGION_TRACE_INFO(
  				("shared_region: mapping[%d]: "
  				"address:0x%016llx size:0x%016llx offset:0x%016llx "
-@@ -1830,6 +1842,7 @@ vm_shared_region_map_file_setup(
+@@ -1830,6 +1843,7 @@ vm_shared_region_map_file_setup(
  					VM_INHERIT_DEFAULT);
  			}
  
@@ -512,7 +513,7 @@ index 0bb45c5..bc3725c 100644
  			if (kr == KERN_SUCCESS) {
  				/*
  				 * Record the first successful mapping(s) in the shared
-@@ -2003,9 +2016,11 @@ vm_shared_region_map_file(
+@@ -2003,9 +2017,11 @@ vm_shared_region_map_file(
  		    kalloc_type(struct shared_file_mapping_slide_np *, vmsr_num_slides, Z_WAITOK | Z_ZERO);
  	}
  
@@ -524,7 +525,7 @@ index 0bb45c5..bc3725c 100644
  	if (kr != KERN_SUCCESS) {
  		vm_shared_region_lock();
  		goto done;
-@@ -2038,7 +2053,9 @@ vm_shared_region_map_file(
+@@ -2038,7 +2054,9 @@ vm_shared_region_map_file(
  		    Z_WAITOK | Z_ZERO);
  	}
  #endif /* __has_feature(ptrauth_calls) */
@@ -534,3 +535,95 @@ index 0bb45c5..bc3725c 100644
  		kr = vm_shared_region_slide(shared_region->sr_slide,
  		    mappings_to_slide[i]->sms_file_offset,
  		    mappings_to_slide[i]->sms_size,
+@@ -2600,6 +2618,12 @@ vm_shared_region_slide_mapping(
+ 	int                     error;
+ 
+ 	assert(sr->sr_slide_in_progress);
++	/* m76: the fourth slid mapping of m75 never returned, so each step below names itself: 29 entry
++	 * (index = slide info in KiB), 30 copyin done, 31 sanity check done, 32 the map entry to slide
++	 * found, 33/34 around the pager, 35/36 around the overwrite, 37 the exit. The event ring gets the
++	 * mapping's window (a = start in pages, b = size in pages) so a stuck step is also a size. */
++	rmx1901_sr_mark(29, (unsigned)(slide_info_size >> 10));
++	rmx1901_ev(13, (uint64_t)(start >> 12), (int)(size >> 12));
+ 
+ 	if (sr_file_control == MEMORY_OBJECT_CONTROL_NULL) {
+ 		return KERN_INVALID_ARGUMENT;
+@@ -2627,11 +2651,13 @@ vm_shared_region_slide_mapping(
+ 		kr = KERN_INVALID_ADDRESS;
+ 		goto done;
+ 	}
++	rmx1901_sr_mark(30, 0);
+ 
+ 	if ((kr = vm_shared_region_slide_sanity_check(slide_info_entry, slide_info_size)) != KERN_SUCCESS) {
+ 		printf("Sanity Check failed for slide_info\n");
+ 		goto done;
+ 	}
++	rmx1901_sr_mark(31, 0);
+ 
+ 	/*
+ 	 * Allocate and fill in a vm_shared_region_slide_info.
+@@ -2700,6 +2726,7 @@ vm_shared_region_slide_mapping(
+ 		goto done;
+ 	}
+ 	tmp_entry = &tmp_entry_store;
++	rmx1901_sr_mark(32, 0);
+ 
+ 	/*
+ 	 * The object must exactly cover the region to slide.
+@@ -2708,7 +2735,9 @@ vm_shared_region_slide_mapping(
+ 	assert(tmp_entry->vme_end - tmp_entry->vme_start == size);
+ 
+ 	/* create a "shared_region" sliding pager */
++	rmx1901_sr_mark(33, 0);
+ 	sr_pager = shared_region_pager_setup(VME_OBJECT(tmp_entry), VME_OFFSET(tmp_entry), si, 0);
++	rmx1901_sr_mark(34, sr_pager == MEMORY_OBJECT_NULL ? 0 : 1);
+ 	if (sr_pager == MEMORY_OBJECT_NULL) {
+ 		kr = KERN_RESOURCE_SHORTAGE;
+ 		goto done;
+@@ -2734,6 +2763,7 @@ vm_shared_region_slide_mapping(
+ 	    tmp_entry->max_protection);
+ 	vmk_flags.vmf_tpro = shared_region_tpro_protect(sr,
+ 	    prot);
++	rmx1901_sr_mark(35, 0);
+ 	kr = vm_map_enter_mem_object(sr_map,
+ 	    &map_addr,
+ 	    (tmp_entry->vme_end - tmp_entry->vme_start),
+@@ -2745,6 +2775,7 @@ vm_shared_region_slide_mapping(
+ 	    tmp_entry->protection,
+ 	    tmp_entry->max_protection,
+ 	    tmp_entry->inheritance);
++	rmx1901_sr_mark(36, (unsigned)kr);
+ 	assertf(kr == KERN_SUCCESS, "kr = 0x%x\n", kr);
+ 	assertf(map_addr == tmp_entry->vme_start,
+ 	    "map_addr=0x%llx vme_start=0x%llx tmp_entry=%p\n",
+@@ -2785,6 +2816,7 @@ done:
+ 			slide_info_entry = NULL;
+ 		}
+ 	}
++	rmx1901_sr_mark(37, (unsigned)kr);
+ 	return kr;
+ }
+ 
+diff --git a/osfmk/vm/vm_shared_region_pager.c b/osfmk/vm/vm_shared_region_pager.c
+index 9875fd9..4d33f1d 100644
+--- a/osfmk/vm/vm_shared_region_pager.c
++++ b/osfmk/vm/vm_shared_region_pager.c
+@@ -1232,13 +1232,12 @@ shared_region_pager_setup(
+ 		return MEMORY_OBJECT_NULL;
+ 	}
+ 
++	/* m76: the wait is vestigial - shared_region_pager_create() only returns after it has set
++	 * srp_is_ready under this same lock (it does so right after memory_object_create_named), so the
++	 * sleep can only ever be entered by a thread that would never be woken. Dropped so a pager that
++	 * really is not ready shows up as the marked step that hangs instead of a silent sleep. */
+ 	lck_mtx_lock(&shared_region_pager_lock);
+-	while (!pager->srp_is_ready) {
+-		lck_mtx_sleep(&shared_region_pager_lock,
+-		    LCK_SLEEP_DEFAULT,
+-		    &pager->srp_is_ready,
+-		    THREAD_UNINT);
+-	}
++	assert(pager->srp_is_ready);
+ 	lck_mtx_unlock(&shared_region_pager_lock);
+ 
+ 	return (memory_object_t) pager;

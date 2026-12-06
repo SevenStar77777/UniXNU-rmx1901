@@ -827,3 +827,19 @@ M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
 commit_rc=0
 From https://github.com/SevenStar77777/UniXNU-rmx1901
  * branch            main       -> FETCH_HEAD
+head=9da8abe
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn 83d10354b66f690bb2eadae214d7ca1e want 83d10354b66f690bb2eadae214d7ca1e bytes=71071
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 18fa91fadc50ad1ac872e79e872d1db3 want 18fa91fadc50ad1ac872e79e872d1db3 bytes=64434
+copied=1
+83d10354b66f690bb2eadae214d7ca1e  patches/package/rmx1901-cryptex-m44.patch
+18fa91fadc50ad1ac872e79e872d1db3  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 3b458c2] patch: m93 asks the block device what apfs would ask (explicit buf decls)
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD

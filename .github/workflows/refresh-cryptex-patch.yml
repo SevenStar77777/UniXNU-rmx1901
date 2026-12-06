@@ -39,14 +39,14 @@ jobs:
             echo "copied=0"; return 1
           }
           fetch "https://aka.doubaocdn.com/s/7GN6ashEJX" "75495a296e823a1900cb7d0c7b73fec2" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/CnxJBTeqmE" "09d8c72afd6c95a8d2f7bd0ff4a75573" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/NgcxHnJrVU" "3a7bc8eeedf39d428ce797c6071ffe80" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           md5sum patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m88 fixes the sweep - the data-window globals come before their first use"; echo "commit_rc=$?"
+          git commit -m "patch: m89 builds the data device vnode with bdevvp instead of a devfs lookup"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

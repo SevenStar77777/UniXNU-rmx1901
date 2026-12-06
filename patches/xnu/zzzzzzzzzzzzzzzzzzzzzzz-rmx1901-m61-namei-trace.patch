@@ -1,8 +1,32 @@
 diff --git a/bsd/kern/kern_descrip.c b/bsd/kern/kern_descrip.c
-index c966085..a2d1119 100644
+index c966085..2094b6f 100644
 --- a/bsd/kern/kern_descrip.c
 +++ b/bsd/kern/kern_descrip.c
-@@ -5293,9 +5293,26 @@ dropboth:
+@@ -3915,6 +3915,23 @@ sys_fcntl_nocancel(proc_t p, struct fcntl_nocancel_args *uap, int32_t *retval)
+ 		vp = (struct vnode *)fp_get_data(fp);
+ 		proc_fdunlock(p);
+ 
++		// m70: the m69 trace closed the case - pid 1 reads the cache head, then its
++		// fcntl(F_ADDFILESIGS_RETURN) comes back 85 (EBADEXEC) because the blob that signs this
++		// 4.9 MB cache does not reconstitute on this kernel, and dyld treats the file as unsigned and
++		// drops the cache on the spot. On a port that already runs amfi_get_out_of_my_way and
++		// skip-cs there is nothing to preserve here, and the only thing dyld reads back is the offset
++		// the signature covers: answer with the file's own length, so "signature covers the whole
++		// file" holds and the loader moves on to the mapping.
++		if (proc_pid(p) == 1) {
++			extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++			off_t cend = 0;
++
++			(void)vnode_size(vp, &cend, vfs_context_current());
++			error = copyout(&cend, argp, sizeof(cend));
++			rmx1901_ev(8, (uint64_t)cend, error);
++			goto outdrop;
++		}
++
+ 		if (cmd == F_ADDFILESIGS_FOR_DYLD_SIM) {
+ 			blob_add_flags |= MAC_VNODE_CHECK_DYLD_SIM;
+ 			if ((proc_getcsflags(p) & CS_KILL) == 0) {
+@@ -5293,9 +5310,26 @@ dropboth:
  	}
  
  outdrop:

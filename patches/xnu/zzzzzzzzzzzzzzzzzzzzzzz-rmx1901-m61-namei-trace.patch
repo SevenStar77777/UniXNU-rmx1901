@@ -479,7 +479,7 @@ index 896a7c8..1cee6d2 100644
  
  	// Populate logical CPU -> logical cluster table
 diff --git a/osfmk/vm/vm_shared_region.c b/osfmk/vm/vm_shared_region.c
-index 0bb45c5..e5721a8 100644
+index 0bb45c5..6627813 100644
 --- a/osfmk/vm/vm_shared_region.c
 +++ b/osfmk/vm/vm_shared_region.c
 @@ -133,6 +133,13 @@
@@ -529,7 +529,24 @@ index 0bb45c5..e5721a8 100644
  			if (kr == KERN_SUCCESS) {
  				/*
  				 * Record the first successful mapping(s) in the shared
-@@ -2003,9 +2017,11 @@ vm_shared_region_map_file(
+@@ -1960,6 +1974,16 @@ vm_shared_region_map_file_final(
+  * or if they were already established identically by another process.
+  */
+ __attribute__((noinline))
++/* m79: the shared cache header, read once with no shared-region lock held. m77 tried to pre-touch
++ * the page and m78 showed it was not enough: the panel read ST44/0 P40/0, i.e. 39 and 40 fired and
++ * then map_file_final hung at its own entry, before its copyin returned - the read is a fault taken
++ * with vm_shared_region_lock held and with sr_mapping_in_progress already pointing at this thread.
++ * So the bytes are taken here instead, where both of those are still harmless, and map_file_final
++ * only ever reads this copy. */
++static struct _dyld_cache_header rmx1901_sr_header_cache;
++static boolean_t                rmx1901_sr_header_cache_ok = FALSE;
++static mach_vm_offset_t         rmx1901_sr_header_cache_addr = 0;
++
+ kern_return_t
+ vm_shared_region_map_file(
+ 	vm_shared_region_t       shared_region,
+@@ -2003,9 +2027,11 @@ vm_shared_region_map_file(
  		    kalloc_type(struct shared_file_mapping_slide_np *, vmsr_num_slides, Z_WAITOK | Z_ZERO);
  	}
  
@@ -541,7 +558,7 @@ index 0bb45c5..e5721a8 100644
  	if (kr != KERN_SUCCESS) {
  		vm_shared_region_lock();
  		goto done;
-@@ -2038,7 +2054,9 @@ vm_shared_region_map_file(
+@@ -2038,7 +2064,9 @@ vm_shared_region_map_file(
  		    Z_WAITOK | Z_ZERO);
  	}
  #endif /* __has_feature(ptrauth_calls) */
@@ -551,7 +568,7 @@ index 0bb45c5..e5721a8 100644
  		kr = vm_shared_region_slide(shared_region->sr_slide,
  		    mappings_to_slide[i]->sms_file_offset,
  		    mappings_to_slide[i]->sms_size,
-@@ -2067,6 +2085,12 @@ vm_shared_region_map_file(
+@@ -2067,6 +2095,12 @@ vm_shared_region_map_file(
  
  	assert(kr == KERN_SUCCESS);
  
@@ -564,20 +581,22 @@ index 0bb45c5..e5721a8 100644
  	/* adjust the map's "lowest_unnestable_start" */
  	lowest_unnestable_addr &= ~(pmap_shared_region_size_min(sr_map->pmap) - 1);
  	if (lowest_unnestable_addr != sr_map->lowest_unnestable_start) {
-@@ -2074,12 +2098,25 @@ vm_shared_region_map_file(
+@@ -2074,12 +2108,27 @@ vm_shared_region_map_file(
  		sr_map->lowest_unnestable_start = lowest_unnestable_addr;
  		vm_map_unlock(sr_map);
  	}
 +	rmx1901_sr_mark(39, 0);
 +
-+	/* m77: map_file_final's first act is a copyin of the cache header straight out of the shared
-+	 * region - a page fault - and it runs with vm_shared_region_lock held. Touch that page here, with
-+	 * no lock held, so the fault cannot land inside the locked region. An error is not interesting:
-+	 * map_file_final reads the same address again and treats a failure the same way. */
++	/* m79: read the cache header now, with no shared-region lock held, and keep it. The error goes
++	 * into the event ring as kind 15 so the next photo also says whether this read itself is clean. */
++	rmx1901_sr_header_cache_ok = FALSE;
 +	if (shared_region->sr_first_mapping != (mach_vm_offset_t)-1) {
-+		char header_probe[64];
-+		(void)copyin((user_addr_t)(shared_region->sr_base_address + shared_region->sr_first_mapping),
-+		    (void *)header_probe, sizeof(header_probe));
++		int hdr_error;
++		rmx1901_sr_header_cache_addr = shared_region->sr_base_address + shared_region->sr_first_mapping;
++		hdr_error = copyin((user_addr_t)rmx1901_sr_header_cache_addr,
++		    (void *)&rmx1901_sr_header_cache, sizeof(rmx1901_sr_header_cache));
++		rmx1901_ev(15, (uint64_t)(unsigned)hdr_error, (int)sizeof(rmx1901_sr_header_cache));
++		rmx1901_sr_header_cache_ok = (hdr_error == 0);
 +	}
  
  	vm_shared_region_lock();
@@ -590,7 +609,7 @@ index 0bb45c5..e5721a8 100644
  
  done:
  	/*
-@@ -2102,11 +2139,13 @@ done:
+@@ -2102,11 +2151,13 @@ done:
  #endif /* __has_feature(ptrauth_calls) */
  
  	/* Cache shared region info needed for telemetry in the task */
@@ -604,7 +623,7 @@ index 0bb45c5..e5721a8 100644
  
  	SHARED_REGION_TRACE_DEBUG(
  		("shared_region: map(%p) <- 0x%x \n",
-@@ -2138,6 +2177,11 @@ vm_shared_region_map_file_final(
+@@ -2138,6 +2189,11 @@ vm_shared_region_map_file_final(
  	struct _dyld_cache_image_text_info *sr_image_layout;
  	boolean_t                 locally_built = FALSE;
  
@@ -616,7 +635,36 @@ index 0bb45c5..e5721a8 100644
  
  	/*
  	 * copy in the shared region UUID to the shared region structure.
-@@ -2165,6 +2209,7 @@ vm_shared_region_map_file_final(
+@@ -2146,13 +2202,24 @@ vm_shared_region_map_file_final(
+ 	 * at other content from the shared cache header.
+ 	 */
+ 	if (!shared_region->sr_uuid_copied) {
+-		error = copyin((user_addr_t)(shared_region->sr_base_address + shared_region->sr_first_mapping),
+-		    (char *)&sr_cache_header,
+-		    sizeof(sr_cache_header));
++		/* m79: no copyin here. Upstream faults this page while holding vm_shared_region_lock, and
++		 * this thread is also the one sr_mapping_in_progress names, so the fault cannot be served.
++		 * Use the copy taken in vm_shared_region_map_file, and if that failed, give up on the UUID
++		 * instead of touching user memory: only stackshot's image list needs it. */
++		if (rmx1901_sr_header_cache_ok &&
++		    rmx1901_sr_header_cache_addr ==
++		    (shared_region->sr_base_address + shared_region->sr_first_mapping)) {
++			memcpy(&sr_cache_header, &rmx1901_sr_header_cache, sizeof(sr_cache_header));
++			error = 0;
++		} else {
++			error = EFAULT;
++		}
+ 		if (error == 0) {
+ 			memcpy(&shared_region->sr_uuid, &sr_cache_header.uuid, sizeof(shared_region->sr_uuid));
+ 			shared_region->sr_uuid_copied = TRUE;
+-			locally_built = sr_cache_header.locallyBuiltCache;
++			/* m79: forced FALSE: the layout copyin below is a second fault of the same kind and
++			 * sr_images only feeds stackshot. */
++			locally_built = FALSE;
+ 		} else {
+ #if DEVELOPMENT || DEBUG
+ 			panic("shared_region: copyin shared_cache_header(sr_base_addr:0x%016llx sr_first_mapping:0x%016llx "
+@@ -2165,6 +2232,7 @@ vm_shared_region_map_file_final(
  			shared_region->sr_uuid_copied = FALSE;
  		}
  	}
@@ -624,7 +672,7 @@ index 0bb45c5..e5721a8 100644
  
  	/*
  	 * We save a pointer to the shared cache mapped by the "init task", i.e. launchd.  This is used by
-@@ -2213,6 +2258,7 @@ vm_shared_region_map_file_final(
+@@ -2213,6 +2281,7 @@ vm_shared_region_map_file_final(
  		}
  		primary_system_shared_region = shared_region;
  	}
@@ -632,7 +680,7 @@ index 0bb45c5..e5721a8 100644
  
  	/*
  	 * If we succeeded, we know the bounds of the shared region.
-@@ -2222,6 +2268,7 @@ vm_shared_region_map_file_final(
+@@ -2222,6 +2291,7 @@ vm_shared_region_map_file_final(
  	if (VM_MAP_PAGE_SHIFT(current_map()) == VM_MAP_PAGE_SHIFT(sr_map)) {
  		pmap_trim(current_map()->pmap, sr_map->pmap, sfm_min_address, sfm_max_address - sfm_min_address);
  	}
@@ -640,7 +688,7 @@ index 0bb45c5..e5721a8 100644
  }
  
  /*
-@@ -2600,6 +2647,12 @@ vm_shared_region_slide_mapping(
+@@ -2600,6 +2670,12 @@ vm_shared_region_slide_mapping(
  	int                     error;
  
  	assert(sr->sr_slide_in_progress);
@@ -653,7 +701,7 @@ index 0bb45c5..e5721a8 100644
  
  	if (sr_file_control == MEMORY_OBJECT_CONTROL_NULL) {
  		return KERN_INVALID_ARGUMENT;
-@@ -2627,11 +2680,13 @@ vm_shared_region_slide_mapping(
+@@ -2627,11 +2703,13 @@ vm_shared_region_slide_mapping(
  		kr = KERN_INVALID_ADDRESS;
  		goto done;
  	}
@@ -667,7 +715,7 @@ index 0bb45c5..e5721a8 100644
  
  	/*
  	 * Allocate and fill in a vm_shared_region_slide_info.
-@@ -2700,6 +2755,7 @@ vm_shared_region_slide_mapping(
+@@ -2700,6 +2778,7 @@ vm_shared_region_slide_mapping(
  		goto done;
  	}
  	tmp_entry = &tmp_entry_store;
@@ -675,7 +723,7 @@ index 0bb45c5..e5721a8 100644
  
  	/*
  	 * The object must exactly cover the region to slide.
-@@ -2708,7 +2764,9 @@ vm_shared_region_slide_mapping(
+@@ -2708,7 +2787,9 @@ vm_shared_region_slide_mapping(
  	assert(tmp_entry->vme_end - tmp_entry->vme_start == size);
  
  	/* create a "shared_region" sliding pager */
@@ -685,7 +733,7 @@ index 0bb45c5..e5721a8 100644
  	if (sr_pager == MEMORY_OBJECT_NULL) {
  		kr = KERN_RESOURCE_SHORTAGE;
  		goto done;
-@@ -2734,6 +2792,7 @@ vm_shared_region_slide_mapping(
+@@ -2734,6 +2815,7 @@ vm_shared_region_slide_mapping(
  	    tmp_entry->max_protection);
  	vmk_flags.vmf_tpro = shared_region_tpro_protect(sr,
  	    prot);
@@ -693,7 +741,7 @@ index 0bb45c5..e5721a8 100644
  	kr = vm_map_enter_mem_object(sr_map,
  	    &map_addr,
  	    (tmp_entry->vme_end - tmp_entry->vme_start),
-@@ -2745,6 +2804,7 @@ vm_shared_region_slide_mapping(
+@@ -2745,6 +2827,7 @@ vm_shared_region_slide_mapping(
  	    tmp_entry->protection,
  	    tmp_entry->max_protection,
  	    tmp_entry->inheritance);
@@ -701,7 +749,7 @@ index 0bb45c5..e5721a8 100644
  	assertf(kr == KERN_SUCCESS, "kr = 0x%x\n", kr);
  	assertf(map_addr == tmp_entry->vme_start,
  	    "map_addr=0x%llx vme_start=0x%llx tmp_entry=%p\n",
-@@ -2785,6 +2845,7 @@ done:
+@@ -2785,6 +2868,7 @@ done:
  			slide_info_entry = NULL;
  		}
  	}
@@ -709,7 +757,7 @@ index 0bb45c5..e5721a8 100644
  	return kr;
  }
  
-@@ -3872,7 +3933,11 @@ vm_shared_region_slide(
+@@ -3872,7 +3956,11 @@ vm_shared_region_slide(
  		printf("slide_info initialization failed with kr=%d\n", error);
  	}
  
@@ -721,7 +769,7 @@ index 0bb45c5..e5721a8 100644
  
  	assert(sr->sr_slide_in_progress == current_thread());
  	sr->sr_slide_in_progress = THREAD_NULL;
-@@ -3886,6 +3951,7 @@ vm_shared_region_slide(
+@@ -3886,6 +3974,7 @@ vm_shared_region_slide(
  	vm_shared_region_unlock();
  
  	vm_shared_region_deallocate(sr);

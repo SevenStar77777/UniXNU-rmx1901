@@ -378,3 +378,27 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    2198e7d..0a3396c  HEAD -> main
 push_ok=1
+head=735ab9e
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn ae533c574db64ab0dd5e7346a07ebc7c want ae533c574db64ab0dd5e7346a07ebc7c bytes=62950
+copied=1
+curl: (28) Connection timed out after 20002 milliseconds
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn ae533c574db64ab0dd5e7346a07ebc7c want 25a8473115362746042cf4ed2d33235a bytes=62950
+try=2 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 25a8473115362746042cf4ed2d33235a want 25a8473115362746042cf4ed2d33235a bytes=24274
+copied=1
+ae533c574db64ab0dd5e7346a07ebc7c  patches/package/rmx1901-cryptex-m44.patch
+25a8473115362746042cf4ed2d33235a  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 526d169] patch: m76 marks every step of one slid mapping, the fourth of which never returned
+ 1 file changed, 100 insertions(+), 7 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   735ab9e..526d169  HEAD -> main
+push_ok=1

@@ -719,3 +719,27 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    f9accac..b928dc6  HEAD -> main
 push_ok=1
+head=9dcd4fa
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn 75495a296e823a1900cb7d0c7b73fec2 want 75495a296e823a1900cb7d0c7b73fec2 bytes=67034
+copied=1
+curl: (28) Connection timed out after 20000 milliseconds
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 75495a296e823a1900cb7d0c7b73fec2 want 0879edd0b91b30cea7146fafba9ba9ce bytes=67034
+try=2 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 0879edd0b91b30cea7146fafba9ba9ce want 0879edd0b91b30cea7146fafba9ba9ce bytes=61683
+copied=1
+75495a296e823a1900cb7d0c7b73fec2  patches/package/rmx1901-cryptex-m44.patch
+0879edd0b91b30cea7146fafba9ba9ce  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 130af61] patch: m90 hands apfs the option block the owner-data mount uses
+ 1 file changed, 30 insertions(+), 12 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   9dcd4fa..130af61  HEAD -> main
+push_ok=1

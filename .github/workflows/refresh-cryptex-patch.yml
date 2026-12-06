@@ -36,13 +36,13 @@ jobs:
             [ "$got" = "$want" ] && cp /tmp/asset "$dest" && echo "copied=1" || echo "copied=0"
           }
           fetch "https://aka.doubaocdn.com/s/WCVuPQtLUW" "f9823ba9b91384ea0fe0abad22c0efdb" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/zzYwxVuaDh" "7f5a278b6ec6f598f9bffc7927df6761" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/6i8mMna2Wy" "0f5c00ecc03aa0500188c28146bf0e5e" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m70 answers pid 1's signature registration with the file length"; echo "commit_rc=$?"
+          git commit -m "patch: m71 lets pid 1 map the cache first page executable"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

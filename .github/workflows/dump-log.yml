@@ -1,7 +1,7 @@
 name: dump a failed run log
 # Purpose: the kernel job uploads its text logs as an artifact, which needs auth to read.
-# This job pulls the failed-step log of one run with the repository token and commits it,
-# so it can be read from raw.githubusercontent.com without any credentials.
+# This job pulls the full log of one run with the repository token, extracts the first
+# compiler error with a little context, and commits it so it can be read without credentials.
 on:
   push:
     branches: [main]
@@ -22,15 +22,25 @@ jobs:
       RID: "47652839714"
     steps:
       - uses: actions/checkout@v4
-      - name: fetch the failed log
+      - name: fetch the log, keep the error
         run: |
           set +e
-          gh run view "$RID" --log-failed > failed-log.txt 2>&1
-          echo "rc=$? lines=$(wc -l < failed-log.txt)" >> failed-log.txt
-          echo '--- error lines ---' >> failed-log.txt
-          grep -nE 'error:|Error:|!!|failed' failed-log.txt | grep -vE '^[0-9]+:rc=' | head -60 > errlines.tmp
-          cat errlines.tmp >> failed-log.txt
-          tail -80 failed-log.txt
+          gh api "/repos/${{ github.repository }}/actions/runs/$RID/logs" > logs.zip
+          echo "zip_bytes=$(wc -c < logs.zip)"
+          rm -rf logs && mkdir logs && cd logs && unzip -q -o ../logs.zip
+          ls | head
+          grep -rniE ' error:|error: |fatal error' . > /tmp/hits.txt
+          wc -l /tmp/hits.txt
+          head -40 /tmp/hits.txt > /tmp/out.txt
+          # context around the first real compiler error
+          first=$(grep -n ' error:' /tmp/hits.txt | head -1 | cut -d: -f1)
+          if [ -n "$first" ]; then
+            name=$(sed -n "${first}p" /tmp/hits.txt | cut -d: -f1)
+            num=$(sed -n "${first}p" /tmp/hits.txt | cut -d: -f2)
+            awk -v lo=$((num-25)) -v hi=$((num+25)) 'NR>=lo && NR<=hi' "$name" >> /tmp/out.txt
+          fi
+          cp /tmp/out.txt ../failed-log.txt
+          tail -50 ../failed-log.txt
       - name: commit it
         run: |
           git config user.name "rmx1901 ci"

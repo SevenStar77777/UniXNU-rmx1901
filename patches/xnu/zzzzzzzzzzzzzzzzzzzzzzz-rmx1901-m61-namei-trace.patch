@@ -1,5 +1,5 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
-index 34053ff..6a16461 100644
+index 34053ff..a1ece5b 100644
 --- a/bsd/dev/sweet_ufs.c
 +++ b/bsd/dev/sweet_ufs.c
 @@ -131,6 +131,12 @@ static struct {
@@ -283,13 +283,19 @@ index 34053ff..6a16461 100644
  static const struct bdevsw sweet_ufs_bdevsw = {
  	.d_open     = sweet_ufs_open,
  	.d_close    = sweet_ufs_close,
-@@ -643,6 +850,19 @@ static const struct cdevsw sweet_ufs_cdevsw = {
+@@ -643,6 +850,25 @@ static const struct cdevsw sweet_ufs_cdevsw = {
  	.d_type       = D_DISK,
  };
  
 +/* m88: visible to the panel, so a missing data window is not silent. */
 +int rmx1901_ufs_data_ready;
 +int rmx1901_ufs_data_lk = -999; /* m92: /dev/ufsdata0 vnode_lookup result */
++int rmx1901_dev_bs_err = -999; /* m93: what a block device client sees */
++int rmx1901_dev_bc_err = -999;
++int rmx1901_dev_read_err = -999;
++uint64_t rmx1901_dev_bs;
++uint64_t rmx1901_dev_bc;
++uint32_t rmx1901_dev_magic;
 +uint64_t rmx1901_ufs_data_mib;
 +/* m91: what the writable window actually holds, read back through the same SCSI path,
 + * so a wrong partition offset cannot pass for an apfs refusal. */
@@ -303,7 +309,7 @@ index 34053ff..6a16461 100644
  static int
  sweet_ufs_init(void)
  {
-@@ -690,7 +910,7 @@ sweet_ufs_init(void)
+@@ -690,7 +916,7 @@ sweet_ufs_init(void)
  		}
  	}
  	if (!error) {
@@ -312,7 +318,7 @@ index 34053ff..6a16461 100644
  	}
  	lck_mtx_unlock(&sweet_ufs_lock);
  	if (error) {
-@@ -711,6 +931,48 @@ sweet_ufs_init(void)
+@@ -711,6 +937,48 @@ sweet_ufs_init(void)
  	su.ready = true;
  	printf("SWEET UFS: \"%s\" on LUN %u: first block 0x%llx, %llu MiB, read-only\n",
  	    want, su.lun, su.first_block, su.nblocks * UFS_BLOCK >> 20);
@@ -362,10 +368,18 @@ index 34053ff..6a16461 100644
  }
  
 diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
-index 6221e58..66c6a18 100644
+index 6221e58..bcae543 100644
 --- a/bsd/kern/bsd_init.c
 +++ b/bsd/kern/bsd_init.c
-@@ -1026,6 +1026,35 @@ bsd_init(void)
+@@ -89,6 +89,7 @@
+ #include <sys/vnode_internal.h>
+ #include <sys/conf.h>
+ #include <sys/buf_internal.h>
++#include <sys/disk.h>
+ #include <sys/user.h>
+ #include <sys/time.h>
+ #include <sys/systm.h>
+@@ -1026,6 +1027,75 @@ bsd_init(void)
  	}
  #endif /* DEVFS */
  
@@ -387,6 +401,46 @@ index 6221e58..66c6a18 100644
 +		rmx1901_ufs_data_lk = vnode_lookup("/dev/ufsdata0", 0, &rmx_dv,
 +		    vfs_context_kernel());
 +		if (rmx_dv != NULLVP) {
++			/* m93: apfs reads through the block device layer, and nothing this
++			 * port has done so far has gone that way. Ask the device the same
++			 * three questions apfs asks: block size, block count, block 0. */
++			extern int rmx1901_dev_bs_err, rmx1901_dev_bc_err,
++			    rmx1901_dev_read_err;
++			extern uint64_t rmx1901_dev_bs, rmx1901_dev_bc;
++			extern uint32_t rmx1901_dev_magic;
++			vfs_context_t dctx = vfs_context_kernel();
++			uint32_t dbs = 0;
++			uint64_t dbc = 0;
++			buf_t dbp;
++
++			rmx1901_dev_bs_err = VNOP_IOCTL(rmx_dv, DKIOCGETBLOCKSIZE,
++			    (caddr_t)&dbs, 0, dctx);
++			rmx1901_dev_bs = dbs;
++			rmx1901_dev_bc_err = VNOP_IOCTL(rmx_dv, DKIOCGETBLOCKCOUNT,
++			    (caddr_t)&dbc, 0, dctx);
++			rmx1901_dev_bc = dbc;
++			rmx1901_dev_read_err = -1;
++			dbp = buf_alloc(rmx_dv);
++			if (dbp != NULL) {
++				buf_setblkno(dbp, 0);
++				buf_setcount(dbp, 4096);
++				buf_setflags(dbp, B_READ);
++				rmx1901_dev_read_err = buf_strategy(rmx_dv, dbp);
++				if (rmx1901_dev_read_err == 0 &&
++				    (buf_flags(dbp) & B_DONE) == 0) {
++					rmx1901_dev_read_err = buf_biowait(dbp);
++				}
++				if (rmx1901_dev_read_err == 0) {
++					char *d = (char *)(uintptr_t)buf_dataptr(dbp) +
++					    buf_dataoffset(dbp);
++					if (d != NULL) {
++						memcpy(&rmx1901_dev_magic, d + 32, 4);
++					} else {
++						rmx1901_dev_read_err = -2;
++					}
++				}
++				buf_free(dbp);
++			}
 +			vnode_put(rmx_dv);
 +		}
 +		if (rmx_data_mount && &rmx1901_mount_named_at) {

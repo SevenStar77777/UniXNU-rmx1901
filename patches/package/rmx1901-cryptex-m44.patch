@@ -1,5 +1,5 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..bde6b27 100644
+index 4a1ce33..7f1ec0e 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
 @@ -257,10 +257,136 @@ volatile uint64_t native_p1_abort_code;
@@ -368,15 +368,22 @@ index 4a1ce33..bde6b27 100644
      }
      {
        // bring-up note: why the native ArmCpu declines the /cpus nubs (AppleARMCPU panic).
-@@ -678,9 +951,8 @@ static void draw(unsigned now) {
+@@ -678,9 +951,15 @@ static void draw(unsigned now) {
      }
    }
    if (!visible->frozen && &native_legacy_stage) {
 -    snprintf(b,sizeof(b),"DISPLAY stage=%u PM=%u calls=%u callbacks=%u guard=%u owned=%u",
 -      native_legacy_stage,native_legacy_pm_stage,native_legacy_pm_calls,native_legacy_pm_callbacks,
 -      native_legacy_guard_slot,boot_progress_display_owned);line(31,b,0xffffff00);
-+    snprintf(b,sizeof(b),"P1S2 sr=%llx ss=%lluM",(unsigned long long)rmx1901_hdr_srstart,
-+      (unsigned long long)(rmx1901_hdr_srsize>>20));line(31,b,0xff00ddff);
++    // m73: the two facts that decide whether the cache is really in place: the shared-region syscall's
++    // own record (files/mappings/kr, first two calls) and pid 1's user-space pulse (total unix syscalls,
++    // last two numbers). A kr of 0 with a syscall count far above the dyld-preamble range means the
++    // cache mapped and launchd is running; a big count with a clean exit means launchd ran to the end.
++    snprintf(b,sizeof(b),"SRL A%u/%u/%d B%u/%u/%d SC%u/%u/%u",
++      rmx1901_sr_n>0?rmx1901_sr_files[0]:0, rmx1901_sr_n>0?rmx1901_sr_maps[0]:0, rmx1901_sr_n>0?(int)rmx1901_sr_kr[0]:0,
++      rmx1901_sr_n>1?rmx1901_sr_files[1]:0, rmx1901_sr_n>1?rmx1901_sr_maps[1]:0, rmx1901_sr_n>1?(int)rmx1901_sr_kr[1]:0,
++      (unsigned)native_p1_syscalls,(unsigned)native_p1_sc_last,(unsigned)native_p1_sc_prev);
++    line(31,b,0xff00ddff);
      snprintf(b,sizeof(b),"SWAP calls=%u accepted=%u reason=%u COPY calls=%u status=%08x bytes=%llu retired=%u",
        native_legacy_swap_validation_calls,native_legacy_swap_validation_result,native_legacy_swap_validation_reason,
        native_legacy_transfer_calls,(unsigned)native_legacy_transfer_status,native_legacy_transfer_bytes,

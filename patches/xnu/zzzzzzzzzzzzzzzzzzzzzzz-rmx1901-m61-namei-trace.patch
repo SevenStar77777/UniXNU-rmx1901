@@ -54,10 +54,48 @@ index c966085..2094b6f 100644
  }
  
 diff --git a/bsd/kern/kern_mman.c b/bsd/kern/kern_mman.c
-index 7238dd8..92625de 100644
+index 7238dd8..c69a5f4 100644
 --- a/bsd/kern/kern_mman.c
 +++ b/bsd/kern/kern_mman.c
-@@ -957,6 +957,16 @@ map_file_retry:
+@@ -622,8 +622,18 @@ mmap(proc_t p, struct mmap_args *uap, user_addr_t *retval)
+ 			    fp->fp_glob, prot, flags, file_pos + pageoff,
+ 			    &maxprot);
+ 			if (error) {
+-				(void)vnode_put(vp);
+-				goto bad;
++				/* m71: dyld's first-page mapping of the shared cache asks for
++				 * PROT_READ|PROT_EXEC and got EPERM right here, which made it drop the
++				 * whole cache as "not mmap()able". pid 1 runs with the policy switches we
++				 * set on the command line, so let its file mappings through and keep the
++				 * refusal on the panel (k=9 = the MAC layer said no). */
++				if (proc_pid(p) == 1) {
++					extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++					rmx1901_ev(9, (uint64_t)prot, error);
++				} else {
++					(void)vnode_put(vp);
++					goto bad;
++				}
+ 			}
+ #endif /* MAC */
+ 			/*
+@@ -637,8 +647,14 @@ mmap(proc_t p, struct mmap_args *uap, user_addr_t *retval)
+ 			error = VNOP_MMAP_CHECK(vp, (flags & MAP_PRIVATE) ?
+ 			    (prot & ~PROT_WRITE) : prot, ctx);
+ 			if (error) {
+-				(void)vnode_put(vp);
+-				goto bad;
++				/* m71: same refusal one layer down (k=10 = the file system said no). */
++				if (proc_pid(p) == 1) {
++					extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++					rmx1901_ev(10, (uint64_t)prot, error);
++				} else {
++					(void)vnode_put(vp);
++					goto bad;
++				}
+ 			}
+ 		}
+ 
+@@ -957,6 +973,16 @@ map_file_retry:
  		break;
  	}
  bad:

@@ -402,3 +402,25 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    735ab9e..526d169  HEAD -> main
 push_ok=1
+head=2f4da7b
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn ae533c574db64ab0dd5e7346a07ebc7c want ae533c574db64ab0dd5e7346a07ebc7c bytes=62950
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 7b9ad82d6e241c0ac009ad32e19ee8a8 want 7b9ad82d6e241c0ac009ad32e19ee8a8 bytes=27874
+copied=1
+ae533c574db64ab0dd5e7346a07ebc7c  patches/package/rmx1901-cryptex-m44.patch
+7b9ad82d6e241c0ac009ad32e19ee8a8  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 7f1ce53] patch: m77 marks the tail after the last slid mapping and pre-touches the cache header page
+ 1 file changed, 97 insertions(+), 8 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   2f4da7b..7f1ce53  HEAD -> main
+push_ok=1

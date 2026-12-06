@@ -17,12 +17,12 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RID: "47652839714"
-      OUT: ${{ runner.temp }}/out.txt
     steps:
       - uses: actions/checkout@v4
       - name: pull the log artifact and keep the errors
         run: |
           set +e
+          OUT="$RUNNER_TEMP/out.txt"
           echo "run=$RID" > "$OUT"
           gh api "/repos/${{ github.repository }}/actions/runs/$RID/artifacts" --jq '.artifacts[] | "\(.id) \(.name) \(.size_in_bytes)"' >> "$OUT"
           cat "$OUT"
@@ -46,7 +46,8 @@ jobs:
             fi
           fi
           cp "$OUT" failed-log.txt
-          tail -50 "$OUT"
+          wc -c failed-log.txt
+          tail -40 "$OUT"
       - name: commit it
         run: |
           git config user.name "rmx1901 ci"

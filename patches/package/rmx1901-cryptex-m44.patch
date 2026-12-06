@@ -1,5 +1,5 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..6f248ad 100644
+index 4a1ce33..62c3ba7 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
 @@ -257,10 +257,153 @@ volatile uint64_t native_p1_abort_code;
@@ -414,7 +414,7 @@ index 4a1ce33..6f248ad 100644
 +        at+=(unsigned)snprintf(b+at,sizeof(b)-at," %u:%llx/%d",
 +          (unsigned)rmx1901_ex_kind[j],(unsigned long long)rmx1901_ex_a[j],(int)rmx1901_ex_b[j]);
 +      }
-+      line(36,b,0xff66ff99);
++      line(45,b,0xff66ff99);
 +    }
      snprintf(b,sizeof(b),"SWAP calls=%u accepted=%u reason=%u COPY calls=%u status=%08x bytes=%llu retired=%u",
        native_legacy_swap_validation_calls,native_legacy_swap_validation_result,native_legacy_swap_validation_reason,

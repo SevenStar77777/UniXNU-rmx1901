@@ -214,10 +214,46 @@ index 7238dd8..c69a5f4 100644
  		/*
  		 * Release the reference on the pager.
 diff --git a/bsd/kern/kern_sig.c b/bsd/kern/kern_sig.c
-index 6f93e15..cc25011 100644
+index 6f93e15..1122355 100644
 --- a/bsd/kern/kern_sig.c
 +++ b/bsd/kern/kern_sig.c
-@@ -2579,6 +2579,15 @@ psignal(proc_t p, int signum)
+@@ -2057,6 +2057,22 @@ psignal_internal(proc_t p, task_t task, thread_t thread, int flavor, int signum,
+ 		panic("psignal: bad signal number %d", signum);
+ 	}
+ 
++	{
++		extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
++		extern proc_t initproc;
++		/* m83: every signal enters here, so this is the one place a SIGKILL cannot slip past.
++		 * a carries the reason's namespace and code (or all ones when there is no reason), b the
++		 * pid; kind 28 says whether this process is the kernel's initproc and which signal it is.
++		 */
++		if (signum == SIGKILL && p != PROC_NULL) {
++			uint64_t why = signal_reason != NULL ?
++			    (((uint64_t)signal_reason->osr_namespace << 32) | (uint64_t)signal_reason->osr_code) :
++			    ~(uint64_t)0;
++			rmx1901_exec_ev(25, why, (int)proc_getpid(p));
++			rmx1901_exec_ev(28, (uint64_t)(p == initproc), signum);
++		}
++	}
++
+ 	mask = sigmask(signum);
+ 	prop = sigprop[signum];
+ 
+@@ -2573,18 +2589,40 @@ sigout_unlocked:
+ void
+ psignal(proc_t p, int signum)
+ {
++	{
++		extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
++		/* m83: the third entry point to the signal funnel; a is the caller, b the pid. */
++		if (signum == SIGKILL) {
++			rmx1901_exec_ev(26, (uint64_t)__builtin_return_address(0), (int)proc_getpid(p));
++		}
++	}
+ 	psignal_internal(p, NULL, NULL, 0, signum, NULL);
+ }
+ 
  void
  psignal_with_reason(proc_t p, int signum, struct os_reason *signal_reason)
  {
@@ -231,6 +267,18 @@ index 6f93e15..cc25011 100644
 +		}
 +	}
  	psignal_internal(p, NULL, NULL, 0, signum, signal_reason);
+ }
+ 
+ void
+ psignal_sigkill_with_reason(struct proc *p, struct os_reason *signal_reason)
+ {
++	{
++		extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
++		/* m83: the dedicated SIGKILL entry point, which is what jetsam and the exit machinery use;
++		 * m82 only watched psignal_with_reason and therefore saw nothing. */
++		rmx1901_exec_ev(27, (uint64_t)__builtin_return_address(0), (int)proc_getpid(p));
++	}
+ 	psignal_internal(p, NULL, NULL, 0, SIGKILL, signal_reason);
  }
  
 diff --git a/bsd/kern/sys_generic.c b/bsd/kern/sys_generic.c

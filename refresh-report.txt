@@ -332,3 +332,26 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    e4930b5..e05cf08  HEAD -> main
 push_ok=1
+head=9d7f562
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn d80bb4cb4be123be07dbafa8ff2531d0 want d80bb4cb4be123be07dbafa8ff2531d0 bytes=61972
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 47199a89702a7cf3108e71c80bc01fd2 want 47199a89702a7cf3108e71c80bc01fd2 bytes=17927
+copied=1
+d80bb4cb4be123be07dbafa8ff2531d0  patches/package/rmx1901-cryptex-m44.patch
+47199a89702a7cf3108e71c80bc01fd2  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 99275b3] patch: m74 reports as a development install so dyld can map the cache privately
+ 2 files changed, 157 insertions(+), 26 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   9d7f562..99275b3  HEAD -> main
+push_ok=1

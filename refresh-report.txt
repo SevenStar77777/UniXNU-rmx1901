@@ -603,3 +603,26 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    4266b25..ead05b6  HEAD -> main
 push_ok=1
+head=fd24e49
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn e8dea4896ae680c2b3d34aa14a46d624 want e8dea4896ae680c2b3d34aa14a46d624 bytes=66682
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 7d330d2764488f3c9b4bce2d3d1310d5 want 7d330d2764488f3c9b4bce2d3d1310d5 bytes=42321
+copied=1
+e8dea4896ae680c2b3d34aa14a46d624  patches/package/rmx1901-cryptex-m44.patch
+7d330d2764488f3c9b4bce2d3d1310d5  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 05443dc] patch: m86 prints the failed mount path as text instead of a packed eight-byte slice
+ 2 files changed, 85 insertions(+), 65 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   fd24e49..05443dc  HEAD -> main
+push_ok=1

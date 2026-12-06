@@ -512,3 +512,26 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    4de4132..614a2ac  HEAD -> main
 push_ok=1
+head=5fbbccf
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn c082634521acccd931ac7220d3805e69 want c082634521acccd931ac7220d3805e69 bytes=65000
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 83b8c46e7daac836d80304fcdd43c838 want 83b8c46e7daac836d80304fcdd43c838 bytes=37147
+copied=1
+c082634521acccd931ac7220d3805e69  patches/package/rmx1901-cryptex-m44.patch
+83b8c46e7daac836d80304fcdd43c838  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main af93a22] patch: m82 gives exec its own trail that the shared-region marks cannot overwrite
+ 2 files changed, 110 insertions(+), 30 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   5fbbccf..af93a22  HEAD -> main
+push_ok=1

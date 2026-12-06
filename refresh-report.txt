@@ -876,3 +876,19 @@ M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
 commit_rc=0
 From https://github.com/SevenStar77777/UniXNU-rmx1901
  * branch            main       -> FETCH_HEAD
+head=cc2f78d
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn 8c3e2afe7411de0275cb0a1174d8fcf9 want 8c3e2afe7411de0275cb0a1174d8fcf9 bytes=68960
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn d5befa0689a55e2d811d13e576859610 want d5befa0689a55e2d811d13e576859610 bytes=67744
+copied=1
+8c3e2afe7411de0275cb0a1174d8fcf9  patches/package/rmx1901-cryptex-m44.patch
+d5befa0689a55e2d811d13e576859610  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main a96f6ec] patch: m96 keeps the kext summary buffer writable
+ 1 file changed, 23 insertions(+), 3 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD

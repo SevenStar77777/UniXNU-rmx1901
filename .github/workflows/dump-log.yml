@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
-      RID: "47662808902"
+      RID: "47674055683"
     steps:
       - uses: actions/checkout@v4
       - name: pull the failed step log
@@ -43,4 +43,3 @@ jobs:
             git push origin HEAD:main && break
             sleep 5
           done
-          true

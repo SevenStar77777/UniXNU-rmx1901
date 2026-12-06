@@ -462,3 +462,75 @@ index 896a7c8..1cee6d2 100644
  	*((uint8_t*)(_COMM_PAGE_USER_TIMEBASE + _COMM_PAGE_RW_OFFSET)) = user_timebase_type();
  
  	// Populate logical CPU -> logical cluster table
+diff --git a/osfmk/vm/vm_shared_region.c b/osfmk/vm/vm_shared_region.c
+index 0bb45c5..bc3725c 100644
+--- a/osfmk/vm/vm_shared_region.c
++++ b/osfmk/vm/vm_shared_region.c
+@@ -133,6 +133,12 @@
+ #include <ptrauth.h>
+ #endif /* __has_feature(ptrauth_calls) */
+ 
++/* m75: the panel's stage counter, defined in the board's package. Every long step of the system-wide
++ * cache mapping marks itself so a photograph names the step that never returned; m74 only marked the
++ * bsd/vm caller, which cannot separate "inside vm_shared_region_map_file" from "inside one of its 52
++ * files" or "inside one of their mappings". */
++extern void rmx1901_sr_mark(unsigned stage, unsigned index);
++
+ /* "dyld" uses this to figure out what the kernel supports */
+ int shared_region_version = 3;
+ 
+@@ -1470,11 +1476,16 @@ vm_shared_region_map_file_setup(
+ 	 * shared region, to avoid race conditions.  This should not
+ 	 * happen frequently...
+ 	 */
++	if (shared_region->sr_mapping_in_progress) {
++		rmx1901_sr_mark(21, 0);
++	}
+ 	while (shared_region->sr_mapping_in_progress) {
+ 		/* wait for our turn... */
++		rmx1901_sr_mark(22, 0);
+ 		vm_shared_region_sleep(&shared_region->sr_mapping_in_progress,
+ 		    THREAD_UNINT);
+ 	}
++	rmx1901_sr_mark(23, 0);
+ 	assert(!shared_region->sr_mapping_in_progress);
+ 	assert(shared_region->sr_ref_count > 0);
+ 
+@@ -1716,6 +1727,7 @@ vm_shared_region_map_file_setup(
+ 
+ 		/* establish the mappings for that file */
+ 		for (i = 0; i < mappings_count; i++) {
++			rmx1901_sr_mark(24, i);
+ 			SHARED_REGION_TRACE_INFO(
+ 				("shared_region: mapping[%d]: "
+ 				"address:0x%016llx size:0x%016llx offset:0x%016llx "
+@@ -1830,6 +1842,7 @@ vm_shared_region_map_file_setup(
+ 					VM_INHERIT_DEFAULT);
+ 			}
+ 
++			rmx1901_sr_mark(25, (unsigned)kr);
+ 			if (kr == KERN_SUCCESS) {
+ 				/*
+ 				 * Record the first successful mapping(s) in the shared
+@@ -2003,9 +2016,11 @@ vm_shared_region_map_file(
+ 		    kalloc_type(struct shared_file_mapping_slide_np *, vmsr_num_slides, Z_WAITOK | Z_ZERO);
+ 	}
+ 
++	rmx1901_sr_mark(20, sr_file_mappings_count);
+ 	kr = vm_shared_region_map_file_setup(shared_region, sr_file_mappings_count, sr_file_mappings,
+ 	    &mappings_to_slide_cnt, mappings_to_slide, slid_mappings, slid_file_controls,
+ 	    &sfm_min_address, &sfm_max_address, &sr_map, &lowest_unnestable_addr, vmsr_num_slides);
++	rmx1901_sr_mark(28, (unsigned)kr);
+ 	if (kr != KERN_SUCCESS) {
+ 		vm_shared_region_lock();
+ 		goto done;
+@@ -2038,7 +2053,9 @@ vm_shared_region_map_file(
+ 		    Z_WAITOK | Z_ZERO);
+ 	}
+ #endif /* __has_feature(ptrauth_calls) */
++	rmx1901_sr_mark(26, mappings_to_slide_cnt);
+ 	for (i = 0; i < mappings_to_slide_cnt; ++i) {
++		rmx1901_sr_mark(27, i);
+ 		kr = vm_shared_region_slide(shared_region->sr_slide,
+ 		    mappings_to_slide[i]->sms_file_offset,
+ 		    mappings_to_slide[i]->sms_size,

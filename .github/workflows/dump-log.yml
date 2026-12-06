@@ -19,35 +19,18 @@ jobs:
       RID: "47662808902"
     steps:
       - uses: actions/checkout@v4
-      - name: pull the log artifact and keep the errors
+      - name: pull the failed step log
         run: |
           set +e
           OUT="$RUNNER_TEMP/out.txt"
-          echo "run=$RID" > "$OUT"
-          gh api "/repos/${{ github.repository }}/actions/runs/$RID/artifacts" --jq '.artifacts[] | "\(.id) \(.name) \(.size_in_bytes)"' >> "$OUT"
-          cat "$OUT"
-          aid=$(tail -n +2 "$OUT" | grep -i logs | head -1 | cut -d' ' -f1)
-          echo "artifact=$aid" >> "$OUT"
-          if [ -n "$aid" ]; then
-            gh api "/repos/${{ github.repository }}/actions/artifacts/$aid/zip" > "$RUNNER_TEMP/logs.zip"
-            echo "zip=$(wc -c < "$RUNNER_TEMP/logs.zip")" >> "$OUT"
-            rm -rf "$RUNNER_TEMP/lg" && mkdir -p "$RUNNER_TEMP/lg"
-            unzip -q -o "$RUNNER_TEMP/logs.zip" -d "$RUNNER_TEMP/lg"
-            ls "$RUNNER_TEMP/lg" >> "$OUT"
-            grep -rnE '(: error:|fatal error:)' "$RUNNER_TEMP/lg" > "$RUNNER_TEMP/hits.txt"
-            echo "hits=$(wc -l < "$RUNNER_TEMP/hits.txt")" >> "$OUT"
-            head -25 "$RUNNER_TEMP/hits.txt" >> "$OUT"
-            f=$(grep -n ' error:' "$RUNNER_TEMP/hits.txt" | head -1)
-            if [ -n "$f" ]; then
-              path=$(echo "$f" | cut -d: -f1)
-              line=$(echo "$f" | cut -d: -f2)
-              echo "--- context $path:$line ---" >> "$OUT"
-              awk -v lo=$((line-20)) -v hi=$((line+8)) 'NR>=lo && NR<=hi' "$path" >> "$OUT"
-            fi
-          fi
-          cp "$OUT" failed-log.txt
+          : > "$OUT"
+          echo "run=$RID" >> "$OUT"
+          gh api "/repos/${{ github.repository }}/actions/runs/$RID/jobs" --jq '.jobs[] | "JOB \(.name) \(.conclusion)"' >> "$OUT"
+          gh run view "$RID" --repo "${{ github.repository }}" --log-failed >> "$OUT" 2>&1
+          echo "total=$(wc -l < "$OUT")" >> "$OUT"
+          grep -nE 'error|Error|cannot|No such' "$OUT" | head -30 >> "$RUNNER_TEMP/hits.txt"
+          { tail -c 200000 "$OUT"; echo; echo '--- greps ---'; head -60 "$RUNNER_TEMP/hits.txt"; } > failed-log.txt
           wc -c failed-log.txt
-          tail -40 "$OUT"
       - name: commit it
         run: |
           git config user.name "rmx1901 ci"

@@ -809,3 +809,21 @@ M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
 commit_rc=0
 From https://github.com/SevenStar77777/UniXNU-rmx1901
  * branch            main       -> FETCH_HEAD
+head=e21f210
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn 83d10354b66f690bb2eadae214d7ca1e want 83d10354b66f690bb2eadae214d7ca1e bytes=71071
+copied=1
+curl: (28) Connection timed out after 30001 milliseconds
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn cc48b9a39133c3a8943c1244abd5d8e1 want cc48b9a39133c3a8943c1244abd5d8e1 bytes=64334
+copied=1
+83d10354b66f690bb2eadae214d7ca1e  patches/package/rmx1901-cryptex-m44.patch
+cc48b9a39133c3a8943c1244abd5d8e1  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 2b58053] patch: m93 asks the block device what apfs would ask
+ 2 files changed, 73 insertions(+), 8 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD

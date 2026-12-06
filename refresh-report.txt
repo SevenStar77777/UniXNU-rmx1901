@@ -766,3 +766,30 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    bf54bd8..a259269  HEAD -> main
 push_ok=1
+head=01f4588
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn d21754e4015648022c1888836d293390 want d21754e4015648022c1888836d293390 bytes=70592
+copied=1
+curl: (28) Connection timed out after 20002 milliseconds
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn d21754e4015648022c1888836d293390 want 7e2d523ac7ff3b2b9b12b4e161d14030 bytes=70592
+curl: (28) Connection timed out after 20000 milliseconds
+try=2 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn d21754e4015648022c1888836d293390 want 7e2d523ac7ff3b2b9b12b4e161d14030 bytes=70592
+curl: (28) Connection timed out after 20001 milliseconds
+try=3 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn d21754e4015648022c1888836d293390 want 7e2d523ac7ff3b2b9b12b4e161d14030 bytes=70592
+copied=0
+d21754e4015648022c1888836d293390  patches/package/rmx1901-cryptex-m44.patch
+c00480dbb89176e442c0aafc79162200  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+ M refresh-report.txt
+[main caac892] patch: m92 mounts the Data volume after devfs exists
+ 1 file changed, 59 insertions(+), 28 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   01f4588..caac892  HEAD -> main
+push_ok=1

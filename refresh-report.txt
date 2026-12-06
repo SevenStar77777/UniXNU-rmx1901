@@ -306,3 +306,29 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    0956ab8..3802974  HEAD -> main
 push_ok=1
+head=e4930b5
+curl: (28) Connection timed out after 20002 milliseconds
+md5sum: /tmp/asset: No such file or directory
+/home/runner/work/_temp/ebff87d9-86f3-4e5e-b398-ff5c6a35dd48.sh: line 9: /tmp/asset: No such file or directory
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn  want 550170465d888243f806068568c12025 bytes=
+try=2 patches/package/rmx1901-cryptex-m44.patch: cdn 550170465d888243f806068568c12025 want 550170465d888243f806068568c12025 bytes=59855
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn b67362f73f5ade1b5c943b3995bade99 want b67362f73f5ade1b5c943b3995bade99 bytes=13843
+copied=1
+550170465d888243f806068568c12025  patches/package/rmx1901-cryptex-m44.patch
+b67362f73f5ade1b5c943b3995bade99  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+ M refresh-report.txt
+[main e05cf08] patch: m73 prints the shared-region answer and pid 1's syscall pulse
+ 1 file changed, 11 insertions(+), 4 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   e4930b5..e05cf08  HEAD -> main
+push_ok=1

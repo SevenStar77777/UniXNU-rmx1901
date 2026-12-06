@@ -211,7 +211,7 @@ index 34c921b..7b7be04 100644
  }
  
 diff --git a/bsd/vm/vm_unix.c b/bsd/vm/vm_unix.c
-index 8696353..e4b826e 100644
+index 8696353..1ae38b8 100644
 --- a/bsd/vm/vm_unix.c
 +++ b/bsd/vm/vm_unix.c
 @@ -2311,8 +2311,13 @@ shared_region_map_and_slide_setup(
@@ -238,7 +238,7 @@ index 8696353..e4b826e 100644
 -			goto done;
 +			if (proc_pid(p) == 1) {
 +				extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
-+				rmx1901_ev(12, 1, EPERM);
++				if (srfmp == &(*sr_file_mappings)[0]) rmx1901_ev(12, 1, EPERM);
 +			} else {
 +				error = EPERM;
 +				goto done;
@@ -258,7 +258,7 @@ index 8696353..e4b826e 100644
 +			 * 5 = not on root/preboot volume, 6 = not in the expected cache directory). */
 +			if (proc_pid(p) == 1) {
 +				extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
-+				rmx1901_ev(12, 7, error);
++				if (srfmp == &(*sr_file_mappings)[0]) rmx1901_ev(12, 7, error);
 +				error = 0;
 +			} else {
 +				goto done;
@@ -274,7 +274,7 @@ index 8696353..e4b826e 100644
 -			goto done;
 +			if (proc_pid(p) == 1) {
 +				extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
-+				rmx1901_ev(12, 3, va.va_uid);
++				if (srfmp == &(*sr_file_mappings)[0]) rmx1901_ev(12, 3, va.va_uid);
 +			} else {
 +				error = EPERM;
 +				goto done;
@@ -290,7 +290,7 @@ index 8696353..e4b826e 100644
 -				goto done;
 +				if (proc_pid(p) == 1) {
 +					extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
-+					rmx1901_ev(12, 4, EPERM);
++					if (srfmp == &(*sr_file_mappings)[0]) rmx1901_ev(12, 4, EPERM);
 +				} else {
 +					error = EPERM;
 +					goto done;
@@ -307,7 +307,7 @@ index 8696353..e4b826e 100644
 -					(void)vnode_put(preboot_vp);
 +				if (proc_pid(p) == 1) {
 +					extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
-+					rmx1901_ev(12, 5, EPERM);
++					if (srfmp == &(*sr_file_mappings)[0]) rmx1901_ev(12, 5, EPERM);
 +					error = 0;
 +					if (preboot_vp) {
 +						(void)vnode_put(preboot_vp);
@@ -331,7 +331,7 @@ index 8696353..e4b826e 100644
 -			goto done;
 +			if (proc_pid(p) == 1) {
 +				extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
-+				rmx1901_ev(12, 6, EPERM);
++				if (srfmp == &(*sr_file_mappings)[0]) rmx1901_ev(12, 6, EPERM);
 +			} else {
 +				error = EPERM;
 +				goto done;

@@ -38,15 +38,15 @@ jobs:
             done
             echo "copied=0"; return 1
           }
-          fetch "https://aka.doubaocdn.com/s/RV5MUuaJno" "550170465d888243f806068568c12025" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/htMEEBRVXl" "b67362f73f5ade1b5c943b3995bade99" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/O775sWNGKp" "d80bb4cb4be123be07dbafa8ff2531d0" "patches/package/rmx1901-cryptex-m44.patch"
+          fetch "https://aka.doubaocdn.com/s/9UjfjKFMVf" "47199a89702a7cf3108e71c80bc01fd2" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           md5sum patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m73 prints the shared-region answer and pid 1's syscall pulse"; echo "commit_rc=$?"
+          git commit -m "patch: m74 reports as a development install so dyld can map the cache privately"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

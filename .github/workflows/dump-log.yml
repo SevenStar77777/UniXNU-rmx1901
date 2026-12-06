@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
-      RID: "47652839714"
+      RID: "47662808902"
     steps:
       - uses: actions/checkout@v4
       - name: pull the log artifact and keep the errors

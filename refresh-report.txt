@@ -626,3 +626,25 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    fd24e49..05443dc  HEAD -> main
 push_ok=1
+head=c9fd2be
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn e8dea4896ae680c2b3d34aa14a46d624 want e8dea4896ae680c2b3d34aa14a46d624 bytes=66682
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn abd920c2f74dcf59231e435e03d56bf1 want abd920c2f74dcf59231e435e03d56bf1 bytes=57667
+copied=1
+e8dea4896ae680c2b3d34aa14a46d624  patches/package/rmx1901-cryptex-m44.patch
+abd920c2f74dcf59231e435e03d56bf1  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 4cfe556] patch: m87 opens a writable second UFS window and mounts the APFS Data volume on /private/var
+ 1 file changed, 458 insertions(+), 5 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   c9fd2be..4cfe556  HEAD -> main
+push_ok=1

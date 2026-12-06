@@ -38,15 +38,15 @@ jobs:
             done
             echo "copied=0"; return 1
           }
-          fetch "https://aka.doubaocdn.com/s/2kkbV948tb" "e8dea4896ae680c2b3d34aa14a46d624" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/HWw8R9ov28" "abd920c2f74dcf59231e435e03d56bf1" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/7GN6ashEJX" "75495a296e823a1900cb7d0c7b73fec2" "patches/package/rmx1901-cryptex-m44.patch"
+          fetch "https://aka.doubaocdn.com/s/12NyNGsMCt" "b953ac51a8df711218aefa6a5ee54470" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           md5sum patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m87 opens a writable second UFS window and mounts the APFS Data volume on /private/var"; echo "commit_rc=$?"
+          git commit -m "patch: m88 stages the Data mount probe and prints its stage/errno on row 39"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

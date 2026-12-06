@@ -1,5 +1,5 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
-index 34053ff..393b17f 100644
+index 34053ff..50acd77 100644
 --- a/bsd/dev/sweet_ufs.c
 +++ b/bsd/dev/sweet_ufs.c
 @@ -131,6 +131,12 @@ static struct {
@@ -283,18 +283,21 @@ index 34053ff..393b17f 100644
  static const struct bdevsw sweet_ufs_bdevsw = {
  	.d_open     = sweet_ufs_open,
  	.d_close    = sweet_ufs_close,
-@@ -643,6 +850,10 @@ static const struct cdevsw sweet_ufs_cdevsw = {
+@@ -643,6 +850,13 @@ static const struct cdevsw sweet_ufs_cdevsw = {
  	.d_type       = D_DISK,
  };
  
 +/* m88: visible to the panel, so a missing data window is not silent. */
 +int rmx1901_ufs_data_ready;
 +uint64_t rmx1901_ufs_data_mib;
++/* m89: the dev_t of the writable window, so the mount path can build a vnode with
++ * bdevvp() instead of going through devfs (which does not publish the node early). */
++dev_t rmx1901_ufs_data_dev;
 +
  static int
  sweet_ufs_init(void)
  {
-@@ -690,7 +901,7 @@ sweet_ufs_init(void)
+@@ -690,7 +904,7 @@ sweet_ufs_init(void)
  		}
  	}
  	if (!error) {
@@ -303,7 +306,7 @@ index 34053ff..393b17f 100644
  	}
  	lck_mtx_unlock(&sweet_ufs_lock);
  	if (error) {
-@@ -711,6 +922,36 @@ sweet_ufs_init(void)
+@@ -711,6 +925,37 @@ sweet_ufs_init(void)
  	su.ready = true;
  	printf("SWEET UFS: \"%s\" on LUN %u: first block 0x%llx, %llu MiB, read-only\n",
  	    want, su.lun, su.first_block, su.nblocks * UFS_BLOCK >> 20);
@@ -328,6 +331,7 @@ index 34053ff..393b17f 100644
 +			return 0;
 +		}
 +		su.data_bdev = makedev(su.data_bmajor, 0);
++		rmx1901_ufs_data_dev = su.data_bdev;
 +		devfs_make_node(su.data_bdev, DEVFS_BLOCK, UID_ROOT, GID_OPERATOR, 0640, "ufsdata0");
 +		devfs_make_node(makedev(su.data_cmajor, 0), DEVFS_CHAR, UID_ROOT, GID_OPERATOR, 0640,
 +		    "rufsdata0");
@@ -724,15 +728,16 @@ index f229fc1..5a9c30f 100644
  
  int
 diff --git a/bsd/sys/mount_internal.h b/bsd/sys/mount_internal.h
-index 21456ac..9bb52c3 100644
+index 21456ac..902bdbb 100644
 --- a/bsd/sys/mount_internal.h
 +++ b/bsd/sys/mount_internal.h
-@@ -488,6 +488,8 @@ void mount_iterreset(mount_t);
+@@ -488,6 +488,9 @@ void mount_iterreset(mount_t);
  #define KERNEL_MOUNT_DEVFS             0x100 /* kernel startup mount of devfs */
  #define KERNEL_MOUNT_FMOUNT            0x200 /* is fmount() system call */
  #define KERNEL_MOUNT_KMOUNT            0x400 /* is kernel_mount() call */
 +/* m87: fsmountargs is a kernel (char **) pointing at the device path string */
 +#define KERNEL_MOUNT_KDEVNAME          0x800
++#define KERNEL_MOUNT_KDEVVP            0x1000 /* m89: caller supplied a device vnode, not a path */
  
  /* mask for checking if any of the "mount volume by role" flags are set */
  #define KERNEL_MOUNT_VOLBYROLE_MASK (KERNEL_MOUNT_DATAVOL | KERNEL_MOUNT_VMVOL | KERNEL_MOUNT_PREBOOTVOL | KERNEL_MOUNT_RECOVERYVOL)
@@ -764,10 +769,10 @@ index 3db098f..fd10b1a 100644
  	 * Since the name cache may contain positive entries of
  	 * the incorrect case, force lookup() to bypass the cache
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
-index 34c921b..499bdf8 100644
+index 34c921b..f77f2f1 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -342,6 +342,59 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
+@@ -342,6 +342,74 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
  	return error;
  }
  
@@ -777,19 +782,32 @@ index 34c921b..499bdf8 100644
 + * bsd_init() to put the APFS Data volume on /private/var before launchd runs.
 + */
 +/* m88: staged result of the Data volume mount, read by the panel row 39.
-+ * stage 1 = mount point lookup, 2 = device node lookup, 3 = the APFS mount. */
++ * stage 1 = mount point lookup, 2 = device vnode, 3 = mount_common, 4 = VFS_MOUNT. */
 +int rmx1901_data_mount_stage;
 +int rmx1901_data_mount_code;
 +
++/* m89: mount_common() hands the device to the file system as a vnode.  Getting that
++ * vnode by path needs a devfs node, and this board's devfs has no "ufsdata0" entry
++ * yet when bsd_init() mounts the Data volume.  bdevvp() builds the vnode straight
++ * from the bdevsw table, so park it here for the call. */
++static vnode_t rmx1901_pending_devvp = NULLVP;
++
++void
++rmx1901_set_mount_devvp(vnode_t vp)
++{
++	rmx1901_pending_devvp = vp;
++}
++
 +int
-+rmx1901_mount_named_at(const char *fstype, const char *devpath, const char *path,
-+    int mnt_flags)
++rmx1901_mount_named_at(const char *fstype, __unused const char *devpath,
++    const char *path, int mnt_flags)
 +{
 +	struct nameidata nd;
 +	vnode_t devvp = NULLVP;
-+	char *dev = __DECONST(char *, devpath);
++	dev_t data_dev;
 +	int error;
 +	vfs_context_t ctx = vfs_context_kernel();
++	extern dev_t rmx1901_ufs_data_dev;
 +
 +	rmx1901_data_mount_stage = 1;
 +	NDINIT(&nd, LOOKUP, OP_MOUNT, FOLLOW | AUDITVNPATH1 | WANTPARENT,
@@ -799,22 +817,24 @@ index 34c921b..499bdf8 100644
 +		printf("rmx1901_mount_named_at: no mount point %s (%d)\n", path, error);
 +		return error;
 +	}
-+	/* Look the device node up on its own first, so the panel can tell a missing
-+	 * devfs node from an APFS refusal. */
++	/* m89: the device is taken from the bdevsw table, not from devfs. */
 +	rmx1901_data_mount_stage = 2;
-+	if ((error = vnode_lookup(devpath, 0, &devvp, ctx))) {
-+		rmx1901_data_mount_code = error;
-+		printf("rmx1901_mount_named_at: no device %s (%d)\n", devpath, error);
++	data_dev = rmx1901_ufs_data_dev;
++	devvp = NULLVP;
++	if (data_dev == NODEV || (error = bdevvp(data_dev, &devvp))) {
++		rmx1901_data_mount_code = data_dev == NODEV ? ENXIO : error;
++		printf("rmx1901_mount_named_at: no device vnode (%d)\n",
++		    rmx1901_data_mount_code);
 +		vnode_put(nd.ni_vp);
 +		vnode_put(nd.ni_dvp);
 +		nameidone(&nd);
-+		return error;
++		return rmx1901_data_mount_code;
 +	}
-+	vnode_put(devvp);
++	rmx1901_set_mount_devvp(devvp);
 +	rmx1901_data_mount_stage = 3;
 +	error = mount_common(fstype, nd.ni_dvp, nd.ni_vp, &nd.ni_cnd,
-+	    CAST_USER_ADDR_T(&dev), mnt_flags,
-+	    KERNEL_MOUNT_KMOUNT | KERNEL_MOUNT_KDEVNAME, NULL, ctx);
++	    CAST_USER_ADDR_T(&devpath), mnt_flags,
++	    KERNEL_MOUNT_KMOUNT | KERNEL_MOUNT_KDEVNAME | KERNEL_MOUNT_KDEVVP, NULL, ctx);
 +	rmx1901_data_mount_code = error;
 +	printf("rmx1901_mount_named_at: %s on %s %s (%d)\n", fstype, path,
 +	    error ? "failed" : "ok", error);
@@ -827,7 +847,7 @@ index 34c921b..499bdf8 100644
  int
  vfs_mount_at_path(const char *fstype, const char *path,
      vnode_t pvp, vnode_t vp, void *data, size_t datalen,
-@@ -389,13 +442,51 @@ int
+@@ -389,13 +457,51 @@ int
  mount(proc_t p, struct mount_args *uap, __unused int32_t *retval)
  {
  	struct __mac_mount_args muap;
@@ -880,7 +900,7 @@ index 34c921b..499bdf8 100644
  }
  
  int
-@@ -1172,8 +1263,8 @@ mount_common(const char *fstypename, vnode_t pvp, vnode_t vp,
+@@ -1172,8 +1278,8 @@ mount_common(const char *fstypename, vnode_t pvp, vnode_t vp,
  	 * except in ROSV configs and for the initial BaseSystem root.
  	 */
  	if (kernelmount && (vfsp->vfc_vfsflags & VFC_VFSLOCALARGS) &&
@@ -891,7 +911,7 @@ index 34c921b..499bdf8 100644
  		error = EINVAL;  /* unsupported request */
  		goto out1;
  	}
-@@ -1334,6 +1425,16 @@ update:
+@@ -1334,6 +1440,16 @@ update:
  		}
  #endif // CONFIG_BASESYSTEMROOT
  
@@ -908,7 +928,29 @@ index 34c921b..499bdf8 100644
  		if (do_copyin_devpath) {
  			if (vfs_context_is64bit(ctx)) {
  				if ((error = copyin(fsmountargs, (caddr_t)&devpath, sizeof(devpath)))) {
-@@ -1356,8 +1457,11 @@ update:
+@@ -1352,12 +1468,32 @@ update:
+ 		}
+ 
+ 		/* Lookup device and authorize access to it */
+-		if ((devpath)) {
++		if ((devpath) && (internal_flags & KERNEL_MOUNT_KDEVVP)) {
++			/* m89: the caller already built the device vnode. */
++			devvp = rmx1901_pending_devvp;
++			rmx1901_pending_devvp = NULLVP;
++			if (devvp == NULLVP) {
++				error = ENOENT;
++				goto out1;
++			}
++			if (devvp->v_type != VBLK) {
++				error = ENOTBLK;
++				goto out2;
++			}
++			if (major(devvp->v_rdev) >= nblkdev) {
++				error = ENXIO;
++				goto out2;
++			}
++			strlcpy(mp->mnt_vfsstat.f_mntfromname, "/dev/ufsdata0", MAXPATHLEN);
++		} else if ((devpath)) {
  			struct nameidata nd;
  
  			enum uio_seg seg = UIO_USERSPACE;
@@ -921,7 +963,17 @@ index 34c921b..499bdf8 100644
  				seg = UIO_SYSSPACE;
  			}
  #endif // CONFIG_BASESYSTEMROOT
-@@ -4578,6 +4682,8 @@ fg_vn_data_free(void *fgvndata)
+@@ -1603,6 +1739,9 @@ update:
+ 		error = EINVAL;
+ #endif
+ 	} else {
++		if (internal_flags & KERNEL_MOUNT_KDEVVP) {
++			rmx1901_data_mount_stage = 4;
++		}
+ 		error = VFS_MOUNT(mp, device_vnode, fsmountargs, ctx);
+ 	}
+ 
+@@ -4578,6 +4717,8 @@ fg_vn_data_free(void *fgvndata)
   *
   * XXX Need to implement uid, gid
   */
@@ -930,7 +982,7 @@ index 34c921b..499bdf8 100644
  int
  open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
      struct vnode_attr *vap, fp_initfn_t fp_init, void *initarg, int32_t *retval, int authfd)
-@@ -4858,6 +4964,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
+@@ -4858,6 +4999,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
  
  	*retval = indx;
  
@@ -940,7 +992,7 @@ index 34c921b..499bdf8 100644
  	return 0;
  bad:
  	context = *vfs_context_current();
-@@ -4878,6 +4987,13 @@ bad:
+@@ -4878,6 +5022,13 @@ bad:
  	vnode_put(vp);
  	fp_free(p, indx, fp);
  

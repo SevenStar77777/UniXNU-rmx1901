@@ -377,10 +377,10 @@ index 3db098f..fd10b1a 100644
  	 * Since the name cache may contain positive entries of
  	 * the incorrect case, force lookup() to bypass the cache
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
-index 34c921b..78a08b7 100644
+index 34c921b..1de4391 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -389,13 +389,40 @@ int
+@@ -389,13 +389,51 @@ int
  mount(proc_t p, struct mount_args *uap, __unused int32_t *retval)
  {
  	struct __mac_mount_args muap;
@@ -394,35 +394,46 @@ index 34c921b..78a08b7 100644
 -	return __mac_mount(p, &muap, retval);
 +	rmx1901_error = __mac_mount(p, &muap, retval);
 +	if (rmx1901_error != 0) {
-+		extern void rmx1901_mount_ev(unsigned kind, uint64_t a, int b);
-+		char rmx1901_buf[9] = { 0 };
++		extern void rmx1901_mount_note(const char *path, const char *type, int err);
++		char rmx1901_path[96];
++		char rmx1901_type[32];
 +		size_t rmx1901_len = 0;
-+		/* m85: mount(2) either fails here or the volume it wants is simply absent, and the panel has
-+		 * no way to tell the two apart. Kind 41 is the first eight characters of the mount point,
-+		 * kind 42 the first eight of the filesystem name, both packed so a photograph reads them;
-+		 * b is the errno. This is what says whether launchd ever asked for a Data volume at all.
++
++		/* m86: m85 only ever recorded the filesystem name, because copyinstr with an eight-byte
++		 * limit answers ENAMETOOLONG for every real path and the mount point was dropped on the
++		 * floor. Copy the whole thing now and hand it over as text: the panel prints the last
++		 * failed mount verbatim, which is what says whether the boot wants /private/var,
++		 * /private/var/run, /dev or something else entirely.
 +		 */
-+		if (copyinstr(uap->path, rmx1901_buf, 8, &rmx1901_len) == 0) {
-+			uint64_t packed = 0;
-+			for (int i = 0; i < 8; i++) {
-+				packed = (packed << 8) | (uint8_t)rmx1901_buf[i];
-+			}
-+			rmx1901_mount_ev(41, packed, rmx1901_error);
++		if (copyinstr(uap->path, rmx1901_path, sizeof(rmx1901_path), &rmx1901_len) != 0) {
++			strlcpy(rmx1901_path, "?", sizeof(rmx1901_path));
 +		}
-+		memset(rmx1901_buf, 0, sizeof(rmx1901_buf));
-+		if (copyinstr(uap->type, rmx1901_buf, 8, &rmx1901_len) == 0) {
-+			uint64_t packed = 0;
-+			for (int i = 0; i < 8; i++) {
-+				packed = (packed << 8) | (uint8_t)rmx1901_buf[i];
-+			}
-+			rmx1901_mount_ev(42, packed, rmx1901_error);
++		if (copyinstr(uap->type, rmx1901_type, sizeof(rmx1901_type), &rmx1901_len) != 0) {
++			strlcpy(rmx1901_type, "?", sizeof(rmx1901_type));
 +		}
++		rmx1901_mount_note(rmx1901_path, rmx1901_type, rmx1901_error);
++	} else {
++		extern void rmx1901_mount_note(const char *path, const char *type, int err);
++		char rmx1901_path[96];
++		char rmx1901_type[32];
++		size_t rmx1901_len = 0;
++
++		/* A successful mount is equally worth one line: it is the only way to know which volumes
++		 * did come up when a later one is refused.
++		 */
++		if (copyinstr(uap->path, rmx1901_path, sizeof(rmx1901_path), &rmx1901_len) != 0) {
++			strlcpy(rmx1901_path, "?", sizeof(rmx1901_path));
++		}
++		if (copyinstr(uap->type, rmx1901_type, sizeof(rmx1901_type), &rmx1901_len) != 0) {
++			strlcpy(rmx1901_type, "?", sizeof(rmx1901_type));
++		}
++		rmx1901_mount_note(rmx1901_path, rmx1901_type, 0);
 +	}
 +	return rmx1901_error;
  }
  
  int
-@@ -4578,6 +4605,8 @@ fg_vn_data_free(void *fgvndata)
+@@ -4578,6 +4616,8 @@ fg_vn_data_free(void *fgvndata)
   *
   * XXX Need to implement uid, gid
   */
@@ -431,7 +442,7 @@ index 34c921b..78a08b7 100644
  int
  open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
      struct vnode_attr *vap, fp_initfn_t fp_init, void *initarg, int32_t *retval, int authfd)
-@@ -4858,6 +4887,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
+@@ -4858,6 +4898,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
  
  	*retval = indx;
  
@@ -441,7 +452,7 @@ index 34c921b..78a08b7 100644
  	return 0;
  bad:
  	context = *vfs_context_current();
-@@ -4878,6 +4910,13 @@ bad:
+@@ -4878,6 +4921,13 @@ bad:
  	vnode_put(vp);
  	fp_free(p, indx, fp);
  

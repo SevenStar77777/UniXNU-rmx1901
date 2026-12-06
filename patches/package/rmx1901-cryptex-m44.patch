@@ -1,8 +1,8 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..ee9ad9e 100644
+index 4a1ce33..1e9df4e 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -257,10 +257,160 @@ volatile uint64_t native_p1_abort_code;
+@@ -257,10 +257,162 @@ volatile uint64_t native_p1_abort_code;
  volatile uint32_t native_p1_abort_len;
  volatile uint32_t native_p1_abort_psz;
  char native_p1_abort_msg[192];
@@ -102,13 +102,15 @@ index 4a1ce33..ee9ad9e 100644
 +uint32_t rmx1901_ex_kind[6];
 +uint64_t rmx1901_ex_a[6];
 +int32_t rmx1901_ex_b[6];
-+/* m85: the mount trail, its own four slots so a flood of code-signing pages cannot bury it. 41 is the
-+ * mount point, 42 the filesystem name, both the first eight characters packed big-endian, b the
-+ * errno. */
++/* m86: the last failed mount, kept as text rather than packed into hex. m85 proved there are six
++ * failed binds and that the filesystem is bindfs, but the mount point itself was lost: copyinstr
++ * with an eight-byte ceiling fails on every real path. */
 +uint32_t rmx1901_mt_n;
-+uint32_t rmx1901_mt_kind[4];
-+uint64_t rmx1901_mt_a[4];
-+int32_t rmx1901_mt_b[4];
++char rmx1901_mt_path[40];
++char rmx1901_mt_type[12];
++int32_t rmx1901_mt_err;
++uint32_t rmx1901_mo_n;
++char rmx1901_mo_path[28];
 +/* Siblings next to it, in KiB, -1 when the name is not there: .01 proves this is a split cache
 + * whose data lives in numbered parts, arm64e proves the arch actually in use, .symbols is what a
 + * debug-built cache carries.
@@ -163,7 +165,7 @@ index 4a1ce33..ee9ad9e 100644
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -395,6 +545,44 @@ volatile unsigned boot_progress_banner_rows;
+@@ -395,6 +547,44 @@ volatile unsigned boot_progress_banner_rows;
  static void capture(unsigned row, const char *text) {
    if(row<48){strncpy(boot_progress_page_text[row],text,BP_COLS-1);boot_progress_page_text[row][BP_COLS-1]=0;}
  }
@@ -208,7 +210,7 @@ index 4a1ce33..ee9ad9e 100644
  static void line(unsigned row, const char *text, uint32_t color) {
    capture(row,text);
    // Reserve the last diagnostic row for a readable independent pulse.
-@@ -472,14 +660,39 @@ static void draw(unsigned now) {
+@@ -472,14 +662,39 @@ static void draw(unsigned now) {
      snprintf(b,sizeof(b),"PC %us p%d %.10s %llx/%x | %us p%d %.10s %llx/%x",a->second,a->pid,a->name,a->pc,(unsigned)a->psr,c->second,c->pid,c->name,c->pc,(unsigned)c->psr);
      line(12+i,b,0xffaaaaaa);
    }
@@ -249,7 +251,7 @@ index 4a1ce33..ee9ad9e 100644
      unsigned pages=(have+6)/7; if(!pages)pages=1;
      const unsigned page=(now/6)%pages;
      const unsigned off=page*7;
-@@ -490,8 +703,9 @@ static void draw(unsigned now) {
+@@ -490,8 +705,9 @@ static void draw(unsigned now) {
      bar(16,b,0xffffff00,BP_BAR_SECTION);
      for(unsigned i=0;i<7;++i)
        line(17+i,i<span?visible->logs[(abs0+i)%BP_LOGS]:"",0xffffffff);
@@ -260,7 +262,7 @@ index 4a1ce33..ee9ad9e 100644
      snprintf(b,sizeof(b)," Process exits: total=%u nonzero-status-or-reason=%u dropped=%u; FAIL rows persist across normal exits",
        exit_snapshot.total,exit_snapshot.failed,__atomic_load_n(&exit_dropped,__ATOMIC_RELAXED));
      bar(16,b,0xffffff00,BP_BAR_SECTION);
-@@ -543,11 +757,13 @@ static void draw(unsigned now) {
+@@ -543,11 +759,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -279,7 +281,7 @@ index 4a1ce33..ee9ad9e 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +810,70 @@ static void draw(unsigned now) {
+@@ -594,11 +812,70 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -355,7 +357,7 @@ index 4a1ce33..ee9ad9e 100644
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
-@@ -606,10 +881,32 @@ static void draw(unsigned now) {
+@@ -606,10 +883,32 @@ static void draw(unsigned now) {
        // ready; halt lists the GCC branches still gated (bit0 apps, bit1 ahb, bit2 ice, bit3 bus).
        extern volatile unsigned int rmx1971_emmc_step, rmx1971_emmc_version, rmx1971_emmc_caps,
          rmx1971_emmc_state, rmx1971_emmc_clock, rmx1971_emmc_power, rmx1971_emmc_halts;
@@ -392,7 +394,7 @@ index 4a1ce33..ee9ad9e 100644
      }
      {
        // bring-up note: why the native ArmCpu declines the /cpus nubs (AppleARMCPU panic).
-@@ -678,9 +975,47 @@ static void draw(unsigned now) {
+@@ -678,9 +977,38 @@ static void draw(unsigned now) {
      }
    }
    if (!visible->frozen && &native_legacy_stage) {
@@ -424,30 +426,21 @@ index 4a1ce33..ee9ad9e 100644
 +      line(45,b,0xff66ff99);
 +    }
 +    {
-+      // m85: the mount trail. Drawn after the cpufreq row would be, so if that ever fills row 39 this
-+      // row is the one that wins; the four slots only hold mount failures.
-+      unsigned at=0,take=rmx1901_mt_n<3?rmx1901_mt_n:3;
-+      at+=(unsigned)snprintf(b+at,sizeof(b)-at,"MT n=%u",(unsigned)rmx1901_mt_n);
-+      for(unsigned i=take;i>0;--i){
-+        unsigned j=(rmx1901_mt_n-i)%4;
-+        char q[9];
-+        uint64_t v=rmx1901_mt_a[j];
-+        for(int k=7;k>=0;k--){ q[k]=(char)(v&0xff); v>>=8; }
-+        q[8]=0;
-+        for(int k=0;k<8;k++){ if(q[k]<32||q[k]>126) q[k]='.'; }
-+        at+=(unsigned)snprintf(b+at,sizeof(b)-at," %u:%.8s/%d",
-+          (unsigned)rmx1901_mt_kind[j],q,(int)rmx1901_mt_b[j]);
-+      }
++      // m86: the last failed mount, printed as text - mount point, filesystem, errno. One row is
++      // enough because launchd retries the same mount.
++      snprintf(b,sizeof(b),"MT nf=%u %s/%s e=%d ok=%u %s",
++        (unsigned)rmx1901_mt_n, rmx1901_mt_path, rmx1901_mt_type, (int)rmx1901_mt_err,
++        (unsigned)rmx1901_mo_n, rmx1901_mo_path);
 +      line(39,b,0xffff9900);
 +    }
      snprintf(b,sizeof(b),"SWAP calls=%u accepted=%u reason=%u COPY calls=%u status=%08x bytes=%llu retired=%u",
        native_legacy_swap_validation_calls,native_legacy_swap_validation_result,native_legacy_swap_validation_reason,
        native_legacy_transfer_calls,(unsigned)native_legacy_transfer_status,native_legacy_transfer_bytes,
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..21bf551 100644
+index 948467b..2529e78 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,817 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,833 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -497,9 +490,11 @@ index 948467b..21bf551 100644
 +extern uint64_t rmx1901_ex_a[6];
 +extern int32_t rmx1901_ex_b[6];
 +extern uint32_t rmx1901_mt_n;
-+extern uint32_t rmx1901_mt_kind[4];
-+extern uint64_t rmx1901_mt_a[4];
-+extern int32_t rmx1901_mt_b[4];
++extern char rmx1901_mt_path[40];
++extern char rmx1901_mt_type[12];
++extern int32_t rmx1901_mt_err;
++extern uint32_t rmx1901_mo_n;
++extern char rmx1901_mo_path[28];
 +extern uint32_t rmx1901_sr_files[2], rmx1901_sr_maps[2];
 +extern int32_t rmx1901_sr_kr[2];
 +extern uint64_t rmx1901_rd_len[2], rmx1901_rd_off[2], rmx1901_rd_head[2];
@@ -1254,14 +1249,28 @@ index 948467b..21bf551 100644
 +	rmx1901_ex_n = rmx1901_ex_n + 1;
 +}
 +
-+/* m85: mount failures, in a four-slot ring of their own. */
++/* m86: remember the newest failed mount as text. */
 +void
-+rmx1901_mount_ev(unsigned kind, uint64_t a, int b)
++rmx1901_mount_note(const char *path, const char *type, int err)
 +{
-+	uint32_t slot = rmx1901_mt_n & 3;
++	size_t i;
 +
-+	rmx1901_mt_kind[slot] = kind;
-+	rmx1901_mt_a[slot] = a;
-+	rmx1901_mt_b[slot] = b;
-+	rmx1901_mt_n = rmx1901_mt_n + 1;
++	for (i = 0; i + 1 < sizeof(rmx1901_mt_path) && path[i] != 0; i++) {
++		rmx1901_mt_path[i] = path[i];
++	}
++	rmx1901_mt_path[i] = 0;
++	for (i = 0; i + 1 < sizeof(rmx1901_mt_type) && type[i] != 0; i++) {
++		rmx1901_mt_type[i] = type[i];
++	}
++	rmx1901_mt_type[i] = 0;
++	if (err != 0) {
++		rmx1901_mt_err = err;
++		rmx1901_mt_n = rmx1901_mt_n + 1;
++		return;
++	}
++	for (i = 0; i + 1 < sizeof(rmx1901_mo_path) && path[i] != 0; i++) {
++		rmx1901_mo_path[i] = path[i];
++	}
++	rmx1901_mo_path[i] = 0;
++	rmx1901_mo_n = rmx1901_mo_n + 1;
 +}

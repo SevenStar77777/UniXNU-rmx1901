@@ -1,5 +1,5 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
-index 34053ff..0cd0098 100644
+index 34053ff..393b17f 100644
 --- a/bsd/dev/sweet_ufs.c
 +++ b/bsd/dev/sweet_ufs.c
 @@ -131,6 +131,12 @@ static struct {
@@ -283,7 +283,18 @@ index 34053ff..0cd0098 100644
  static const struct bdevsw sweet_ufs_bdevsw = {
  	.d_open     = sweet_ufs_open,
  	.d_close    = sweet_ufs_close,
-@@ -690,7 +897,7 @@ sweet_ufs_init(void)
+@@ -643,6 +850,10 @@ static const struct cdevsw sweet_ufs_cdevsw = {
+ 	.d_type       = D_DISK,
+ };
+ 
++/* m88: visible to the panel, so a missing data window is not silent. */
++int rmx1901_ufs_data_ready;
++uint64_t rmx1901_ufs_data_mib;
++
+ static int
+ sweet_ufs_init(void)
+ {
+@@ -690,7 +901,7 @@ sweet_ufs_init(void)
  		}
  	}
  	if (!error) {
@@ -292,7 +303,7 @@ index 34053ff..0cd0098 100644
  	}
  	lck_mtx_unlock(&sweet_ufs_lock);
  	if (error) {
-@@ -711,9 +918,43 @@ sweet_ufs_init(void)
+@@ -711,6 +922,36 @@ sweet_ufs_init(void)
  	su.ready = true;
  	printf("SWEET UFS: \"%s\" on LUN %u: first block 0x%llx, %llu MiB, read-only\n",
  	    want, su.lun, su.first_block, su.nblocks * UFS_BLOCK >> 20);
@@ -328,13 +339,6 @@ index 34053ff..0cd0098 100644
 +	}
  	return 0;
  }
- 
-+/* m88: visible to the panel, so a missing data window is not silent. */
-+int rmx1901_ufs_data_ready;
-+uint64_t rmx1901_ufs_data_mib;
-+
- /* Root device for rd=ufsroot0 (IOFindBSDRoot). */
- int sweet_ufs_rootdev(dev_t *dev);
  
 diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
 index 6221e58..29274b0 100644
@@ -760,10 +764,10 @@ index 3db098f..fd10b1a 100644
  	 * Since the name cache may contain positive entries of
  	 * the incorrect case, force lookup() to bypass the cache
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
-index 34c921b..cde2c75 100644
+index 34c921b..499bdf8 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -342,6 +342,62 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
+@@ -342,6 +342,59 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
  	return error;
  }
  
@@ -782,7 +786,7 @@ index 34c921b..cde2c75 100644
 +    int mnt_flags)
 +{
 +	struct nameidata nd;
-+	struct nameidata dnd;
++	vnode_t devvp = NULLVP;
 +	char *dev = __DECONST(char *, devpath);
 +	int error;
 +	vfs_context_t ctx = vfs_context_kernel();
@@ -798,8 +802,7 @@ index 34c921b..cde2c75 100644
 +	/* Look the device node up on its own first, so the panel can tell a missing
 +	 * devfs node from an APFS refusal. */
 +	rmx1901_data_mount_stage = 2;
-+	NDINIT(&dnd, LOOKUP, OP_LOOKUP, FOLLOW, UIO_SYSSPACE, CAST_USER_ADDR_T(devpath), ctx);
-+	if ((error = namei(&dnd))) {
++	if ((error = vnode_lookup(devpath, 0, &devvp, ctx))) {
 +		rmx1901_data_mount_code = error;
 +		printf("rmx1901_mount_named_at: no device %s (%d)\n", devpath, error);
 +		vnode_put(nd.ni_vp);
@@ -807,9 +810,7 @@ index 34c921b..cde2c75 100644
 +		nameidone(&nd);
 +		return error;
 +	}
-+	vnode_put(dnd.ni_vp);
-+	vnode_put(dnd.ni_dvp);
-+	nameidone(&dnd);
++	vnode_put(devvp);
 +	rmx1901_data_mount_stage = 3;
 +	error = mount_common(fstype, nd.ni_dvp, nd.ni_vp, &nd.ni_cnd,
 +	    CAST_USER_ADDR_T(&dev), mnt_flags,
@@ -826,7 +827,7 @@ index 34c921b..cde2c75 100644
  int
  vfs_mount_at_path(const char *fstype, const char *path,
      vnode_t pvp, vnode_t vp, void *data, size_t datalen,
-@@ -389,13 +445,51 @@ int
+@@ -389,13 +442,51 @@ int
  mount(proc_t p, struct mount_args *uap, __unused int32_t *retval)
  {
  	struct __mac_mount_args muap;
@@ -879,7 +880,7 @@ index 34c921b..cde2c75 100644
  }
  
  int
-@@ -1172,8 +1266,8 @@ mount_common(const char *fstypename, vnode_t pvp, vnode_t vp,
+@@ -1172,8 +1263,8 @@ mount_common(const char *fstypename, vnode_t pvp, vnode_t vp,
  	 * except in ROSV configs and for the initial BaseSystem root.
  	 */
  	if (kernelmount && (vfsp->vfc_vfsflags & VFC_VFSLOCALARGS) &&
@@ -890,7 +891,7 @@ index 34c921b..cde2c75 100644
  		error = EINVAL;  /* unsupported request */
  		goto out1;
  	}
-@@ -1334,6 +1428,16 @@ update:
+@@ -1334,6 +1425,16 @@ update:
  		}
  #endif // CONFIG_BASESYSTEMROOT
  
@@ -907,7 +908,7 @@ index 34c921b..cde2c75 100644
  		if (do_copyin_devpath) {
  			if (vfs_context_is64bit(ctx)) {
  				if ((error = copyin(fsmountargs, (caddr_t)&devpath, sizeof(devpath)))) {
-@@ -1356,8 +1460,11 @@ update:
+@@ -1356,8 +1457,11 @@ update:
  			struct nameidata nd;
  
  			enum uio_seg seg = UIO_USERSPACE;
@@ -920,7 +921,7 @@ index 34c921b..cde2c75 100644
  				seg = UIO_SYSSPACE;
  			}
  #endif // CONFIG_BASESYSTEMROOT
-@@ -4578,6 +4685,8 @@ fg_vn_data_free(void *fgvndata)
+@@ -4578,6 +4682,8 @@ fg_vn_data_free(void *fgvndata)
   *
   * XXX Need to implement uid, gid
   */
@@ -929,7 +930,7 @@ index 34c921b..cde2c75 100644
  int
  open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
      struct vnode_attr *vap, fp_initfn_t fp_init, void *initarg, int32_t *retval, int authfd)
-@@ -4858,6 +4967,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
+@@ -4858,6 +4964,9 @@ open1(vfs_context_t ctx, struct nameidata *ndp, int uflags,
  
  	*retval = indx;
  
@@ -939,7 +940,7 @@ index 34c921b..cde2c75 100644
  	return 0;
  bad:
  	context = *vfs_context_current();
-@@ -4878,6 +4990,13 @@ bad:
+@@ -4878,6 +4987,13 @@ bad:
  	vnode_put(vp);
  	fp_free(p, indx, fp);
  

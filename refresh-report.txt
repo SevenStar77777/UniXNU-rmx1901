@@ -535,3 +535,26 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    5fbbccf..af93a22  HEAD -> main
 push_ok=1
+head=016cac4
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn 5b961238e0d9175dc922c135aa4fd51e want 5b961238e0d9175dc922c135aa4fd51e bytes=65000
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 514fa21524949e360abac0c117a3d8bf want 514fa21524949e360abac0c117a3d8bf bytes=38914
+copied=1
+5b961238e0d9175dc922c135aa4fd51e  patches/package/rmx1901-cryptex-m44.patch
+514fa21524949e360abac0c117a3d8bf  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main c49cb1f] patch: m83 watches all three SIGKILL entry points and draws the exec trail on a free row
+ 2 files changed, 52 insertions(+), 4 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   016cac4..c49cb1f  HEAD -> main
+push_ok=1

@@ -1350,6 +1350,20 @@ index 8696353..357f8e2 100644
  	kfree_data(shared_files, files_count * sizeof(shared_files[0]));
  	kfree_data(mappings, mappings_count * sizeof(mappings[0]));
  	return kr;
+diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp
+index becc2f5..a48accb 100644
+--- a/libkern/c++/OSKext.cpp
++++ b/libkern/c++/OSKext.cpp
+@@ -16407,6 +16407,9 @@ OSKext::updateLoadedKextSummaries(void)
+ 	/* Populate the summary header.
+ 	 */
+ 
++	printf("RMXKS hdr=%p size=%lu cnt=%u max=%u alloc=%lu prev=%p res=%d\n",
++	    (void *)summaryHeader, (unsigned long)summarySize, count, maxKexts,
++	    (unsigned long)sLoadedKextSummariesAllocSize, (void *)gLoadedKextSummaries, (int)result);
+ 	bzero(summaryHeader, summarySize);
+ 	summaryHeader->version = kOSKextLoadedKextSummaryVersion;
+ 	summaryHeader->entry_size = sizeof(OSKextLoadedKextSummary);
 diff --git a/osfmk/arm/commpage/commpage.c b/osfmk/arm/commpage/commpage.c
 index 896a7c8..1cee6d2 100644
 --- a/osfmk/arm/commpage/commpage.c
@@ -1374,10 +1388,38 @@ index 896a7c8..1cee6d2 100644
  
  	// Populate logical CPU -> logical cluster table
 diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
-index cc16fba..523781a 100644
+index cc16fba..65192a7 100644
 --- a/osfmk/arm64/sleh.c
 +++ b/osfmk/arm64/sleh.c
-@@ -1761,6 +1761,8 @@ handle_kernel_abort(arm_saved_state_t *state, uint32_t esr, vm_offset_t fault_ad
+@@ -1749,7 +1749,27 @@ handle_kernel_abort(arm_saved_state_t *state, uint32_t esr, vm_offset_t fault_ad
+ 		#define RMX_KA_HEX(v, n) do { int _s; for (_s = (n) * 4 - 4; _s >= 0; _s -= 4) { int _x = (int)(((unsigned long long)(v) >> _s) & 0xFULL); boot_progress_putc((char)(_x < 10 ? '0' + _x : 'a' + (_x - 10))); } } while (0)
+ 		#define RMX_KA_DEC(v) do { char _d[24]; int _j = 0; unsigned long long _t = (unsigned long long)(v); do { _d[_j++] = (char)('0' + (int)(_t % 10ULL)); _t /= 10ULL; } while (_t != 0ULL); while (_j > 0) { boot_progress_putc(_d[--_j]); } } while (0)
+ 		static unsigned long long rmx_ka_n;
++		static unsigned long long rmx_ka_1pc, rmx_ka_1lr, rmx_ka_1far;
++		static unsigned int rmx_ka_1esr, rmx_ka_1fc;
+ 		rmx_ka_n++;
++		if (rmx_ka_n == 1ULL) {
++			rmx_ka_1pc = get_saved_state_pc(state);
++			rmx_ka_1lr = get_saved_state_lr(state);
++			rmx_ka_1far = fault_addr;
++			rmx_ka_1esr = esr;
++			rmx_ka_1fc = fault_code;
++		}
++		if (rmx_ka_n > 1ULL) {
++			RMX_KA_PUT("K1 pc=");
++			RMX_KA_HEX(rmx_ka_1pc, 16);
++			RMX_KA_PUT(" lr=");
++			RMX_KA_HEX(rmx_ka_1lr, 16);
++			RMX_KA_PUT(" f=");
++			RMX_KA_HEX(rmx_ka_1far, 16);
++			RMX_KA_PUT(" e=");
++			RMX_KA_HEX(rmx_ka_1esr, 8);
++			RMX_KA_PUT("\n");
++		}
+ 		if (rmx_ka_n <= 6ULL || (rmx_ka_n & 0x7fULL) == 0ULL) {
+ 			RMX_KA_PUT("KA n=");
+ 			RMX_KA_DEC(rmx_ka_n);
+@@ -1761,6 +1781,8 @@ handle_kernel_abort(arm_saved_state_t *state, uint32_t esr, vm_offset_t fault_ad
  			RMX_KA_HEX(esr, 8);
  			RMX_KA_PUT(" fc=");
  			RMX_KA_HEX(fault_code, 4);

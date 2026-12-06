@@ -38,15 +38,15 @@ jobs:
             done
             echo "copied=0"; return 1
           }
-          fetch "https://aka.doubaocdn.com/s/cGRbw0mmO4" "5b961238e0d9175dc922c135aa4fd51e" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/rhBdO6IcMd" "545e602735597b3de02a507f3fe6b1d2" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/8ZUtJpAJOf" "98773658fb6b52e4d9f16c28bf6ee495" "patches/package/rmx1901-cryptex-m44.patch"
+          fetch "https://aka.doubaocdn.com/s/UYhFuUTeUN" "135a4b338e5064fa7773c31444dd5b2b" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           md5sum patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m84 stops the code-signing invalid-page kill that was taking down pid 1"; echo "commit_rc=$?"
+          git commit -m "patch: m85 logs every failed mount so the panel shows which volume the boot still wants"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

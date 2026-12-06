@@ -1,8 +1,8 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..3155f4a 100644
+index 4a1ce33..6f248ad 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -257,10 +257,140 @@ volatile uint64_t native_p1_abort_code;
+@@ -257,10 +257,153 @@ volatile uint64_t native_p1_abort_code;
  volatile uint32_t native_p1_abort_len;
  volatile uint32_t native_p1_abort_psz;
  char native_p1_abort_msg[192];
@@ -89,6 +89,19 @@ index 4a1ce33..3155f4a 100644
 +uint32_t rmx1901_ev_k[8];
 +uint64_t rmx1901_ev_a[8];
 +int32_t rmx1901_ev_b[8];
++/* m82: the exec path needs its own trail. m81 put its marks in the shared ring above, but the shared
++ * cache mapping happens seconds later and its eight slots push the exec entries out before anything
++ * is photographed, which is why m81's panel showed none of them. This trail is only written by the
++ * exec path and never overwritten by the shared-region marks, so one photograph always carries the
++ * last six things exec did: 30 = entered exec, 31 = returned (b = error), 21 = badtoolate with the
++ * OS reason code in a, 22 = sugid error, 17 = file mode in b with uid/gid in a, 18 = the /dev/null
++ * open error, 19 = leave_sugid_clear/mac_reset_ipc, 20 = sugid final error, 24 = a SIGKILL aimed at
++ * pid 1 with the caller's return address in a and the pid in b.
++ */
++uint32_t rmx1901_ex_n;
++uint32_t rmx1901_ex_kind[6];
++uint64_t rmx1901_ex_a[6];
++int32_t rmx1901_ex_b[6];
 +/* Siblings next to it, in KiB, -1 when the name is not there: .01 proves this is a split cache
 + * whose data lives in numbered parts, arm64e proves the arch actually in use, .symbols is what a
 + * debug-built cache carries.
@@ -143,7 +156,7 @@ index 4a1ce33..3155f4a 100644
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -395,6 +525,44 @@ volatile unsigned boot_progress_banner_rows;
+@@ -395,6 +538,44 @@ volatile unsigned boot_progress_banner_rows;
  static void capture(unsigned row, const char *text) {
    if(row<48){strncpy(boot_progress_page_text[row],text,BP_COLS-1);boot_progress_page_text[row][BP_COLS-1]=0;}
  }
@@ -188,7 +201,7 @@ index 4a1ce33..3155f4a 100644
  static void line(unsigned row, const char *text, uint32_t color) {
    capture(row,text);
    // Reserve the last diagnostic row for a readable independent pulse.
-@@ -472,14 +640,39 @@ static void draw(unsigned now) {
+@@ -472,14 +653,39 @@ static void draw(unsigned now) {
      snprintf(b,sizeof(b),"PC %us p%d %.10s %llx/%x | %us p%d %.10s %llx/%x",a->second,a->pid,a->name,a->pc,(unsigned)a->psr,c->second,c->pid,c->name,c->pc,(unsigned)c->psr);
      line(12+i,b,0xffaaaaaa);
    }
@@ -229,7 +242,7 @@ index 4a1ce33..3155f4a 100644
      unsigned pages=(have+6)/7; if(!pages)pages=1;
      const unsigned page=(now/6)%pages;
      const unsigned off=page*7;
-@@ -490,8 +683,9 @@ static void draw(unsigned now) {
+@@ -490,8 +696,9 @@ static void draw(unsigned now) {
      bar(16,b,0xffffff00,BP_BAR_SECTION);
      for(unsigned i=0;i<7;++i)
        line(17+i,i<span?visible->logs[(abs0+i)%BP_LOGS]:"",0xffffffff);
@@ -240,7 +253,7 @@ index 4a1ce33..3155f4a 100644
      snprintf(b,sizeof(b)," Process exits: total=%u nonzero-status-or-reason=%u dropped=%u; FAIL rows persist across normal exits",
        exit_snapshot.total,exit_snapshot.failed,__atomic_load_n(&exit_dropped,__ATOMIC_RELAXED));
      bar(16,b,0xffffff00,BP_BAR_SECTION);
-@@ -543,11 +737,13 @@ static void draw(unsigned now) {
+@@ -543,11 +750,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -259,7 +272,7 @@ index 4a1ce33..3155f4a 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +790,70 @@ static void draw(unsigned now) {
+@@ -594,11 +803,70 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -335,7 +348,7 @@ index 4a1ce33..3155f4a 100644
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
-@@ -606,10 +861,32 @@ static void draw(unsigned now) {
+@@ -606,10 +874,32 @@ static void draw(unsigned now) {
        // ready; halt lists the GCC branches still gated (bit0 apps, bit1 ahb, bit2 ice, bit3 bus).
        extern volatile unsigned int rmx1971_emmc_step, rmx1971_emmc_version, rmx1971_emmc_caps,
          rmx1971_emmc_state, rmx1971_emmc_clock, rmx1971_emmc_power, rmx1971_emmc_halts;
@@ -372,7 +385,7 @@ index 4a1ce33..3155f4a 100644
      }
      {
        // bring-up note: why the native ArmCpu declines the /cpus nubs (AppleARMCPU panic).
-@@ -678,9 +955,17 @@ static void draw(unsigned now) {
+@@ -678,9 +968,30 @@ static void draw(unsigned now) {
      }
    }
    if (!visible->frozen && &native_legacy_stage) {
@@ -390,14 +403,27 @@ index 4a1ce33..3155f4a 100644
 +      (unsigned)rmx1901_sr_stage,(unsigned)rmx1901_sr_stage_index,
 +      (unsigned)rmx1901_sr_prev_stage,(unsigned)rmx1901_sr_prev_index,(unsigned long long)rmx1901_sr_stage_ms);
 +    line(31,b,0xff00ddff);
++    {
++      // m82: the exec trail, newest last. Written only by exec, so it survives the shared-region
++      // marks that fill the ring above.
++      unsigned n=rmx1901_ex_n<6?rmx1901_ex_n:6;
++      unsigned at=0,take=n<3?n:3;
++      at+=(unsigned)snprintf(b+at,sizeof(b)-at,"EX n=%u",(unsigned)rmx1901_ex_n);
++      for(unsigned i=take;i>0;--i){
++        unsigned j=(rmx1901_ex_n-i)%6;
++        at+=(unsigned)snprintf(b+at,sizeof(b)-at," %u:%llx/%d",
++          (unsigned)rmx1901_ex_kind[j],(unsigned long long)rmx1901_ex_a[j],(int)rmx1901_ex_b[j]);
++      }
++      line(36,b,0xff66ff99);
++    }
      snprintf(b,sizeof(b),"SWAP calls=%u accepted=%u reason=%u COPY calls=%u status=%08x bytes=%llu retired=%u",
        native_legacy_swap_validation_calls,native_legacy_swap_validation_result,native_legacy_swap_validation_reason,
        native_legacy_transfer_calls,(unsigned)native_legacy_transfer_status,native_legacy_transfer_bytes,
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..37bb851 100644
+index 948467b..9bca168 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,783 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,801 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -442,6 +468,10 @@ index 948467b..37bb851 100644
 +extern uint32_t rmx1901_ev_k[8];
 +extern uint64_t rmx1901_ev_a[8];
 +extern int32_t rmx1901_ev_b[8];
++extern uint32_t rmx1901_ex_n;
++extern uint32_t rmx1901_ex_kind[6];
++extern uint64_t rmx1901_ex_a[6];
++extern int32_t rmx1901_ex_b[6];
 +extern uint32_t rmx1901_sr_files[2], rmx1901_sr_maps[2];
 +extern int32_t rmx1901_sr_kr[2];
 +extern uint64_t rmx1901_rd_len[2], rmx1901_rd_off[2], rmx1901_rd_head[2];
@@ -1180,4 +1210,18 @@ index 948467b..37bb851 100644
 +	rmx1901_ev_a[slot] = a;
 +	rmx1901_ev_b[slot] = b;
 +	rmx1901_ev_n = rmx1901_ev_n + 1;
++}
++
++/* m82: the exec trail. Same idea as rmx1901_ev, but a ring of six that only the exec path writes,
++ * so the marks cannot be pushed out by the shared-region traffic that follows them by seconds.
++ */
++void
++rmx1901_exec_ev(unsigned kind, uint64_t a, int b)
++{
++	uint32_t slot = rmx1901_ex_n % 6;
++
++	rmx1901_ex_kind[slot] = kind;
++	rmx1901_ex_a[slot] = a;
++	rmx1901_ex_b[slot] = b;
++	rmx1901_ex_n = rmx1901_ex_n + 1;
 +}

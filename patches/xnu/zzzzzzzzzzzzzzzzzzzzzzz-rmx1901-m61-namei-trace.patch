@@ -54,16 +54,21 @@ index c966085..2094b6f 100644
  }
  
 diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
-index a572f7e..3007f31 100644
+index a572f7e..4131d1b 100644
 --- a/bsd/kern/kern_exec.c
 +++ b/bsd/kern/kern_exec.c
-@@ -1625,7 +1625,17 @@ grade:
+@@ -1624,8 +1624,22 @@ grade:
+ 	/*
  	 * deal with set[ug]id.
  	 */
++	{
++		extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
++		rmx1901_exec_ev(30, 0, 0);
++	}
  	error = exec_handle_sugid(imgp);
 +	{
-+		extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
-+		rmx1901_ev(22, (uint64_t)(unsigned)error, 0);
++		extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
++		rmx1901_exec_ev(22, (uint64_t)(unsigned)error, 0);
 +	}
  	if (error) {
 +		/* m81: pid 1 here is uid 0 exec'ing a root-owned system binary, so nothing about
@@ -75,65 +80,76 @@ index a572f7e..3007f31 100644
  		KERNEL_DEBUG_CONSTANT(BSDDBG_CODE(DBG_BSD_PROC, BSD_PROC_EXITREASON_CREATE) | DBG_FUNC_NONE,
  		    proc_getpid(p), OS_REASON_EXEC, EXEC_EXIT_REASON_SUGID_FAILURE, 0, 0);
  
-@@ -2124,6 +2134,11 @@ badtoolate:
+@@ -2124,6 +2138,11 @@ badtoolate:
  	/* Don't allow child process to execute any instructions */
  	if (!spawn) {
  		{
-+			extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++			extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
 +			/* m81: the exec already committed and now fails; this kills pid 1 with SIGKILL.
 +			 * a = OS reason code (EXEC_EXIT_REASON_*), so the panel names the failing step. */
-+			rmx1901_ev(21, exec_failure_reason != OS_REASON_NULL ?
++			rmx1901_exec_ev(21, exec_failure_reason != OS_REASON_NULL ?
 +			    (uint64_t)exec_failure_reason->osr_code : 0xffff, 0);
  			assert(exec_failure_reason != OS_REASON_NULL);
  			if (bootarg_execfailurereports) {
  				set_proc_name(imgp, current_proc());
-@@ -6668,6 +6683,14 @@ exec_handle_sugid(struct image_params *imgp)
+@@ -2153,6 +2172,10 @@ done:
+ bad:
+ 	/* If we hit this, we likely would have leaked an exit reason */
+ 	assert(exec_failure_reason == OS_REASON_NULL);
++	{
++		extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
++		rmx1901_exec_ev(31, 0, error);
++	}
+ 	return error;
+ }
+ 
+@@ -6668,6 +6691,14 @@ exec_handle_sugid(struct image_params *imgp)
  	int                     leave_sugid_clear = 0;
  	int                     mac_reset_ipc = 0;
  	int                     error = 0;
 +	{
-+		extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++		extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
 +		/* m81: what the suggid machinery sees for the file it is about to exec. va_mode in b
 +		 * decides whether the setuid path runs at all; the uid/gid say whether the file's
 +		 * ownership is garbage coming out of this board's root window. */
-+		rmx1901_ev(17, ((uint64_t)(unsigned)imgp->ip_origvattr->va_uid << 32) |
++		rmx1901_exec_ev(17, ((uint64_t)(unsigned)imgp->ip_origvattr->va_uid << 32) |
 +		    (unsigned)imgp->ip_origvattr->va_gid, (int)imgp->ip_origvattr->va_mode);
 +	}
  #if CONFIG_MACF
  	int                     mac_transition, disjoint_cred = 0;
  	int             label_update_return = 0;
-@@ -6810,6 +6833,13 @@ handle_mac_transition:
+@@ -6810,6 +6841,13 @@ handle_mac_transition:
  
  #endif  /* CONFIG_MACF */
  
 +		{
-+			extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++			extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
 +			/* m81: a=leave_sugid_clear, b=mac_reset_ipc. leave_sugid_clear==0 is what sends
 +			 * the exec down the setuid path (and into the /dev/null opens below). */
-+			rmx1901_ev(19, (uint64_t)(unsigned)leave_sugid_clear, mac_reset_ipc);
++			rmx1901_exec_ev(19, (uint64_t)(unsigned)leave_sugid_clear, mac_reset_ipc);
 +		}
 +
  		/*
  		 * If 'leave_sugid_clear' is non-zero, then we passed the
  		 * VSUID and MACF checks, and successfully determined that
-@@ -6884,6 +6914,10 @@ handle_mac_transition:
+@@ -6884,6 +6922,10 @@ handle_mac_transition:
  				    imgp->ip_vfs_context);
  
  				if ((error = vn_open(ndp, flag, 0)) != 0) {
 +					{
-+						extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
-+						rmx1901_ev(18, (uint64_t)(unsigned)error, i);
++						extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
++						rmx1901_exec_ev(18, (uint64_t)(unsigned)error, i);
 +					}
  					fp_free(p, indx, fp);
  					kfree_type(struct nameidata, ndp);
  					break;
-@@ -6945,6 +6979,10 @@ handle_mac_transition:
+@@ -6945,6 +6987,10 @@ handle_mac_transition:
  		return true;
  	});
  
 +	{
-+		extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
-+		rmx1901_ev(20, (uint64_t)(unsigned)error, 0);
++		extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
++		rmx1901_exec_ev(20, (uint64_t)(unsigned)error, 0);
 +	}
  	return error;
  }
@@ -197,6 +213,26 @@ index 7238dd8..c69a5f4 100644
  	if (pager != MEMORY_OBJECT_NULL) {
  		/*
  		 * Release the reference on the pager.
+diff --git a/bsd/kern/kern_sig.c b/bsd/kern/kern_sig.c
+index 6f93e15..cc25011 100644
+--- a/bsd/kern/kern_sig.c
++++ b/bsd/kern/kern_sig.c
+@@ -2579,6 +2579,15 @@ psignal(proc_t p, int signum)
+ void
+ psignal_with_reason(proc_t p, int signum, struct os_reason *signal_reason)
+ {
++	{
++		extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
++		/* m82: name the caller that kills pid 1 with SIGKILL. pid 1 dying to a signal that no
++		 * panel row explains is the whole remaining question, and the return address points at
++		 * the kernel line that sent it. a = caller, b = pid. */
++		if (signum == SIGKILL) {
++			rmx1901_exec_ev(24, (uint64_t)__builtin_return_address(0), (int)proc_getpid(p));
++		}
++	}
+ 	psignal_internal(p, NULL, NULL, 0, signum, signal_reason);
+ }
+ 
 diff --git a/bsd/kern/sys_generic.c b/bsd/kern/sys_generic.c
 index f229fc1..5a9c30f 100644
 --- a/bsd/kern/sys_generic.c

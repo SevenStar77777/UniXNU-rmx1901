@@ -468,3 +468,25 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    96074d2..5a31ed4  HEAD -> main
 push_ok=1
+head=4b3160d
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn ae533c574db64ab0dd5e7346a07ebc7c want ae533c574db64ab0dd5e7346a07ebc7c bytes=62950
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 01cf325fe0c24783fa1e22eeff614001 want 01cf325fe0c24783fa1e22eeff614001 bytes=32655
+copied=1
+ae533c574db64ab0dd5e7346a07ebc7c  patches/package/rmx1901-cryptex-m44.patch
+01cf325fe0c24783fa1e22eeff614001  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 1e0fd25] patch: m80 drops the shared cache header copyin from map_file_final for good
+ 1 file changed, 49 insertions(+), 37 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   4b3160d..1e0fd25  HEAD -> main
+push_ok=1

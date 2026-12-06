@@ -1,8 +1,8 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..7f1ec0e 100644
+index 4a1ce33..1331d73 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
-@@ -257,10 +257,136 @@ volatile uint64_t native_p1_abort_code;
+@@ -257,10 +257,139 @@ volatile uint64_t native_p1_abort_code;
  volatile uint32_t native_p1_abort_len;
  volatile uint32_t native_p1_abort_psz;
  char native_p1_abort_msg[192];
@@ -72,6 +72,9 @@ index 4a1ce33..7f1ec0e 100644
 + */
 +uint32_t rmx1901_sr_n;
 +uint32_t rmx1901_sr_files[2], rmx1901_sr_maps[2];
++/* m74: defined in the policy file next to rmx1901_sr_mark(); the panel only reads them. */
++extern uint32_t rmx1901_sr_stage, rmx1901_sr_stage_index;
++extern uint64_t rmx1901_sr_stage_ms;
 +int32_t rmx1901_sr_kr[2];
 +/* m69: the ordered trace. m67 saw dyld read the cache head and stop; m68 saw that it then made no
 + * shared-region call and no cache mapping, so the stop is somewhere between the read and the first
@@ -139,7 +142,7 @@ index 4a1ce33..7f1ec0e 100644
  extern volatile uint32_t native_virtio_ready, native_virtio_read_requests, native_virtio_read_failures;
  extern volatile uint64_t native_virtio_verified_blocks;
  extern void native_ufs_progress_text(char *, size_t);
-@@ -395,6 +521,44 @@ volatile unsigned boot_progress_banner_rows;
+@@ -395,6 +524,44 @@ volatile unsigned boot_progress_banner_rows;
  static void capture(unsigned row, const char *text) {
    if(row<48){strncpy(boot_progress_page_text[row],text,BP_COLS-1);boot_progress_page_text[row][BP_COLS-1]=0;}
  }
@@ -184,7 +187,7 @@ index 4a1ce33..7f1ec0e 100644
  static void line(unsigned row, const char *text, uint32_t color) {
    capture(row,text);
    // Reserve the last diagnostic row for a readable independent pulse.
-@@ -472,14 +636,39 @@ static void draw(unsigned now) {
+@@ -472,14 +639,39 @@ static void draw(unsigned now) {
      snprintf(b,sizeof(b),"PC %us p%d %.10s %llx/%x | %us p%d %.10s %llx/%x",a->second,a->pid,a->name,a->pc,(unsigned)a->psr,c->second,c->pid,c->name,c->pc,(unsigned)c->psr);
      line(12+i,b,0xffaaaaaa);
    }
@@ -225,7 +228,7 @@ index 4a1ce33..7f1ec0e 100644
      unsigned pages=(have+6)/7; if(!pages)pages=1;
      const unsigned page=(now/6)%pages;
      const unsigned off=page*7;
-@@ -490,8 +679,9 @@ static void draw(unsigned now) {
+@@ -490,8 +682,9 @@ static void draw(unsigned now) {
      bar(16,b,0xffffff00,BP_BAR_SECTION);
      for(unsigned i=0;i<7;++i)
        line(17+i,i<span?visible->logs[(abs0+i)%BP_LOGS]:"",0xffffffff);
@@ -236,7 +239,7 @@ index 4a1ce33..7f1ec0e 100644
      snprintf(b,sizeof(b)," Process exits: total=%u nonzero-status-or-reason=%u dropped=%u; FAIL rows persist across normal exits",
        exit_snapshot.total,exit_snapshot.failed,__atomic_load_n(&exit_dropped,__ATOMIC_RELAXED));
      bar(16,b,0xffffff00,BP_BAR_SECTION);
-@@ -543,11 +733,13 @@ static void draw(unsigned now) {
+@@ -543,11 +736,13 @@ static void draw(unsigned now) {
    // 12an: rows 25/26, written after the process block because that block repaints rows 24-30
    // from boot_process_rows every frame, and those strings are empty until a process is
    // captured - which is how the 12am line at row 24 got erased by its own frame.
@@ -255,7 +258,7 @@ index 4a1ce33..7f1ec0e 100644
    line(25,b,0xff88ffff);
    // m21: c/z = reads completed and zero heads, k = kick return/step, l/n = the last
    // read (block, count), f/b = first and last block that came back zero.
-@@ -594,11 +786,70 @@ static void draw(unsigned now) {
+@@ -594,11 +789,70 @@ static void draw(unsigned now) {
        // snapshot, so these live counters are the evidence: step walks the bring-up, txev/rxev are
        // the last bulk completion event words a non-zero value proves transfers execute, chars counts
        // bytes submitted on bulk IN, echo counts host round trips, poll counts the driver's polls.
@@ -331,7 +334,7 @@ index 4a1ce33..7f1ec0e 100644
      }
      {
        // eMMC (SDCC1 at 0x7c4000) probe from the shared layer's eMMC kit: step 1 means the register
-@@ -606,10 +857,32 @@ static void draw(unsigned now) {
+@@ -606,10 +860,32 @@ static void draw(unsigned now) {
        // ready; halt lists the GCC branches still gated (bit0 apps, bit1 ahb, bit2 ice, bit3 bus).
        extern volatile unsigned int rmx1971_emmc_step, rmx1971_emmc_version, rmx1971_emmc_caps,
          rmx1971_emmc_state, rmx1971_emmc_clock, rmx1971_emmc_power, rmx1971_emmc_halts;
@@ -368,7 +371,7 @@ index 4a1ce33..7f1ec0e 100644
      }
      {
        // bring-up note: why the native ArmCpu declines the /cpus nubs (AppleARMCPU panic).
-@@ -678,9 +951,15 @@ static void draw(unsigned now) {
+@@ -678,9 +954,16 @@ static void draw(unsigned now) {
      }
    }
    if (!visible->frozen && &native_legacy_stage) {
@@ -379,19 +382,20 @@ index 4a1ce33..7f1ec0e 100644
 +    // own record (files/mappings/kr, first two calls) and pid 1's user-space pulse (total unix syscalls,
 +    // last two numbers). A kr of 0 with a syscall count far above the dyld-preamble range means the
 +    // cache mapped and launchd is running; a big count with a clean exit means launchd ran to the end.
-+    snprintf(b,sizeof(b),"SRL A%u/%u/%d B%u/%u/%d SC%u/%u/%u",
++    snprintf(b,sizeof(b),"SRL A%u/%u/%d B%u/%u/%d SC%u/%u/%u ST%u/%u T%llums",
 +      rmx1901_sr_n>0?rmx1901_sr_files[0]:0, rmx1901_sr_n>0?rmx1901_sr_maps[0]:0, rmx1901_sr_n>0?(int)rmx1901_sr_kr[0]:0,
 +      rmx1901_sr_n>1?rmx1901_sr_files[1]:0, rmx1901_sr_n>1?rmx1901_sr_maps[1]:0, rmx1901_sr_n>1?(int)rmx1901_sr_kr[1]:0,
-+      (unsigned)native_p1_syscalls,(unsigned)native_p1_sc_last,(unsigned)native_p1_sc_prev);
++      (unsigned)native_p1_syscalls,(unsigned)native_p1_sc_last,(unsigned)native_p1_sc_prev,
++      (unsigned)rmx1901_sr_stage,(unsigned)rmx1901_sr_stage_index,(unsigned long long)rmx1901_sr_stage_ms);
 +    line(31,b,0xff00ddff);
      snprintf(b,sizeof(b),"SWAP calls=%u accepted=%u reason=%u COPY calls=%u status=%08x bytes=%llu retired=%u",
        native_legacy_swap_validation_calls,native_legacy_swap_validation_result,native_legacy_swap_validation_reason,
        native_legacy_transfer_calls,(unsigned)native_legacy_transfer_status,native_legacy_transfer_bytes,
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
-index 948467b..458e9c2 100644
+index 948467b..807830a 100644
 --- a/package/BootWatchdogPolicy.c
 +++ b/package/BootWatchdogPolicy.c
-@@ -136,3 +136,738 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
+@@ -136,3 +136,772 @@ int sheng_boot_watchdog_policy(void *process, uint64_t scratch) {
   printf("sheng bring-up watchdogd launch policy: %d (hardware watchdog not implemented)\n",error);
   return error;
  }
@@ -450,6 +454,8 @@ index 948467b..458e9c2 100644
 +extern uint64_t rmx1901_launchd_size;
 +extern uint64_t dyld_flags;
 +extern void commpage_update_dyld_flags(uint64_t);
++extern uint64_t mach_absolute_time(void);
++extern void absolutetime_to_nanoseconds(uint64_t, uint64_t *);
 +
 +volatile int rmx1901_cryptex_stage;
 +volatile int rmx1901_cryptex_status = -1;
@@ -594,6 +600,7 @@ index 948467b..458e9c2 100644
 + char env_cache[160];
 + char env_fallback[160];
 + char env_warn[64];
++ char env_amfi[32];
 + uint8_t data[0x150];
 + user64_addr_t spec = scratch + 0x160;
 + user_addr_t env_first = scratch + 0x400;
@@ -603,8 +610,12 @@ index 948467b..458e9c2 100644
 + // warnings are asked for, which is why every panel so far showed the abort line and nothing about
 + // why the header was turned down.
 + user_addr_t env_third = scratch + 0x4c0;
++ // m74: the fourth slot carries the AMFI answer dyld asks for. Without a real AMFI policy on this
++ // kernel the answer is 0, and every environment switch dyld has (including the one that makes it map
++ // the cache privately) is gated on it.
++ user_addr_t env_fourth = scratch + 0x4e0;
 + user_addr_t env_vector = scratch + 0x500;
-+ user64_addr_t vector[4];
++ user64_addr_t vector[5];
 + uint64_t mount_flags = MNT_RDONLY | MNT_UNION;
 + uint16_t mount_mode = 1;
 + uint32_t anonymous_owner = 99;
@@ -1034,17 +1045,25 @@ index 948467b..458e9c2 100644
 + // it considers environment variables allowed for the shared cache, so if the panel shows the
 + // shared-region call still being made, that permission is what to look at next.
 + snprintf(env_warn, sizeof(env_warn), "DYLD_SHARED_REGION=private");
++ // m74: dyld lets DYLD_AMFI_FAKE replace what AMFI reports, but only on an internal install with the
++ // comm page test mode bit set (see the DEV_FIRM and dyld_flags changes). 0x3FF is every output flag:
++ // custom shared cache (bit 2) is the one that makes DYLD_SHARED_REGION=private take effect, print
++ // vars (bit 4) makes dyld's own diagnostics usable from here on.
++ snprintf(env_amfi, sizeof(env_amfi), "DYLD_AMFI_FAKE=0x3FF");
 + vector[0] = env_first;
 + vector[1] = env_second;
 + vector[2] = env_third;
-+ vector[3] = USER_ADDR_NULL;
++ vector[3] = env_fourth;
++ vector[4] = USER_ADDR_NULL;
 + if ((error = copyout(env_cache, env_first, strlen(env_cache) + 1)) != 0 ||
 +     (error = copyout(env_fallback, env_second, strlen(env_fallback) + 1)) != 0 ||
 +     (error = copyout(env_warn, env_third, strlen(env_warn) + 1)) != 0 ||
++     (error = copyout(env_amfi, env_fourth, strlen(env_amfi) + 1)) != 0 ||
 +     (error = copyout(vector, env_vector, sizeof(vector))) != 0) goto done;
 + *init_envp = env_vector;
 + rmx1901_cryptex_stage = 4;
-+ dyld_flags |= UINT64_C(8);
++ // m74: bit 1 is dyld's test mode, the second half of the gate on DYLD_AMFI_FAKE.
++ dyld_flags |= UINT64_C(8) | UINT64_C(2);
 + commpage_update_dyld_flags(dyld_flags);
 + rmx1901_cryptex_stage = 5;
 + rmx1901_cryptex_status = 0;
@@ -1114,6 +1133,25 @@ index 948467b..458e9c2 100644
 +	rmx1901_sr_files[slot] = files;
 +	rmx1901_sr_maps[slot] = maps;
 +	rmx1901_sr_kr[slot] = kr;
++}
++
++/* m74: stage marker for the shared-region syscall. The panel used to show the event ring only, which
++ * cannot separate "still working through 53 files" from "stopped inside one of them" - the ring holds
++ * eight entries and one rejection per file would fill it. This keeps the single last stage plus the
++ * moment it was entered, so the row reads as "stuck at stage N for T ms".
++ */
++uint32_t rmx1901_sr_stage;
++uint32_t rmx1901_sr_stage_index;
++uint64_t rmx1901_sr_stage_ms;
++
++void
++rmx1901_sr_mark(unsigned stage, unsigned index)
++{
++	uint64_t ns = 0;
++	rmx1901_sr_stage = (uint32_t)stage;
++	rmx1901_sr_stage_index = (uint32_t)index;
++	absolutetime_to_nanoseconds(mach_absolute_time(), &ns);
++	rmx1901_sr_stage_ms = ns / 1000000;
 +}
 +
 +// m69: the one entry point the kernel files call to keep the ordered trace (see BootProgress.c for what

@@ -39,14 +39,14 @@ jobs:
             echo "copied=0"; return 1
           }
           fetch "https://aka.doubaocdn.com/s/7DsRbAqaRD" "ae533c574db64ab0dd5e7346a07ebc7c" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/JFNVYEi1pI" "31d277e94ca8bec71c4e8af34757989d" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/SP7cxgjhjm" "01cf325fe0c24783fa1e22eeff614001" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           md5sum patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m79 reads the shared cache header before the lock, never inside it"; echo "commit_rc=$?"
+          git commit -m "patch: m80 drops the shared cache header copyin from map_file_final for good"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

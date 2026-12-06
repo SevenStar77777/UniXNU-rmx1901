@@ -1,5 +1,5 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
-index 34053ff..a921d4d 100644
+index 34053ff..6a16461 100644
 --- a/bsd/dev/sweet_ufs.c
 +++ b/bsd/dev/sweet_ufs.c
 @@ -131,6 +131,12 @@ static struct {
@@ -283,12 +283,13 @@ index 34053ff..a921d4d 100644
  static const struct bdevsw sweet_ufs_bdevsw = {
  	.d_open     = sweet_ufs_open,
  	.d_close    = sweet_ufs_close,
-@@ -643,6 +850,18 @@ static const struct cdevsw sweet_ufs_cdevsw = {
+@@ -643,6 +850,19 @@ static const struct cdevsw sweet_ufs_cdevsw = {
  	.d_type       = D_DISK,
  };
  
 +/* m88: visible to the panel, so a missing data window is not silent. */
 +int rmx1901_ufs_data_ready;
++int rmx1901_ufs_data_lk = -999; /* m92: /dev/ufsdata0 vnode_lookup result */
 +uint64_t rmx1901_ufs_data_mib;
 +/* m91: what the writable window actually holds, read back through the same SCSI path,
 + * so a wrong partition offset cannot pass for an apfs refusal. */
@@ -302,7 +303,7 @@ index 34053ff..a921d4d 100644
  static int
  sweet_ufs_init(void)
  {
-@@ -690,7 +909,7 @@ sweet_ufs_init(void)
+@@ -690,7 +910,7 @@ sweet_ufs_init(void)
  		}
  	}
  	if (!error) {
@@ -311,7 +312,7 @@ index 34053ff..a921d4d 100644
  	}
  	lck_mtx_unlock(&sweet_ufs_lock);
  	if (error) {
-@@ -711,6 +930,48 @@ sweet_ufs_init(void)
+@@ -711,6 +931,48 @@ sweet_ufs_init(void)
  	su.ready = true;
  	printf("SWEET UFS: \"%s\" on LUN %u: first block 0x%llx, %llu MiB, read-only\n",
  	    want, su.lun, su.first_block, su.nblocks * UFS_BLOCK >> 20);
@@ -361,26 +362,33 @@ index 34053ff..a921d4d 100644
  }
  
 diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
-index 6221e58..29274b0 100644
+index 6221e58..66c6a18 100644
 --- a/bsd/kern/bsd_init.c
 +++ b/bsd/kern/bsd_init.c
-@@ -926,6 +926,27 @@ bsd_init(void)
- 	set_rootvnode(init_rootvnode);
- 	lck_rw_unlock_exclusive(&rootvnode_rw_lock);
- 	boot_progress_stage("rmx probe: post set_rootvnode");
-+	/* m87: the root volume is up and rootvnode exists, so the Data volume can be
-+	 * mounted where launchd expects it.  Its absence is what made tzinit fail
-+	 * with EROFS and keybagd with 71.  Mounted here, before initproc runs. */
+@@ -1026,6 +1026,35 @@ bsd_init(void)
+ 	}
+ #endif /* DEVFS */
+ 
++	/* m92: the Data volume is mounted only once /dev exists. apfs resolves its device by
++	 * name through devfs, so mounting before devfs_kernel_mount() returned ENOENT whatever
++	 * the option block said. The node itself was created by sweet_ufs_init. */
 +	{
 +		extern int rmx1901_mount_named_at(const char *, const char *, const char *,
 +		    int) __attribute__((weak));
 +		extern void rmx1901_mount_note(const char *, const char *, int)
 +		    __attribute__((weak));
++		extern int rmx1901_ufs_data_lk;
 +		int rmx_data_mount = 0;
 +		int rmx_data_err = 0;
++		vnode_t rmx_dv = NULLVP;
 +
 +		PE_parse_boot_argn("rmx1901-data-volume", &rmx_data_mount,
 +		    sizeof(rmx_data_mount));
++		rmx1901_ufs_data_lk = vnode_lookup("/dev/ufsdata0", 0, &rmx_dv,
++		    vfs_context_kernel());
++		if (rmx_dv != NULLVP) {
++			vnode_put(rmx_dv);
++		}
 +		if (rmx_data_mount && &rmx1901_mount_named_at) {
 +			rmx_data_err = rmx1901_mount_named_at("apfs", "/dev/ufsdata0",
 +			    "/private/var", 0);
@@ -389,9 +397,10 @@ index 6221e58..29274b0 100644
 +			}
 +		}
 +	}
- 	/* m28: bdevvp() and the mount itself are settled (row 47 reads mr=1/1 with no
- 	 * retry), so the next question is which file system actually took the mount and
- 	 * whether bsd_init() got as far as a real root vnode. Write its name into the
++
+ #if CONFIG_BASESYSTEMROOT
+ #if CONFIG_IMAGEBOOT
+ 	if (bsdmgroot_bootable()) {
 diff --git a/bsd/kern/kern_cs.c b/bsd/kern/kern_cs.c
 index 3e62618..6fcd0f2 100644
 --- a/bsd/kern/kern_cs.c

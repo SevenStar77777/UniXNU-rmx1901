@@ -1,7 +1,4 @@
 name: dump a failed run log
-# The kernel job ships its text logs as an artifact, which needs credentials to read. This job
-# reads them with the repository token, extracts the compiler errors, and commits the extract,
-# so the failure can be read from raw.githubusercontent.com without any credentials.
 on:
   push:
     branches: [main]
@@ -20,36 +17,38 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RID: "47652839714"
+      OUT: ${{ runner.temp }}/out.txt
     steps:
       - uses: actions/checkout@v4
       - name: pull the log artifact and keep the errors
         run: |
           set +e
-          echo "run=$RID" > ../out.txt
-          gh api "/repos/${{ github.repository }}/actions/runs/$RID/artifacts" --jq '.artifacts[] | "\(.id) \(.name) \(.size_in_bytes)"' > ../arts.txt
-          cat ../arts.txt
-          aid=$(grep -i 'logs' ../arts.txt | head -1 | cut -d' ' -f1)
-          if [ -z "$aid" ]; then echo "no log artifact" >> ../out.txt; else
-            gh api "/repos/${{ github.repository }}/actions/artifacts/$aid/zip" > ../logs.zip
-            echo "zip=$(wc -c < ../logs.zip)" >> ../out.txt
-            rm -rf ../lg && mkdir -p ../lg && cd ../lg && unzip -q -o ../logs.zip
-            ls -la | head -20 >> ../out.txt
-            grep -rnE '(: error:|fatal error:|error: )' . > ../hits.txt
-            echo "hits=$(wc -l < ../hits.txt)" >> ../out.txt
-            head -30 ../hits.txt >> ../out.txt
-            f=$(grep -n ' error:' ../hits.txt | head -1)
+          echo "run=$RID" > "$OUT"
+          gh api "/repos/${{ github.repository }}/actions/runs/$RID/artifacts" --jq '.artifacts[] | "\(.id) \(.name) \(.size_in_bytes)"' >> "$OUT"
+          cat "$OUT"
+          aid=$(tail -n +2 "$OUT" | grep -i logs | head -1 | cut -d' ' -f1)
+          echo "artifact=$aid" >> "$OUT"
+          if [ -n "$aid" ]; then
+            gh api "/repos/${{ github.repository }}/actions/artifacts/$aid/zip" > "$RUNNER_TEMP/logs.zip"
+            echo "zip=$(wc -c < "$RUNNER_TEMP/logs.zip")" >> "$OUT"
+            rm -rf "$RUNNER_TEMP/lg" && mkdir -p "$RUNNER_TEMP/lg"
+            unzip -q -o "$RUNNER_TEMP/logs.zip" -d "$RUNNER_TEMP/lg"
+            ls "$RUNNER_TEMP/lg" >> "$OUT"
+            grep -rnE '(: error:|fatal error:)' "$RUNNER_TEMP/lg" > "$RUNNER_TEMP/hits.txt"
+            echo "hits=$(wc -l < "$RUNNER_TEMP/hits.txt")" >> "$OUT"
+            head -25 "$RUNNER_TEMP/hits.txt" >> "$OUT"
+            f=$(grep -n ' error:' "$RUNNER_TEMP/hits.txt" | head -1)
             if [ -n "$f" ]; then
               path=$(echo "$f" | cut -d: -f1)
               line=$(echo "$f" | cut -d: -f2)
-              echo "--- context $path:$line ---" >> ../out.txt
-              awk -v lo=$((line-20)) -v hi=$((line+10)) 'NR>=lo && NR<=hi' "$path" >> ../out.txt
+              echo "--- context $path:$line ---" >> "$OUT"
+              awk -v lo=$((line-20)) -v hi=$((line+8)) 'NR>=lo && NR<=hi' "$path" >> "$OUT"
             fi
           fi
-          cp ../out.txt ../failed-log.txt
-          tail -60 ../failed-log.txt
+          cp "$OUT" failed-log.txt
+          tail -50 "$OUT"
       - name: commit it
         run: |
-          rm -rf logs ll lg logs.zip
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add failed-log.txt

@@ -1,3 +1,37 @@
+diff --git a/bsd/kern/kern_cs.c b/bsd/kern/kern_cs.c
+index 3e62618..6fcd0f2 100644
+--- a/bsd/kern/kern_cs.c
++++ b/bsd/kern/kern_cs.c
+@@ -251,6 +251,29 @@ cs_invalid_page(addr64_t vaddr, boolean_t *cs_killed)
+ 	struct proc     *p;
+ 	int             send_kill = 0, retval = 0, verbose = cs_debug;
+ 	uint64_t flags;
++	static int      rmx1901_allow = -1;
++
++	/* m84: the panel's exit reason finally read correctly. p1 launchd dies with namespace 3, which
++	 * is not EXEC but CODESIGNING, and code 2 is INVALID_PAGE - so the kill comes from here and not
++	 * from exec at all. launchd is a platform binary whose signature carries CS_KILL, and
++	 * cs_enforcement_disable does not remove that bit because it is copied straight out of the
++	 * Mach-O, so this is the only place the decision can be turned around. With
++	 * rmx1901-skip-cs=1 already in the boot args the page is let through and the process lives;
++	 * kind 40 records the address and the pid every time that happens.
++	 */
++	if (rmx1901_allow < 0) {
++		unsigned v = 0;
++		PE_parse_boot_argn("rmx1901-skip-cs", &v, sizeof(v));
++		rmx1901_allow = (v != 0);
++	}
++	if (rmx1901_allow) {
++		extern void rmx1901_exec_ev(unsigned kind, uint64_t a, int b);
++		rmx1901_exec_ev(40, vaddr, (int)proc_getpid(current_proc()));
++		if (cs_killed) {
++			*cs_killed = FALSE;
++		}
++		return 0;
++	}
+ 
+ 	p = current_proc();
+ 
 diff --git a/bsd/kern/kern_descrip.c b/bsd/kern/kern_descrip.c
 index c966085..2094b6f 100644
 --- a/bsd/kern/kern_descrip.c

@@ -490,3 +490,25 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    4b3160d..1e0fd25  HEAD -> main
 push_ok=1
+head=4de4132
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn ae533c574db64ab0dd5e7346a07ebc7c want ae533c574db64ab0dd5e7346a07ebc7c bytes=62950
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 3d59081b5cb62e5982f67a6e5420024b want 3d59081b5cb62e5982f67a6e5420024b bytes=35924
+copied=1
+ae533c574db64ab0dd5e7346a07ebc7c  patches/package/rmx1901-cryptex-m44.patch
+3d59081b5cb62e5982f67a6e5420024b  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 614a2ac] patch: m81 names the exec failure that kills pid 1 and stops it killing the boot
+ 1 file changed, 85 insertions(+)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   4de4132..614a2ac  HEAD -> main
+push_ok=1

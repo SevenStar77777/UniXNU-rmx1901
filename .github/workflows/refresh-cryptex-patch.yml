@@ -39,14 +39,14 @@ jobs:
             echo "copied=0"; return 1
           }
           fetch "https://aka.doubaocdn.com/s/7DsRbAqaRD" "ae533c574db64ab0dd5e7346a07ebc7c" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/U7MDIgHDtR" "25a8473115362746042cf4ed2d33235a" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/YPQZALoi0q" "7b9ad82d6e241c0ac009ad32e19ee8a8" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           md5sum patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m76 marks every step of one slid mapping, the fourth of which never returned"; echo "commit_rc=$?"
+          git commit -m "patch: m77 marks the tail after the last slid mapping and pre-touches the cache header page"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

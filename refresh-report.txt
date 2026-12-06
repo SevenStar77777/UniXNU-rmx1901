@@ -743,3 +743,26 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    9dcd4fa..130af61  HEAD -> main
 push_ok=1
+head=bf54bd8
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn cd2ee7f963624293d8efc1c3e37cb7af want cd2ee7f963624293d8efc1c3e37cb7af bytes=69167
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn c00480dbb89176e442c0aafc79162200 want c00480dbb89176e442c0aafc79162200 bytes=62484
+copied=1
+cd2ee7f963624293d8efc1c3e37cb7af  patches/package/rmx1901-cryptex-m44.patch
+c00480dbb89176e442c0aafc79162200  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/package/rmx1901-cryptex-m44.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main a259269] patch: m91 reads the window header and surfaces the ring verdict
+ 2 files changed, 60 insertions(+), 9 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   bf54bd8..a259269  HEAD -> main
+push_ok=1

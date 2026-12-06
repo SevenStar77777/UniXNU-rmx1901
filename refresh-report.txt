@@ -558,3 +558,25 @@ fatal: no rebase in progress
 To https://github.com/SevenStar77777/UniXNU-rmx1901
    016cac4..c49cb1f  HEAD -> main
 push_ok=1
+head=51e08af
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn 5b961238e0d9175dc922c135aa4fd51e want 5b961238e0d9175dc922c135aa4fd51e bytes=65000
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 545e602735597b3de02a507f3fe6b1d2 want 545e602735597b3de02a507f3fe6b1d2 bytes=40279
+copied=1
+5b961238e0d9175dc922c135aa4fd51e  patches/package/rmx1901-cryptex-m44.patch
+545e602735597b3de02a507f3fe6b1d2  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 6a63258] patch: m84 stops the code-signing invalid-page kill that was taking down pid 1
+ 1 file changed, 34 insertions(+)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+fatal: no rebase in progress
+To https://github.com/SevenStar77777/UniXNU-rmx1901
+   51e08af..6a63258  HEAD -> main
+push_ok=1

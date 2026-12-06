@@ -211,10 +211,26 @@ index 34c921b..7b7be04 100644
  }
  
 diff --git a/bsd/vm/vm_unix.c b/bsd/vm/vm_unix.c
-index 8696353..745aa8e 100644
+index 8696353..357f8e2 100644
 --- a/bsd/vm/vm_unix.c
 +++ b/bsd/vm/vm_unix.c
-@@ -2230,6 +2230,12 @@ static void shared_region_map_and_slide_cleanup(
+@@ -469,6 +469,15 @@ log_unnest_badness(
+ {
+ 	struct timeval  tv;
+ 
++	/* m78: record every unnest attempt in the panel's event ring (kind 14, a = start page, b = page
++	 * count) before the throttling below can swallow it. tb710fu's rule is that "unnest of range ...
++	 * DYLD shared region" is the only hard proof the shared cache really came up - not a stage number -
++	 * so it has to survive on this panel too, where kernel printf never shows. */
++	{
++		extern void rmx1901_ev(unsigned kind, uint64_t a, int b);
++		rmx1901_ev(14, (uint64_t)(s >> 12), (int)((e - s) >> 12));
++	}
++
+ 	if (shared_region_unnest_logging == 0) {
+ 		return;
+ 	}
+@@ -2230,6 +2239,12 @@ static void shared_region_map_and_slide_cleanup(
   * It had to be broken out of _shared_region_map_and_slide() to
   * prevent compiler inlining from blowing out the stack.
   */
@@ -227,7 +243,7 @@ index 8696353..745aa8e 100644
  __attribute__((noinline))
  static int
  shared_region_map_and_slide_setup(
-@@ -2246,6 +2252,7 @@ shared_region_map_and_slide_setup(
+@@ -2246,6 +2261,7 @@ shared_region_map_and_slide_setup(
  	struct _sr_file_mappings        *srfmp;
  	uint32_t                        mappings_next;
  	struct vnode_attr               va;
@@ -235,7 +251,7 @@ index 8696353..745aa8e 100644
  	off_t                           fs;
  #if CONFIG_MACF
  	vm_prot_t                       maxprot = VM_PROT_ALL;
-@@ -2311,14 +2318,20 @@ shared_region_map_and_slide_setup(
+@@ -2311,14 +2327,20 @@ shared_region_map_and_slide_setup(
  		SHARED_REGION_TRACE_ERROR(
  			("shared_region: map(%p) root_dir mismatch\n",
  			(void *)VM_KERNEL_ADDRPERM(current_thread())));
@@ -258,7 +274,7 @@ index 8696353..745aa8e 100644
  		if (srfmp->mappings_count == 0) {
  			/* no mappings here... */
  			continue;
-@@ -2383,8 +2396,13 @@ shared_region_map_and_slide_setup(
+@@ -2383,8 +2405,13 @@ shared_region_map_and_slide_setup(
  				"fd=%d not readable\n",
  				(void *)VM_KERNEL_ADDRPERM(current_thread()),
  				proc_getpid(p), p->p_comm, srfmp->fd));
@@ -274,7 +290,7 @@ index 8696353..745aa8e 100644
  		}
  
  		/* get vnode from file structure */
-@@ -2418,7 +2436,18 @@ shared_region_map_and_slide_setup(
+@@ -2418,7 +2445,18 @@ shared_region_map_and_slide_setup(
  		error = mac_file_check_mmap(vfs_context_ucred(vfs_context_current()),
  		    srfmp->fp->fp_glob, VM_PROT_ALL, MAP_FILE | MAP_PRIVATE | MAP_FIXED, 0, &maxprot);
  		if (error) {
@@ -294,7 +310,7 @@ index 8696353..745aa8e 100644
  		}
  #endif /* MAC */
  
-@@ -2507,8 +2536,13 @@ root_check:
+@@ -2507,8 +2545,13 @@ root_check:
  				proc_getpid(p), p->p_comm,
  				(void *)VM_KERNEL_ADDRPERM(srfmp->vp),
  				srfmp->vp->v_name, va.va_uid));
@@ -310,7 +326,7 @@ index 8696353..745aa8e 100644
  		}
  
  #if XNU_TARGET_OS_OSX && defined(__arm64__)
-@@ -2546,8 +2580,13 @@ after_root_check:
+@@ -2546,8 +2589,13 @@ after_root_check:
  					proc_getpid(p), p->p_comm,
  					(void *)VM_KERNEL_ADDRPERM(srfmp->vp),
  					srfmp->vp->v_name));
@@ -326,7 +342,7 @@ index 8696353..745aa8e 100644
  			}
  		}
  #else /* CONFIG_CSR */
-@@ -2573,11 +2612,20 @@ after_root_check:
+@@ -2573,11 +2621,20 @@ after_root_check:
  					proc_getpid(p), p->p_comm,
  					(void *)VM_KERNEL_ADDRPERM(srfmp->vp),
  					srfmp->vp->v_name));
@@ -351,7 +367,7 @@ index 8696353..745aa8e 100644
  			} else if (preboot_vp) {
  				(void)vnode_put(preboot_vp);
  			}
-@@ -2620,8 +2668,13 @@ after_root_check:
+@@ -2620,8 +2677,13 @@ after_root_check:
  				proc_getpid(p), p->p_comm,
  				(void *)VM_KERNEL_ADDRPERM(srfmp->vp),
  				srfmp->vp->v_name));
@@ -367,7 +383,7 @@ index 8696353..745aa8e 100644
  		}
  scdir_ok:
  
-@@ -2655,8 +2708,10 @@ scdir_ok:
+@@ -2655,8 +2717,10 @@ scdir_ok:
  		}
  
  		/* check that the mappings are properly covered by code signatures */
@@ -380,7 +396,7 @@ index 8696353..745aa8e 100644
  		} else {
  			for (i = 0; i < srfmp->mappings_count; i++) {
  				if (srfmp->mappings[i].sms_init_prot & VM_PROT_ZF) {
-@@ -2689,6 +2744,7 @@ scdir_ok:
+@@ -2689,6 +2753,7 @@ scdir_ok:
  		}
  	}
  done:
@@ -388,7 +404,7 @@ index 8696353..745aa8e 100644
  	if (error != 0) {
  		shared_region_map_and_slide_cleanup(p, files_count, *sr_file_mappings, shared_region);
  		*sr_file_mappings = NULL;
-@@ -2745,8 +2801,10 @@ _shared_region_map_and_slide(
+@@ -2745,8 +2810,10 @@ _shared_region_map_and_slide(
  		return error;
  	}
  
@@ -399,7 +415,7 @@ index 8696353..745aa8e 100644
  	if (kr != KERN_SUCCESS) {
  		SHARED_REGION_TRACE_ERROR(("shared_region: %p [%d(%s)] map(): "
  		    "vm_shared_region_map_file() failed kr=0x%x\n",
-@@ -2899,6 +2957,7 @@ shared_region_map_and_slide_2_np(
+@@ -2899,6 +2966,7 @@ shared_region_map_and_slide_2_np(
  
  	files_count = uap->files_count;
  	mappings_count = uap->mappings_count;
@@ -407,7 +423,7 @@ index 8696353..745aa8e 100644
  
  	if (files_count == 0) {
  		SHARED_REGION_TRACE_INFO(
-@@ -2950,11 +3009,13 @@ shared_region_map_and_slide_2_np(
+@@ -2950,11 +3018,13 @@ shared_region_map_and_slide_2_np(
  		goto done;
  	}
  
@@ -421,7 +437,7 @@ index 8696353..745aa8e 100644
  	kr = shared_region_copyin(p, uap->mappings, mappings_count, sizeof(mappings[0]), mappings);
  	if (kr != KERN_SUCCESS) {
  		goto done;
-@@ -3004,6 +3065,17 @@ shared_region_map_and_slide_2_np(
+@@ -3004,6 +3074,17 @@ shared_region_map_and_slide_2_np(
  
  	kr = _shared_region_map_and_slide(p, files_count, shared_files, mappings_count, mappings);
  done:
@@ -463,7 +479,7 @@ index 896a7c8..1cee6d2 100644
  
  	// Populate logical CPU -> logical cluster table
 diff --git a/osfmk/vm/vm_shared_region.c b/osfmk/vm/vm_shared_region.c
-index 0bb45c5..9afc62c 100644
+index 0bb45c5..e5721a8 100644
 --- a/osfmk/vm/vm_shared_region.c
 +++ b/osfmk/vm/vm_shared_region.c
 @@ -133,6 +133,13 @@
@@ -693,6 +709,26 @@ index 0bb45c5..9afc62c 100644
  	return kr;
  }
  
+@@ -3872,7 +3933,11 @@ vm_shared_region_slide(
+ 		printf("slide_info initialization failed with kr=%d\n", error);
+ 	}
+ 
++	/* m78: mark 37 fires at the very end of slide_mapping, so m76's "returned, then nothing" was this
++	 * four-line tail, not the mapping's cleanup. 48 the slide lock re-acquired, 49 the reference
++	 * released, 50 the return to the caller. */
+ 	vm_shared_region_lock();
++	rmx1901_sr_mark(48, 0);
+ 
+ 	assert(sr->sr_slide_in_progress == current_thread());
+ 	sr->sr_slide_in_progress = THREAD_NULL;
+@@ -3886,6 +3951,7 @@ vm_shared_region_slide(
+ 	vm_shared_region_unlock();
+ 
+ 	vm_shared_region_deallocate(sr);
++	rmx1901_sr_mark(49, (unsigned)error);
+ 
+ 	SHARED_REGION_TRACE_DEBUG(
+ 		("vm_shared_region_slide: <- %d\n",
 diff --git a/osfmk/vm/vm_shared_region_pager.c b/osfmk/vm/vm_shared_region_pager.c
 index 9875fd9..4d33f1d 100644
 --- a/osfmk/vm/vm_shared_region_pager.c

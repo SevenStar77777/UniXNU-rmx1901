@@ -29,14 +29,18 @@ jobs:
           echo "head=$(git rev-parse --short HEAD)"
           fetch() {
             url="$1"; want="$2"; dest="$3"
-            curl -sSL --connect-timeout 20 --max-time 180 "$url" -o /tmp/asset
-            echo "curl_rc=$? dest=$dest bytes=$(wc -c < /tmp/asset)"
-            got="$(md5sum /tmp/asset | cut -d' ' -f1)"
-            echo "$dest: cdn $got want $want"
-            [ "$got" = "$want" ] && cp /tmp/asset "$dest" && echo "copied=1" || echo "copied=0"
+            for try in 1 2 3; do
+              curl -sSL --connect-timeout 20 --max-time 180 "$url" -o /tmp/asset
+              got="$(md5sum /tmp/asset | cut -d' ' -f1)"
+              echo "try=$try $dest: cdn $got want $want bytes=$(wc -c < /tmp/asset)"
+              if [ "$got" = "$want" ]; then cp /tmp/asset "$dest"; echo "copied=1"; return 0; fi
+              sleep 4
+            done
+            echo "copied=0"; return 1
           }
           fetch "https://aka.doubaocdn.com/s/RV5MUuaJno" "550170465d888243f806068568c12025" "patches/package/rmx1901-cryptex-m44.patch"
           fetch "https://aka.doubaocdn.com/s/htMEEBRVXl" "b67362f73f5ade1b5c943b3995bade99" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          md5sum patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"

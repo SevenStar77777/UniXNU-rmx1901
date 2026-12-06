@@ -1,0 +1,62 @@
+name: build a Data volume image
+
+# No Data volume has ever existed on this board: the SHNGROOT manifest carries exactly two
+# windows, OS and SystemOS, both built from the iPadOS restore image, so /private/var is an empty
+# directory on a sealed read-only volume and every daemon that writes there quits with EROFS.
+# A writable Data volume can only be formatted with newfs_apfs, which is macOS-only, so the image
+# is built here and handed over as a release asset for fastboot to write into the board's data
+# partition. The skeleton is the set of directories launchd and tzinit expect to find; the volume
+# itself carries no user data and is disposable.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/data-seed.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - name: format the volume
+        run: |
+          set -euo pipefail
+          SIZE=256
+          IMG="$RUNNER_TEMP/data.img"
+          rm -f "$IMG"
+          hdiutil create -size "${SIZE}m" -fs APFS -layout NONE -volname Data "$IMG"
+          OUT=$(hdiutil attach -nobrowse -owners on "$IMG")
+          echo "$OUT"
+          DEV=$(echo "$OUT" | head -1 | awk '{print $1}')
+          MNT=$(echo "$OUT" | tail -1 | awk '{print $NF}')
+          echo "device=$DEV mount=$MNT"
+          test -n "$MNT"
+          mkdir -p "$MNT/private/var/mobile/Library" "$MNT/private/var/mobile/Media" \
+                   "$MNT/private/var/root" "$MNT/private/var/db" "$MNT/private/var/keybags" \
+                   "$MNT/private/var/run" "$MNT/private/var/tmp" "$MNT/private/var/log" \
+                   "$MNT/private/var/preferences" "$MNT/private/var/containers" \
+                   "$MNT/private/var/folders" "$MNT/private/var/backups"
+          chmod 1777 "$MNT/private/var/tmp" "$MNT/private/var/folders"
+          sudo chown -R 0:0 "$MNT/private/var/root" "$MNT/private/var/db" \
+                   "$MNT/private/var/keybags" "$MNT/private/var/run" "$MNT/private/var/log" || true
+          sudo chown 501:501 "$MNT/private/var/mobile" || true
+          find "$MNT/private" -maxdepth 3 | head -30
+          sync
+          hdiutil detach "$DEV" -force
+          ls -l "$IMG"
+          shasum -a 256 "$IMG" | awk '{print $1}'
+          cp "$IMG" "$RUNNER_TEMP/data-volume.img"
+      - name: publish the image
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: data-seed-${{ github.run_id }}
+          name: data seed ${{ github.run_id }}
+          body: |
+            A 256 MiB APFS Data volume with the /private/var skeleton launchd and tzinit expect.
+            Write it into the board's data partition with fastboot, then the kernel mounts it
+            read-write over /private/var.
+          files: ${{ runner.temp }}/data-volume.img

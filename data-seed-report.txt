@@ -1,0 +1,87 @@
++ set +e
++ SIZE=256
++ IMG=/Users/runner/work/_temp/data.dmg
++ RAW=/Users/runner/work/_temp/data-volume.img
++ rm -f /Users/runner/work/_temp/data.dmg /Users/runner/work/_temp/data-volume.img
++ hdiutil create -size 256m -fs APFS -layout NONE -volname Data /Users/runner/work/_temp/data.dmg
+created: /Users/runner/work/_temp/data.dmg
++ echo create_rc=0
+create_rc=0
+++ hdiutil attach -nobrowse -owners on /Users/runner/work/_temp/data.dmg
++ OUT='/dev/disk2          	                               	
+/dev/disk3          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk3s1        	41504653-0000-11AA-AA11-0030654	/Volumes/Data'
++ echo attach_rc=0
+attach_rc=0
++ printf '%s\n' '/dev/disk2          	                               	
+/dev/disk3          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk3s1        	41504653-0000-11AA-AA11-0030654	/Volumes/Data'
+/dev/disk2          	                               	
+/dev/disk3          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk3s1        	41504653-0000-11AA-AA11-0030654	/Volumes/Data
+++ printf '%s\n' '/dev/disk2          	                               	
+/dev/disk3          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk3s1        	41504653-0000-11AA-AA11-0030654	/Volumes/Data'
+++ head -1
+++ awk '{print $1}'
++ DEV=/dev/disk2
+++ printf '%s\n' '/dev/disk2          	                               	
+/dev/disk3          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk3s1        	41504653-0000-11AA-AA11-0030654	/Volumes/Data'
+++ tail -1
+++ awk '{print $NF}'
++ MNT=/Volumes/Data
++ echo 'device=/dev/disk2 mount=/Volumes/Data'
+device=/dev/disk2 mount=/Volumes/Data
++ '[' -n /Volumes/Data ']'
++ '[' /Volumes/Data '!=' /dev/disk2 ']'
++ mkdir -p /Volumes/Data/private/var/mobile/Library /Volumes/Data/private/var/mobile/Media /Volumes/Data/private/var/root /Volumes/Data/private/var/db /Volumes/Data/private/var/keybags /Volumes/Data/private/var/run /Volumes/Data/private/var/tmp /Volumes/Data/private/var/log /Volumes/Data/private/var/preferences /Volumes/Data/private/var/containers /Volumes/Data/private/var/folders /Volumes/Data/private/var/backups
++ echo mkdir_rc=0
+mkdir_rc=0
++ chmod 1777 /Volumes/Data/private/var/tmp /Volumes/Data/private/var/folders
++ sudo chown -R 0:0 /Volumes/Data/private/var/root /Volumes/Data/private/var/db /Volumes/Data/private/var/keybags /Volumes/Data/private/var/run /Volumes/Data/private/var/log
++ sudo chown 501:501 /Volumes/Data/private/var/mobile
++ find /Volumes/Data/private
++ head -40
+/Volumes/Data/private
+/Volumes/Data/private/var
+/Volumes/Data/private/var/preferences
+/Volumes/Data/private/var/mobile
+/Volumes/Data/private/var/mobile/Library
+/Volumes/Data/private/var/mobile/Media
+/Volumes/Data/private/var/keybags
+/Volumes/Data/private/var/root
+/Volumes/Data/private/var/db
+/Volumes/Data/private/var/log
+/Volumes/Data/private/var/folders
+/Volumes/Data/private/var/containers
+/Volumes/Data/private/var/run
+/Volumes/Data/private/var/tmp
+/Volumes/Data/private/var/backups
++ df -h /Volumes/Data
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s1   256Mi    24Ki   255Mi     1%      15  2.6M    0%   /Volumes/Data
++ sync
+++ printf %s /dev/disk2
+++ sed -E 's#/dev/disk([0-9]+)s[0-9]+#/dev/rdisk\1#'
++ RDISK=/dev/disk2
++ echo rdisk=/dev/disk2
+rdisk=/dev/disk2
++ sudo dd if=/dev/disk2 of=/Users/runner/work/_temp/data-volume.img bs=1m count=256
+256+0 records in
+256+0 records out
+268435456 bytes transferred in 55.123027 secs (4869752 bytes/sec)
++ echo dd_rc=0
+dd_rc=0
++ hdiutil detach /dev/disk2 -force
+"disk2" ejected.
++ ls -l /Users/runner/work/_temp/data-volume.img
+-rw-r--r--  1 root  staff  268435456 Dec  6 11:42 /Users/runner/work/_temp/data-volume.img
++ shasum -a 256 /Users/runner/work/_temp/data-volume.img
+c583ad65476d0147884cf5d772d1e51d4f8f3010c66878c15da1bae79b814b77  /Users/runner/work/_temp/data-volume.img
+++ stat -f %z /Users/runner/work/_temp/data-volume.img
++ echo image_bytes=268435456
+image_bytes=268435456
+-rw-r--r--  1 root  staff  268435456 Dec  6 11:42 /Users/runner/work/_temp/data-volume.img
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/data-seed-47645095747
+release_rc=0

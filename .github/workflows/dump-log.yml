@@ -19,22 +19,19 @@ jobs:
       RID: "47674055683"
     steps:
       - uses: actions/checkout@v4
-      - name: pull the failed step log
+      - name: pull the failed job log
         run: |
           set +e
-          OUT="$RUNNER_TEMP/out.txt"
-          : > "$OUT"
-          echo "run=$RID" >> "$OUT"
-          gh api "/repos/${{ github.repository }}/actions/runs/$RID/jobs" --jq '.jobs[] | "JOB \(.name) \(.conclusion)"' >> "$OUT"
-          gh run view "$RID" --repo "${{ github.repository }}" --log-failed >> "$OUT" 2>&1
-          echo "total=$(wc -l < "$OUT")" >> "$OUT"
+          JID=$(gh api "/repos/${{ github.repository }}/actions/runs/$RID/jobs" --jq '.jobs[] | select(.conclusion=="failure") | .id' | head -1)
+          echo "job=$JID" > failed-log.txt
+          gh api "/repos/${{ github.repository }}/actions/jobs/$JID/logs" > "$RUNNER_TEMP/full.txt" 2>&1
+          wc -c "$RUNNER_TEMP/full.txt" >> failed-log.txt
           {
-            grep -nE ' error: |fatal error:|error: expected' "$OUT" | head -40
+            echo '--- error lines ---'
+            grep -nE 'error:|fatal error:|rror: ' "$RUNNER_TEMP/full.txt" | head -40
             echo '--- context ---'
-            grep -n -B4 -A10 ' error: ' "$OUT" | head -240
-            echo '--- tail ---'
-            tail -c 4000 "$OUT"
-          } > failed-log.txt
+            grep -n -B6 -A12 ' error: ' "$RUNNER_TEMP/full.txt" | head -300
+          } >> failed-log.txt
           wc -c failed-log.txt
       - name: commit it
         run: |

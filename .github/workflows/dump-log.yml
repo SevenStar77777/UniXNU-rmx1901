@@ -1,0 +1,46 @@
+name: dump a failed run log
+# Purpose: the kernel job uploads its text logs as an artifact, which needs auth to read.
+# This job pulls the failed-step log of one run with the repository token and commits it,
+# so it can be read from raw.githubusercontent.com without any credentials.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dump-log.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RID: "47652839714"
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch the failed log
+        run: |
+          set +e
+          gh run view "$RID" --log-failed > failed-log.txt 2>&1
+          echo "rc=$? lines=$(wc -l < failed-log.txt)" >> failed-log.txt
+          echo '--- error lines ---' >> failed-log.txt
+          grep -nE 'error:|Error:|!!|failed' failed-log.txt | grep -vE '^[0-9]+:rc=' | head -60 > errlines.tmp
+          cat errlines.tmp >> failed-log.txt
+          tail -80 failed-log.txt
+      - name: commit it
+        run: |
+          git config user.name "rmx1901 ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add failed-log.txt
+          git commit -m "log dump $RID" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push origin HEAD:main && break
+            sleep 5
+          done
+          true

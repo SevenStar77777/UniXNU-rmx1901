@@ -1,5 +1,5 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..9473fa2 100644
+index 4a1ce33..c3c2bda 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
 @@ -257,10 +257,162 @@ volatile uint64_t native_p1_abort_code;
@@ -458,14 +458,10 @@ index 4a1ce33..9473fa2 100644
      line(46,b,0xffffaa00);
    }
    snprintf(b,sizeof(b),"MEM totalMiB=%llu free4K=%u active=%u inactive=%u wired=%u speculative=%u",
-@@ -819,6 +1158,21 @@ static void draw(unsigned now) {
+@@ -819,6 +1158,17 @@ static void draw(unsigned now) {
        b[k]=0;line(23,b,0xffff8080);
      }
    }
-+  // m92: the two lines that decide the Data volume question, captured when printed and drawn
-+  // last so neither the process rows nor the trap row can take them off the screen.
-+  if(visible->sticky_mount[0]) { snprintf(b,sizeof(b),"M %.112s",visible->sticky_mount); line(21,b,0xff55ff55); }
-+  if(visible->sticky_apfs[0]) { snprintf(b,sizeof(b),"A %.112s",visible->sticky_apfs); line(22,b,0xffff9955); }
 +  {
 +    extern int rmx1901_dev_bs_err, rmx1901_dev_bc_err, rmx1901_dev_read_err;
 +    extern uint64_t rmx1901_dev_bs, rmx1901_dev_bc;
@@ -480,44 +476,6 @@ index 4a1ce33..9473fa2 100644
    __asm__ volatile("dsb sy" ::: "memory");
    last_draw=now;
  }
-diff --git a/package/BootProgressCore.h b/package/BootProgressCore.h
-index 68b987b..71fcdae 100644
---- a/package/BootProgressCore.h
-+++ b/package/BootProgressCore.h
-@@ -11,6 +11,10 @@ struct bp_core {
-   unsigned log_row, log_col, log_lines, history_count, dropped;
-   unsigned long long reads, verified, failures;
-   char logs[BP_LOGS][BP_COLS];
-+  /* m92: the two lines that answer the Data volume question are captured the moment they are
-+     printed, because the ring is a window and the panel repaints long after. */
-+  char sticky_apfs[BP_COLS];
-+  char sticky_mount[BP_COLS];
-   struct bp_history history[BP_HISTORY];
- };
- static void bp_copy(char *out, const char *in) {
-@@ -23,11 +27,22 @@ static void bp_stage(struct bp_core *s, const char *text, unsigned now) {
-   struct bp_history *h = &s->history[s->history_count++ % BP_HISTORY];
-   h->seconds = now; bp_copy(h->text, text); s->activity_at = now;
- }
-+static int bp_holds(const char *s, const char *n) {
-+  for (; *s; s++) { const char *a = s, *b = n; while (*b && *a == *b) { a++; b++; } if (!*b) return 1; }
-+  return 0;
-+}
-+static void bp_sticky(struct bp_core *s) {
-+  const char *l = s->logs[s->log_row];
-+  if (!l[0]) return;
-+  if (bp_holds(l, "rmx1901_mount_named_at")) bp_copy(s->sticky_mount, l);
-+  if (bp_holds(l, "apfs")) bp_copy(s->sticky_apfs, l);
-+}
- static void bp_char(struct bp_core *s, char c) {
-   if (s->frozen || c == '\r') return;
-   if (c == '\t') c = ' ';
-   if (c != '\n' && (c < 32 || c > 126)) return;
-   if (c == '\n' || s->log_col == BP_COLS-1) {
-+    bp_sticky(s);
-     s->log_row = (s->log_row + 1) % BP_LOGS;
-     s->log_col = 0; s->logs[s->log_row][0] = 0; ++s->log_lines;
-     if (c == '\n') return;
 diff --git a/package/BootWatchdogPolicy.c b/package/BootWatchdogPolicy.c
 index 948467b..2529e78 100644
 --- a/package/BootWatchdogPolicy.c

@@ -16,7 +16,7 @@ env:
 jobs:
   dump:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -28,19 +28,29 @@ jobs:
           API="https://api.github.com/repos/${{ github.repository }}"
           AUTH="Authorization: token $GH_TOKEN"
           ACC="Accept: application/vnd.github+json"
-          ART=$(curl -s -H "$AUTH" -H "$ACC" "$API/actions/runs/$RID/artifacts" \
-            | jq -r '[.artifacts[] | select(.name | test("logs"))][0].archive_download_url')
-          curl -sL -H "$AUTH" "$ART" -o art.zip
-          unzip -q -o art.zip -d art 2>/dev/null
-          ls -l art >> out.txt
-          L=art/kernel-bootstrap.log
-          echo "======bytes=$(wc -c < \"$L\")======" >> out.txt
-          echo "======error lines======" >> out.txt
-          grep -n "error:" "$L" | head -40 >> out.txt
-          echo "======patch/reject/ld lines======" >> out.txt
-          grep -n -E "patch|reject|does not apply|ld: |Undefined" "$L" | tail -40 >> out.txt
-          echo "======tail 100======" >> out.txt
-          tail -100 "$L" >> out.txt
+          curl -s -H "$AUTH" -H "$ACC" "$API/actions/runs/$RID" \
+            | jq -r '{name,status,conclusion,created_at,updated_at}' >> out.txt
+          echo "======artifacts======" >> out.txt
+          curl -s -H "$AUTH" -H "$ACC" "$API/actions/runs/$RID/artifacts" \
+            | jq -r '.artifacts[] | .name' >> out.txt
+          echo "======jobs and steps======" >> out.txt
+          curl -s -H "$AUTH" -H "$ACC" "$API/actions/runs/$RID/jobs" \
+            | jq -r '.jobs[] | .name as $j | .steps[] | "\($j) | \(.number) \(.name) => \(.conclusion)"' >> out.txt
+          echo "======log zip======" >> out.txt
+          curl -sL -H "$AUTH" "$API/actions/runs/$RID/logs" -o runlogs.zip
+          ls -l runlogs.zip >> out.txt
+          rm -rf rl && mkdir rl && unzip -q -o runlogs.zip -d rl 2>/dev/null
+          ls rl >> out.txt
+          for f in rl/*; do
+            if grep -q "error:" "$f" 2>/dev/null; then
+              echo "### $f" >> out.txt
+              grep -n "error:" "$f" | head -20 >> out.txt
+            fi
+          done
+          echo "======tail of the biggest log======" >> out.txt
+          L=$(ls -S rl/* 2>/dev/null | head -1)
+          echo "file=$L bytes=$(wc -c < "$L" 2>/dev/null)" >> out.txt
+          tail -80 "$L" >> out.txt 2>/dev/null
       - name: push to the logs branch
         run: |
           set +e

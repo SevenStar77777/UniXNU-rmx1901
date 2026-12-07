@@ -27,12 +27,12 @@ jobs:
             "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID/logs" -o "$RUNNER_TEMP/logs.zip"
           wc -c "$RUNNER_TEMP/logs.zip" >> failed-log.txt
           rm -rf "$RUNNER_TEMP/logs" && mkdir -p "$RUNNER_TEMP/logs" && unzip -q -o "$RUNNER_TEMP/logs.zip" -d "$RUNNER_TEMP/logs"
-          ls -R "$RUNNER_TEMP/logs" | head -20 >> failed-log.txt
+          for f in "$RUNNER_TEMP"/logs/build/*.txt; do sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"; done
           {
             echo '--- error lines ---'
-            grep -rnhE 'error: |fatal error|Undefined symbols|ld: ' "$RUNNER_TEMP/logs" | head -60
+            grep -rnhE 'error:|fatal error|Undefined symbols|ld: .*' "$RUNNER_TEMP/logs" | grep -v 'echo ' | head -60
             echo '--- context ---'
-            grep -rh -B4 -A12 'error: ' "$RUNNER_TEMP/logs" | head -300
+            grep -rh -B4 -A12 -E 'error:|Undefined symbols' "$RUNNER_TEMP/logs" | head -300
           } >> failed-log.txt
           wc -c failed-log.txt
       - name: commit it

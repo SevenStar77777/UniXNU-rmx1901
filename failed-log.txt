@@ -1,26 +1,85 @@
 job=47774430362
 53284 /home/runner/work/_temp/logs.zip
-/home/runner/work/_temp/logs:
-0_build.txt
-build
-
-/home/runner/work/_temp/logs/build:
-10_Build kernel.txt
-13_Upload the kernel and payload.txt
-14_Collect the text logs.txt
-15_Upload the build logs.txt
-16_Summary.txt
-17_Remove proprietary inputs.txt
-1_Set up job.txt
-2_Check out UniXNU.txt
-33_Post Check out the device repository.txt
-34_Post Check out UniXNU.txt
-35_Complete job.txt
-3_Check out the device repository.txt
-4_Run actions_setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97.txt
-5_Check the inputs.txt
-6_Install host tools.txt
 --- error lines ---
-3:2026-12-07T07:55:43.0580540Z [36;1m  echo "## macOS build: ${BOARD:-unknown} (${DEFCONFIG}, ${STEPS})"[0m
-1026:2026-12-07T07:55:43.0580550Z [36;1m  echo "## macOS build: ${BOARD:-unknown} (${DEFCONFIG}, ${STEPS})"[0m
+363:2026-12-07T07:45:54.6950360Z [36;1m    sys.exit('::error::board.toml needs [board] name')[0m
+366:2026-12-07T07:45:54.6954740Z [36;1m    sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')[0m
+29:2026-12-07T07:45:54.6950350Z     sys.exit('::error::board.toml needs [board] name')
+32:2026-12-07T07:45:54.6954740Z     sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')
 --- context ---
+2026-12-07T07:45:54.6921270Z [36;1mtrust_cache_url=$(jq -r '.inputs.trust_cache_url // ""' "$GITHUB_EVENT_PATH")[0m
+2026-12-07T07:45:54.6922450Z [36;1mdata_seed_url=$(jq -r '.inputs.data_seed_url // ""' "$GITHUB_EVENT_PATH")[0m
+2026-12-07T07:45:54.6923580Z [36;1mif [ -n "$trust_cache_url" ]; then echo "::add-mask::$trust_cache_url"; fi[0m
+2026-12-07T07:45:54.6924780Z [36;1mif [ -n "$data_seed_url" ]; then echo "::add-mask::$data_seed_url"; fi[0m
+2026-12-07T07:45:54.6925680Z [36;1mfail() { echo "::error::$1"; exit 1; }[0m
+2026-12-07T07:45:54.6926700Z [36;1m[ -f device/board.toml ] || fail "the device repository has no board.toml"[0m
+2026-12-07T07:45:54.6928380Z [36;1m[ -f "device/configs/$DEFCONFIG" ] || fail "device/configs/$DEFCONFIG not found: $(cd device/configs 2>/dev/null && printf '%s ' *_defconfig)"[0m
+2026-12-07T07:45:54.6930990Z [36;1m[ -d "$DEVELOPER_DIR" ] || fail "Xcode not found at $DEVELOPER_DIR; installed: $(printf '%s ' /Applications/Xcode_*.app)"[0m
+2026-12-07T07:45:54.6933020Z [36;1mif [ -n "$GROW_GIB" ] && ! [[ "$GROW_GIB" =~ ^[0-9]+$ ]]; then fail "grow_gib must be a whole number of GiB"; fi[0m
+2026-12-07T07:45:54.6934410Z [36;1mif [ -n "$GROW_GIB" ] && [ -z "$data_seed_url" ]; then fail "grow_gib needs data_seed_url"; fi[0m
+2026-12-07T07:45:54.6935810Z [36;1mif [ "$SKIP_SETUP" = true ] && [ -z "$data_seed_url" ]; then fail "skip_setup needs data_seed_url"; fi[0m
+2026-12-07T07:45:54.6938030Z [36;1mif [ "$OWNER_TRUST_CACHE" = true ] && [ -z "$trust_cache_url" ]; then fail "owner_trust_cache needs trust_cache_url"; fi[0m
+2026-12-07T07:45:54.6940590Z [36;1mif [[ "$STEPS" != *payload* ]] && { [ -n "$trust_cache_url" ] || [ -n "$data_seed_url" ] || [ "$SKIP_SETUP" = true ]; }; then[0m
+2026-12-07T07:45:54.6942140Z [36;1m  fail "trust_cache_url, data_seed_url and skip_setup only apply to the payload step"[0m
+2026-12-07T07:45:54.6943140Z [36;1mfi[0m
+2026-12-07T07:45:54.6943580Z [36;1mpython3 - <<'PY'[0m
+2026-12-07T07:45:54.6944100Z [36;1mimport os, sys[0m
+--
+2026-12-07T07:45:54.6947950Z [36;1mcmd_defconfig(ctx)[0m
+2026-12-07T07:45:54.6948480Z [36;1mboard = ctx.board[0m
+2026-12-07T07:45:54.6949080Z [36;1mname = board.get('board', {}).get('name')[0m
+2026-12-07T07:45:54.6949740Z [36;1mif not name:[0m
+2026-12-07T07:45:54.6950360Z [36;1m    sys.exit('::error::board.toml needs [board] name')[0m
+2026-12-07T07:45:54.6951230Z [36;1madt = board.get('payload', {}).get('adt', {})[0m
+2026-12-07T07:45:54.6952880Z [36;1mif 'payload' in os.environ['STEPS'] and adt.get('unique_chip_id') == 'required' and os.environ['HAS_CHIP_ID'] != 'true':[0m
+2026-12-07T07:45:54.6954740Z [36;1m    sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')[0m
+2026-12-07T07:45:54.6956060Z [36;1mwith open(os.environ['GITHUB_OUTPUT'], 'a') as out:[0m
+2026-12-07T07:45:54.6956830Z [36;1m    out.write(f'board={name}\n')[0m
+2026-12-07T07:45:54.6957510Z [36;1m    out.write(f'work={ctx.work}\n')[0m
+2026-12-07T07:45:54.6958120Z [36;1mPY[0m
+2026-12-07T07:45:54.7093930Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-07T07:45:54.7094680Z env:
+2026-12-07T07:45:54.7095140Z   HOMEBREW_NO_AUTO_UPDATE: 1
+2026-12-07T07:45:54.7095740Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
+2026-12-07T07:45:54.7096990Z   HOMEBREW_NO_ENV_HINTS: 1
+2026-12-07T07:45:54.7097740Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+2026-12-07T07:45:54.7098750Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+2026-12-07T07:45:54.7099590Z   UNIXNU_IPSW: 
+--
+2026-12-07T07:45:54.6921270Z trust_cache_url=$(jq -r '.inputs.trust_cache_url // ""' "$GITHUB_EVENT_PATH")
+2026-12-07T07:45:54.6922450Z data_seed_url=$(jq -r '.inputs.data_seed_url // ""' "$GITHUB_EVENT_PATH")
+2026-12-07T07:45:54.6923580Z if [ -n "$trust_cache_url" ]; then echo "::add-mask::$trust_cache_url"; fi
+2026-12-07T07:45:54.6924770Z if [ -n "$data_seed_url" ]; then echo "::add-mask::$data_seed_url"; fi
+2026-12-07T07:45:54.6925680Z fail() { echo "::error::$1"; exit 1; }
+2026-12-07T07:45:54.6926590Z [ -f device/board.toml ] || fail "the device repository has no board.toml"
+2026-12-07T07:45:54.6928380Z [ -f "device/configs/$DEFCONFIG" ] || fail "device/configs/$DEFCONFIG not found: $(cd device/configs 2>/dev/null && printf '%s ' *_defconfig)"
+2026-12-07T07:45:54.6930980Z [ -d "$DEVELOPER_DIR" ] || fail "Xcode not found at $DEVELOPER_DIR; installed: $(printf '%s ' /Applications/Xcode_*.app)"
+2026-12-07T07:45:54.6933010Z if [ -n "$GROW_GIB" ] && ! [[ "$GROW_GIB" =~ ^[0-9]+$ ]]; then fail "grow_gib must be a whole number of GiB"; fi
+2026-12-07T07:45:54.6934410Z if [ -n "$GROW_GIB" ] && [ -z "$data_seed_url" ]; then fail "grow_gib needs data_seed_url"; fi
+2026-12-07T07:45:54.6935800Z if [ "$SKIP_SETUP" = true ] && [ -z "$data_seed_url" ]; then fail "skip_setup needs data_seed_url"; fi
+2026-12-07T07:45:54.6938020Z if [ "$OWNER_TRUST_CACHE" = true ] && [ -z "$trust_cache_url" ]; then fail "owner_trust_cache needs trust_cache_url"; fi
+2026-12-07T07:45:54.6940530Z if [[ "$STEPS" != *payload* ]] && { [ -n "$trust_cache_url" ] || [ -n "$data_seed_url" ] || [ "$SKIP_SETUP" = true ]; }; then
+2026-12-07T07:45:54.6942140Z   fail "trust_cache_url, data_seed_url and skip_setup only apply to the payload step"
+2026-12-07T07:45:54.6943130Z fi
+2026-12-07T07:45:54.6943570Z python3 - <<'PY'
+2026-12-07T07:45:54.6944100Z import os, sys
+--
+2026-12-07T07:45:54.6947940Z cmd_defconfig(ctx)
+2026-12-07T07:45:54.6948480Z board = ctx.board
+2026-12-07T07:45:54.6949070Z name = board.get('board', {}).get('name')
+2026-12-07T07:45:54.6949740Z if not name:
+2026-12-07T07:45:54.6950350Z     sys.exit('::error::board.toml needs [board] name')
+2026-12-07T07:45:54.6951220Z adt = board.get('payload', {}).get('adt', {})
+2026-12-07T07:45:54.6952880Z if 'payload' in os.environ['STEPS'] and adt.get('unique_chip_id') == 'required' and os.environ['HAS_CHIP_ID'] != 'true':
+2026-12-07T07:45:54.6954740Z     sys.exit('::error::this board needs the platform seed for its payload: set the UNIXNU_UNIQUE_CHIP_ID secret')
+2026-12-07T07:45:54.6956060Z with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+2026-12-07T07:45:54.6956830Z     out.write(f'board={name}\n')
+2026-12-07T07:45:54.6957470Z     out.write(f'work={ctx.work}\n')
+2026-12-07T07:45:54.6958120Z PY
+2026-12-07T07:45:54.7093890Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-07T07:45:54.7094670Z env:
+2026-12-07T07:45:54.7095140Z   HOMEBREW_NO_AUTO_UPDATE: 1
+2026-12-07T07:45:54.7095710Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
+2026-12-07T07:45:54.7096310Z   HOMEBREW_NO_ENV_HINTS: 1
+2026-12-07T07:45:54.7097740Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+2026-12-07T07:45:54.7098740Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+2026-12-07T07:45:54.7099590Z   UNIXNU_IPSW: 

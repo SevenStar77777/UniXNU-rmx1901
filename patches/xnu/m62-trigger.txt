@@ -1,18 +1,18 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m98
-note: traces IOService::startCandidate per service (attach -> checkResources -> start) to
-find which driver start is holding the IOKit matching loop. last observed point on m97 was a
-clean OSKext::load return for com.apple.kec.corecrypto, then startIOServiceMatching never
-came back and never panicked. RMXA/RMXB/RMXI> /RMXI< lines will name the last service touched.
+tag: rmx1901-m99
+note: brackets IODTNVRAM::start (RMXN1..RMXN7) and initImageFormat (RMXD1/RMXD2), plus
+StartIOKitMatching (RMXM1/RMXM2) and IOPlatformExpertDevice::startIOServiceMatching (RMXM3/RMXM4).
+m98 had RMXA/RMXB/RMXI> /RMXI< in startCandidate but produced no RMXA at all: the tail went
+RMXKL< com.apple.kec.corecrypto -> 4 IONVRAM lines -> lockdown_mode off -> silence. So either
+the freeze is inside the NVRAM service start (probe/init path, before any candidate marker lands)
+or matching never reached a candidate. These markers tell which.
 
 state:
-  m92 p117.img was the last image that reached 37s+ (bsd_init ran, pid1 forked).
-  m93-m95 aborted on the kext summary bzero (write to revoked page, 135 retries).
-  m96 removed the read-only revoke of gLoadedKextSummaries: aborts gone, still frozen at 2.29s.
-  m97 traced OSKext::load entry/exit: the freeze is not in a kext load, but in IOKit matching.
-  board profile: iPad7,1 / iOS 17.7.11 / 21H461, data volume 256 MiB APFS on cache partition.
+  m92 p117.img is the last image that reached 60s (bsd_init ran, pid1 forked, U=1).
+  m96 removed the read-only revoke of gLoadedKextSummaries: kext abort gone, still frozen 2.29s.
+  m97 traced OSKext::load: freeze is not a kext load.
+  m98 traced IOService::startCandidate: no markers at all -> freeze is earlier.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main
-  expect release tag kernel-<run id>, asset kernel.macho 52588544 bytes

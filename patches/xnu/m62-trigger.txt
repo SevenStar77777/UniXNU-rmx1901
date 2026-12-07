@@ -1,1 +1,18 @@
-m97 dispatch: m96 fixed the abort - zero K1 lines, and its one RMXKS line is healthy: hdr=0xfffffff65caa4000 size=20480 cnt=10 max=150 alloc=20480 prev=<same hdr>, i.e. the reuse branch ran, the buffer stayed writable and bzero went through. But the boot still stops at 2.29 s, now silently: the ring is only 65 lines and the last ones are the IONVRAM start-up messages followed by lockdown_mode: ... is off, then nothing - no abort, no trap record, no process activity at all (SRL A0/0/0, seen0). That places the stop inside PE_lockdown_iokit: StartIOKitMatching is loading the boot collection kext by kext, ten of them have already finished, and kext number eleven never returns. m97 makes that visible: OSKext::load prints RMXKL> <bundle-id> on entry and RMXKL< <bundle-id> r=<result> just before returning, so the last line on screen is either an unmatched RMXKL> - that kext's start is the one that hangs - or a clean RMXKL< pair with nothing after it, which moves the suspicion to the matching engine between two loads.
+rmx1901 kernel dispatch
+
+tag: rmx1901-m98
+note: traces IOService::startCandidate per service (attach -> checkResources -> start) to
+find which driver start is holding the IOKit matching loop. last observed point on m97 was a
+clean OSKext::load return for com.apple.kec.corecrypto, then startIOServiceMatching never
+came back and never panicked. RMXA/RMXB/RMXI> /RMXI< lines will name the last service touched.
+
+state:
+  m92 p117.img was the last image that reached 37s+ (bsd_init ran, pid1 forked).
+  m93-m95 aborted on the kext summary bzero (write to revoked page, 135 retries).
+  m96 removed the read-only revoke of gLoadedKextSummaries: aborts gone, still frozen at 2.29s.
+  m97 traced OSKext::load entry/exit: the freeze is not in a kext load, but in IOKit matching.
+  board profile: iPad7,1 / iOS 17.7.11 / 21H461, data volume 256 MiB APFS on cache partition.
+
+build:
+  payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main
+  expect release tag kernel-<run id>, asset kernel.macho 52588544 bytes

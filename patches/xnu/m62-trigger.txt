@@ -1,17 +1,16 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m101
-note: m100 finished IODTNVRAM::start (RMXN7/RMX8c/RMX9c/RMXAc/RMXBc) and then went
-silent with zero interrupts. m101 adds RMX1b (after install-sleep-actions), RMX1c
-(after matchingEnd) and RMX1d (after each startCandidate) so the epilogue is visible,
-and an `rmx1901-skip-nvram=1` switch that makes IODTNVRAM::start return false,
-makes lockdown_mode_init skip its NVRAM read, and makes IOKitBSDInit skip the
-IONVRAM resource wait -- so we can test whether the freeze is inside that path.
+tag: rmx1901-m102
+note: m101 did not build -- the bypass helper was declared without C linkage. m102 keeps the
+same instrumentation (RMX1b/RMX1c/RMX1d plus the `rmx1901-skip-nvram=1` switch) but each
+file reads the boot-arg itself, so no cross-file symbol is needed.
 
 state:
   m92 p117.img is the last image that reached 60s (bsd_init ran, pid1 forked, U=1).
-  m93-m95 kext summary bzero abort loop, m96 removed the read-only revoke, abort gone.
-  m100 shows the stall is right after service->start() returns, before the next printf.
+  m96 removed the kext-summary read-only revoke, so the abort loop is gone.
+  m100 shows the stall right after IODTNVRAM::start returns true: RMXN7/RMX8c/RMX9c/
+  RMXAc/RMXBc all printed, then silence with zero interrupts.
+  m101 build failed on a C++ mangled reference to rmx1901_nvram_bypass().
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

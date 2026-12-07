@@ -1397,10 +1397,10 @@ index 8696353..357f8e2 100644
  	kfree_data(mappings, mappings_count * sizeof(mappings[0]));
  	return kr;
 diff --git a/iokit/Kernel/IONVRAM.cpp b/iokit/Kernel/IONVRAM.cpp
-index 5830f06..18d973a 100644
+index 5830f06..91c7325 100644
 --- a/iokit/Kernel/IONVRAM.cpp
 +++ b/iokit/Kernel/IONVRAM.cpp
-@@ -38,6 +38,7 @@
+@@ -38,9 +38,15 @@
  #include <IOKit/IOKitKeysPrivate.h>
  #include <IOKit/IOBSD.h>
  #include <kern/debug.h>
@@ -1408,11 +1408,19 @@ index 5830f06..18d973a 100644
  #include <os/system_event_log.h>
  #include <sys/csr.h>
  
-@@ -1294,14 +1295,31 @@ IODTNVRAM::start(IOService *provider)
++/* rmx1901: console text that never goes through printf. */
++extern "C" void boot_progress_putc(char);
++#define RMXP(...) do { char _rmxb[192]; int _rmxn = snprintf(_rmxb, sizeof(_rmxb), __VA_ARGS__); \
++	for (int _rmxi = 0; _rmxi < _rmxn && _rmxi < (int)sizeof(_rmxb); ++_rmxi) boot_progress_putc(_rmxb[_rmxi]); } while (0)
++
+ #define super IOService
+ 
+ OSDefineMetaClassAndStructors(IODTNVRAM, IOService);
+@@ -1294,14 +1300,31 @@ IODTNVRAM::start(IOService *provider)
  	OSSharedPtr<OSNumber> version;
  
  	DEBUG_INFO("...\n");
-+	printf("RMXN1 start-entry\n");
++	RMXP("RMXN1 start-entry\n");
 +	{
 +		static int rmx_skip_nvram = -1;
 +		if (rmx_skip_nvram < 0) {
@@ -1423,168 +1431,204 @@ index 5830f06..18d973a 100644
 +			}
 +		}
 +		if (rmx_skip_nvram) {
-+			printf("RMXN0 nvram-start-skipped\n");
++			RMXP("RMXN0 nvram-start-skipped\n");
 +			return false;
 +		}
 +	}
  
  	require(super::start(provider), fail);
-+	printf("RMXN2 after-super\n");
++	RMXP("RMXN2 after-super\n");
  
  	// Check if our overridden init function was called
  	// If not, skip any additional initialization being done here.
  	// This is not an error we just need to successfully exit this function to allow
  	// AppleEFIRuntime to proceed and take over operation
  	require_action(_controllerLock != nullptr, no_common, DEBUG_INFO("x86 init\n"));
-+	printf("RMXN3 controllerLock-ok\n");
++	RMXP("RMXN3 controllerLock-ok\n");
  
  	_diags = new IODTNVRAMDiags;
  	if (!_diags || !_diags->init()) {
-@@ -1323,6 +1341,7 @@ IODTNVRAM::start(IOService *provider)
+@@ -1323,6 +1346,7 @@ IODTNVRAM::start(IOService *provider)
  		goto fail;
  	}
  
-+	printf("RMXN4 diags-started\n");
++	RMXP("RMXN4 diags-started\n");
  	_notifier = new IODTNVRAMPlatformNotifier;
  	if (!_notifier || !_notifier->init()) {
  		DEBUG_ERROR("Unable to create/init the notifier service\n");
-@@ -1345,7 +1364,9 @@ IODTNVRAM::start(IOService *provider)
+@@ -1345,7 +1369,9 @@ IODTNVRAM::start(IOService *provider)
  
  	// This will load the proxied variable data which will call back into
  	// IODTNVRAM for the variable sets which will also update the system/common services
-+	printf("RMXN5 notifier-started\n");
++	RMXP("RMXN5 notifier-started\n");
  	initImageFormat();
-+	printf("RMXN6 image-format-done\n");
++	RMXP("RMXN6 image-format-done\n");
  
  	version = OSNumber::withNumber(_format->getVersion(), 32);
  	_diags->setProperty(kCurrentNVRAMVersionKey, version.get());
-@@ -1376,6 +1397,7 @@ IODTNVRAM::start(IOService *provider)
+@@ -1376,6 +1402,7 @@ IODTNVRAM::start(IOService *provider)
  	}
  
  no_system:
-+	printf("RMXN7 system-service-path-done\n");
++	RMXP("RMXN7 system-service-path-done\n");
  	_commonService = new IODTNVRAMVariables;
  
  	if (!_commonService || !_commonService->init(gAppleNVRAMGuid, _format->getSystemPartitionActive())) {
-@@ -1385,6 +1407,7 @@ no_system:
+@@ -1385,6 +1412,7 @@ no_system:
  	}
  
  	_commonService->setName("options-common");
-+	printf("RMX8c common-init-ok\n");
++	RMXP("RMX8c common-init-ok\n");
  
  	if (!_commonService->attach(this)) {
  		DEBUG_ERROR("Unable to attach the common service!\n");
-@@ -1392,14 +1415,17 @@ no_system:
+@@ -1392,14 +1420,17 @@ no_system:
  		goto no_common;
  	}
  
-+	printf("RMX9c common-attached\n");
++	RMXP("RMX9c common-attached\n");
  	if (!_commonService->start(this)) {
  		DEBUG_ERROR("Unable to start the common service!\n");
  		_commonService->detach(this);
  		OSSafeReleaseNULL(_commonService);
  		goto no_common;
  	}
-+	printf("RMXAc common-started\n");
++	RMXP("RMXAc common-started\n");
  
  no_common:
-+	printf("RMXBc start-returning\n");
++	RMXP("RMXBc start-returning\n");
  	return true;
  
  fail:
-@@ -1449,7 +1475,9 @@ skip:
+@@ -1449,7 +1480,9 @@ skip:
  		require_action(_format, skip, panic("IONVRAMCHRPHandler creation failed\n"));
  	}
  
-+	printf("RMXD1 before-unserialize\n");
++	RMXP("RMXD1 before-unserialize\n");
  	_format->unserializeVariables();
-+	printf("RMXD2 after-unserialize\n");
++	RMXP("RMXD2 after-unserialize\n");
  
  	dumpDict(_varDict.get());
  
 diff --git a/iokit/Kernel/IOPlatformExpert.cpp b/iokit/Kernel/IOPlatformExpert.cpp
-index d0149a6..1f580de 100644
+index d0149a6..f65e599 100644
 --- a/iokit/Kernel/IOPlatformExpert.cpp
 +++ b/iokit/Kernel/IOPlatformExpert.cpp
-@@ -2093,8 +2093,10 @@ IOPlatformExpertDevice::startIOServiceMatching(void)
+@@ -62,6 +62,11 @@ extern "C" {
+ #include <pexpert/pexpert.h>
+ #include <uuid/uuid.h>
+ #include <sys/sysctl.h>
++
++/* rmx1901: console text that never goes through printf. */
++extern "C" void boot_progress_putc(char);
++#define RMXP(...) do { char _rmxb[192]; int _rmxn = snprintf(_rmxb, sizeof(_rmxb), __VA_ARGS__); \
++	for (int _rmxi = 0; _rmxi < _rmxn && _rmxi < (int)sizeof(_rmxb); ++_rmxi) boot_progress_putc(_rmxb[_rmxi]); } while (0)
+ }
+ 
+ #define kShutdownTimeout    30 //in secs
+@@ -2093,8 +2098,10 @@ IOPlatformExpertDevice::startIOServiceMatching(void)
  	if (!workLoop) {
  		return false;
  	}
-+	printf("RMXM3 workloop-ok\n");
++	RMXP("RMXM3 workloop-ok\n");
  
  	registerService();
-+	printf("RMXM4 registered\n");
++	RMXP("RMXM4 registered\n");
  
  	return true;
  }
 diff --git a/iokit/Kernel/IOService.cpp b/iokit/Kernel/IOService.cpp
-index 4903e7d..b3113e1 100644
+index 4903e7d..958b959 100644
 --- a/iokit/Kernel/IOService.cpp
 +++ b/iokit/Kernel/IOService.cpp
-@@ -4201,7 +4201,9 @@ IOService::probeCandidates( OSOrderedSet * matches )
+@@ -83,6 +83,11 @@ enum{
+ #include "IOServicePrivate.h"
+ #include "IOKitKernelInternal.h"
+ 
++/* rmx1901: console text that never goes through printf. */
++extern "C" void boot_progress_putc(char);
++#define RMXP(...) do { char _rmxb[192]; int _rmxn = snprintf(_rmxb, sizeof(_rmxb), __VA_ARGS__); \
++	for (int _rmxi = 0; _rmxi < _rmxn && _rmxi < (int)sizeof(_rmxb); ++_rmxi) boot_progress_putc(_rmxb[_rmxi]); } while (0)
++
+ // take lockForArbitration before LOCKNOTIFY
+ 
+ /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
+@@ -4201,7 +4206,9 @@ IOService::probeCandidates( OSOrderedSet * matches )
  						 * If a dext fails to start because an upgrade happened
  						 * concurrently, then the matching process has to restart
  						 */
-+						printf("RMXJ cand=%s p=%s\n", inst->getName(), getName());
++						RMXP("RMXJ cand=%s p=%s\n", inst->getName(), getName());
  						started = startCandidate( inst );
-+						printf("RMX1d cand-done %s\n", inst->getName());
++						RMXP("RMX1d cand-done %s\n", inst->getName());
  #if IOMATCHDEBUG
  						if ((debugFlags & kIOLogStart) && (false == started)) {
  							LOG( "%s::start(%s) <%d> failed\n", inst->getName(), getName(),
-@@ -4768,6 +4770,8 @@ IOService::startCandidate( IOService * service )
+@@ -4768,6 +4775,8 @@ IOService::startCandidate( IOService * service )
  	userServer = NULL;
  	obj = service->copyProperty(gIOUserServerNameKey);
  
-+	printf("RMXA s=%s p=%s\n", service->getName(), getName());
++	RMXP("RMXA s=%s p=%s\n", service->getName(), getName());
 +
  	if (obj && (this == gIOResources)) {
  		ok = false;
  	} else {
-@@ -4784,6 +4788,7 @@ IOService::startCandidate( IOService * service )
+@@ -4784,6 +4793,7 @@ IOService::startCandidate( IOService * service )
  		// stall for any driver resources
  		service->checkResources();
  	}
-+	printf("RMXB s=%s\n", service->getName());
++	RMXP("RMXB s=%s\n", service->getName());
  	ph = false;
  	{
  		OSString       * bundleID;
-@@ -4927,7 +4932,9 @@ IOService::startCandidate( IOService * service )
+@@ -4927,7 +4937,9 @@ IOService::startCandidate( IOService * service )
  		clock_get_uptime(&startTime);
  	}
  
-+	printf("RMXI> s=%s p=%s\n", service->getName(), getName());
++	RMXP("RMXI> s=%s p=%s\n", service->getName(), getName());
  	ok = service->start(this);
-+	printf("RMXI< s=%s ok=%d\n", service->getName(), (int)ok);
++	RMXP("RMXI< s=%s ok=%d\n", service->getName(), (int)ok);
  
  	if (recordTime) {
  		clock_get_uptime(&endTime);
-@@ -4947,6 +4954,7 @@ IOService::startCandidate( IOService * service )
+@@ -4947,6 +4959,7 @@ IOService::startCandidate( IOService * service )
  
  	if (ok) {
  		IOInstallServiceSleepPlatformActions(service);
-+		printf("RMX1b sleep-actions-done\n");
++		RMXP("RMX1b sleep-actions-done\n");
  #if 00
  		if (!strcmp("XHC1", getName())) {
  			service->setProperty(gIOPrimaryDriverTerminateOptionsKey, kOSBooleanTrue);
-@@ -4960,6 +4968,7 @@ IOService::startCandidate( IOService * service )
+@@ -4960,6 +4973,7 @@ IOService::startCandidate( IOService * service )
  
  	if (ph) {
  		IOServicePH::matchingEnd(this);
-+		printf("RMX1c matching-end-done\n");
++		RMXP("RMX1c matching-end-done\n");
  	}
  
  	return ok;
 diff --git a/iokit/Kernel/IOStartIOKit.cpp b/iokit/Kernel/IOStartIOKit.cpp
-index d74c063..c479e5c 100644
+index d74c063..4e22c92 100644
 --- a/iokit/Kernel/IOStartIOKit.cpp
 +++ b/iokit/Kernel/IOStartIOKit.cpp
-@@ -182,7 +182,9 @@ StartIOKitMatching(void)
+@@ -69,6 +69,11 @@ SECURITY_READ_ONLY_LATE(static IOPlatformExpertDevice*) gRootNub;
+ #include <kern/clock.h>
+ #include <sys/time.h>
+ 
++/* rmx1901: console text that never goes through printf. */
++extern "C" void boot_progress_putc(char);
++#define RMXP(...) do { char _rmxb[192]; int _rmxn = snprintf(_rmxb, sizeof(_rmxb), __VA_ARGS__); \
++	for (int _rmxi = 0; _rmxi < _rmxn && _rmxi < (int)sizeof(_rmxb); ++_rmxi) boot_progress_putc(_rmxb[_rmxi]); } while (0)
++
+ void
+ IOKitInitializeTime( void )
+ {
+@@ -182,7 +187,9 @@ StartIOKitMatching(void)
  {
  	SOCD_TRACE_XNU(START_IOKIT);
  	assert(gRootNub != NULL);
-+	printf("RMXM1 startiokitmatching-entry\n");
++	RMXP("RMXM1 startiokitmatching-entry\n");
  	bool ok = gRootNub->startIOServiceMatching();
-+	printf("RMXM2 startiokitmatching-ret ok=%d\n", (int)ok);
++	RMXP("RMXM2 startiokitmatching-ret ok=%d\n", (int)ok);
  	if (__improbable(!ok)) {
  		panic("Failed to start IOService matching");
  	}
@@ -1624,36 +1668,48 @@ index 92142f7..68d1dd9 100644
  			// attempt the work anyway...
  		}
 diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp
-index becc2f5..61dccbf 100644
+index becc2f5..575027f 100644
 --- a/libkern/c++/OSKext.cpp
 +++ b/libkern/c++/OSKext.cpp
-@@ -6464,6 +6464,7 @@ OSKext::load(
+@@ -89,6 +89,11 @@ extern "C" {
+ 
+ #if CONFIG_SPTM
+ #include <arm64/sptm/sptm.h>
++
++/* rmx1901: console text that never goes through printf. */
++extern "C" void boot_progress_putc(char);
++#define RMXP(...) do { char _rmxb[192]; int _rmxn = snprintf(_rmxb, sizeof(_rmxb), __VA_ARGS__); \
++	for (int _rmxi = 0; _rmxi < _rmxn && _rmxi < (int)sizeof(_rmxb); ++_rmxi) boot_progress_putc(_rmxb[_rmxi]); } while (0)
+ #endif
+ 
+ #if PRAGMA_MARK
+@@ -6464,6 +6469,7 @@ OSKext::load(
  	OSReturn             result                       = kOSReturnError;
  	OSKextExcludeLevel   dependenciesStartOpt         = startOpt;
  	OSKextExcludeLevel   dependenciesStartMatchingOpt = startMatchingOpt;
-+	printf("RMXKL> %s\n", getIdentifierCString());
++	RMXP("RMXKL> %s\n", getIdentifierCString());
  	unsigned int         i, count;
  	Boolean              alreadyLoaded                = false;
  	OSKext             * lastLoadedKext               = NULL;        // do not release
-@@ -6831,6 +6832,7 @@ finish:
+@@ -6831,6 +6837,7 @@ finish:
  		queueKextNotification(kKextRequestPredicateLoadNotification,
  		    OSDynamicCast(OSString, bundleID.get()), getDextUniqueID());
  	}
-+	printf("RMXKL< %s r=%d\n", getIdentifierCString(), (int)result);
++	RMXP("RMXKL< %s r=%d\n", getIdentifierCString(), (int)result);
  	return result;
  }
  
-@@ -16407,6 +16409,9 @@ OSKext::updateLoadedKextSummaries(void)
+@@ -16407,6 +16414,9 @@ OSKext::updateLoadedKextSummaries(void)
  	/* Populate the summary header.
  	 */
  
-+	printf("RMXKS hdr=%p size=%lu cnt=%u max=%u alloc=%lu prev=%p res=%d\n",
++	RMXP("RMXKS hdr=%p size=%lu cnt=%u max=%u alloc=%lu prev=%p res=%d\n",
 +	    (void *)summaryHeader, (unsigned long)summarySize, count, maxKexts,
 +	    (unsigned long)sLoadedKextSummariesAllocSize, (void *)gLoadedKextSummaries, (int)result);
  	bzero(summaryHeader, summarySize);
  	summaryHeader->version = kOSKextLoadedKextSummaryVersion;
  	summaryHeader->entry_size = sizeof(OSKextLoadedKextSummary);
-@@ -16454,10 +16459,15 @@ OSKext::updateLoadedKextSummaries(void)
+@@ -16454,10 +16464,15 @@ OSKext::updateLoadedKextSummaries(void)
  	start = (vm_map_offset_t) summaryHeader;
  	end = start + summarySize;
  

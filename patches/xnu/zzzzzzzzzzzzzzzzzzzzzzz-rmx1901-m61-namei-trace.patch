@@ -1351,7 +1351,7 @@ index 8696353..357f8e2 100644
  	kfree_data(mappings, mappings_count * sizeof(mappings[0]));
  	return kr;
 diff --git a/iokit/Kernel/IONVRAM.cpp b/iokit/Kernel/IONVRAM.cpp
-index 5830f06..ec8e0b5 100644
+index 5830f06..b6b0203 100644
 --- a/iokit/Kernel/IONVRAM.cpp
 +++ b/iokit/Kernel/IONVRAM.cpp
 @@ -1294,14 +1294,17 @@ IODTNVRAM::start(IOService *provider)
@@ -1398,7 +1398,33 @@ index 5830f06..ec8e0b5 100644
  	_commonService = new IODTNVRAMVariables;
  
  	if (!_commonService || !_commonService->init(gAppleNVRAMGuid, _format->getSystemPartitionActive())) {
-@@ -1449,7 +1456,9 @@ skip:
+@@ -1385,6 +1392,7 @@ no_system:
+ 	}
+ 
+ 	_commonService->setName("options-common");
++	printf("RMX8c common-init-ok\n");
+ 
+ 	if (!_commonService->attach(this)) {
+ 		DEBUG_ERROR("Unable to attach the common service!\n");
+@@ -1392,14 +1400,17 @@ no_system:
+ 		goto no_common;
+ 	}
+ 
++	printf("RMX9c common-attached\n");
+ 	if (!_commonService->start(this)) {
+ 		DEBUG_ERROR("Unable to start the common service!\n");
+ 		_commonService->detach(this);
+ 		OSSafeReleaseNULL(_commonService);
+ 		goto no_common;
+ 	}
++	printf("RMXAc common-started\n");
+ 
+ no_common:
++	printf("RMXBc start-returning\n");
+ 	return true;
+ 
+ fail:
+@@ -1449,7 +1460,9 @@ skip:
  		require_action(_format, skip, panic("IONVRAMCHRPHandler creation failed\n"));
  	}
  
@@ -1424,10 +1450,18 @@ index d0149a6..1f580de 100644
  	return true;
  }
 diff --git a/iokit/Kernel/IOService.cpp b/iokit/Kernel/IOService.cpp
-index 4903e7d..4822e33 100644
+index 4903e7d..c0e48b4 100644
 --- a/iokit/Kernel/IOService.cpp
 +++ b/iokit/Kernel/IOService.cpp
-@@ -4768,6 +4768,8 @@ IOService::startCandidate( IOService * service )
+@@ -4201,6 +4201,7 @@ IOService::probeCandidates( OSOrderedSet * matches )
+ 						 * If a dext fails to start because an upgrade happened
+ 						 * concurrently, then the matching process has to restart
+ 						 */
++						printf("RMXJ cand=%s p=%s\n", inst->getName(), getName());
+ 						started = startCandidate( inst );
+ #if IOMATCHDEBUG
+ 						if ((debugFlags & kIOLogStart) && (false == started)) {
+@@ -4768,6 +4769,8 @@ IOService::startCandidate( IOService * service )
  	userServer = NULL;
  	obj = service->copyProperty(gIOUserServerNameKey);
  
@@ -1436,7 +1470,7 @@ index 4903e7d..4822e33 100644
  	if (obj && (this == gIOResources)) {
  		ok = false;
  	} else {
-@@ -4784,6 +4786,7 @@ IOService::startCandidate( IOService * service )
+@@ -4784,6 +4787,7 @@ IOService::startCandidate( IOService * service )
  		// stall for any driver resources
  		service->checkResources();
  	}
@@ -1444,7 +1478,7 @@ index 4903e7d..4822e33 100644
  	ph = false;
  	{
  		OSString       * bundleID;
-@@ -4927,7 +4930,9 @@ IOService::startCandidate( IOService * service )
+@@ -4927,7 +4931,9 @@ IOService::startCandidate( IOService * service )
  		clock_get_uptime(&startTime);
  	}
  

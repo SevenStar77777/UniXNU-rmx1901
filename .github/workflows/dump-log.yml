@@ -33,16 +33,12 @@ jobs:
           curl -sL -H "$AUTH" "$ART" -o art.zip
           unzip -q -o art.zip -d art 2>/dev/null
           L=art/kernel-bootstrap.log
-          echo "======bootstrap log size: $(wc -l < "$L") lines======" >> out.txt
-          echo "======error-shaped lines======" >> out.txt
-          grep -nE "^\s*(make|ld|clang|python3|unixnu)[^|]*(Error|error|failed)|\*\*\*|Undefined|undefined symbol|No such file|cannot" "$L" \
-            | grep -v "warning:" | tail -40 >> out.txt
-          echo "======last LDFILELIST context======" >> out.txt
-          N=$(grep -n "LDFILELIST bsd" "$L" | tail -1 | cut -d: -f1)
-          echo "LDFILELIST bsd at line $N" >> out.txt
-          if [ -n "$N" ]; then sed -n "$((N-45)),$((N+3))p" "$L" >> out.txt; fi
-          echo "======tail 30======" >> out.txt
-          tail -30 "$L" >> out.txt
+          echo "======OSKext.cpo failure context======" >> out.txt
+          N=$(grep -n "OSKext.cpo" "$L" | head -1 | cut -d: -f1)
+          echo "first OSKext.cpo line: $N" >> out.txt
+          if [ -n "$N" ]; then sed -n "$((N-70)),$((N+5))p" "$L" >> out.txt; fi
+          echo "======any real diagnostics before line 327240======" >> out.txt
+          sed -n '327150,327245p' "$L" | grep -vE "^\s*[0-9]+ \||^\s*\|" | tail -40 >> out.txt
       - name: push to the logs branch
         run: |
           set +e
@@ -50,6 +46,6 @@ jobs:
           git config user.email "ci@users.noreply.github.com"
           git checkout -q -B logs
           git add -f out.txt
-          git commit -q -m "log of run $RID"
+          git commit -q -m "log of run $RID oskext"
           git push -f origin logs
           echo rc=$?

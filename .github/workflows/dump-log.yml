@@ -24,21 +24,18 @@ jobs:
       - name: pull the failed run log
         run: |
           set +e
-          echo "run=$RID" > out.txt
-          curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID" >> out.txt 2>&1 | head -c 2000
-          echo "" >> out.txt
-          grep -o '"status":[^,]*' out.txt | head -3 >> out.txt
-          grep -o '"conclusion":[^,]*' out.txt | head -3 >> out.txt
-          curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID/jobs" >> out.txt 2>&1
-          echo "" >> out.txt
+          : > out.txt
           curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID/logs" -o logs.zip
-          wc -c logs.zip >> out.txt
           unzip -q -o logs.zip -d logs 2>/dev/null
-          find logs -type f >> out.txt
-          for f in $(find logs -type f); do echo "=== $f ===" >> out.txt; sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f" | tail -60 >> out.txt; done
+          f=$(find logs -name '*Build kernel*' -o -name '0_build.txt' | head -1)
+          echo "picked=$f bytes=$(wc -c < $f)" >> out.txt
+          sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
+          grep -nE 'error:|make\[[0-9]+\]: \*\*\*|No rule to make|clang: error|ld: ' "$f" | head -40 >> out.txt
+          echo "=====context=====" >> out.txt
+          L=$(grep -nE 'error:|make\[[0-9]+\]: \*\*\*' "$f" | head -1 | cut -d: -f1)
+          echo "first=$L" >> out.txt
+          if [ -n "$L" ]; then sed -n "$((L>40?L-40:1)),$((L+25))p" "$f" >> out.txt; fi
       - name: push to the logs branch
         run: |
           set +e

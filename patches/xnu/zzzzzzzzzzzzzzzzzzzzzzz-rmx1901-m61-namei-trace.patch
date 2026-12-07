@@ -1,5 +1,5 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
-index 34053ff..6a16461 100644
+index 34053ff..a1ece5b 100644
 --- a/bsd/dev/sweet_ufs.c
 +++ b/bsd/dev/sweet_ufs.c
 @@ -131,6 +131,12 @@ static struct {
@@ -283,13 +283,19 @@ index 34053ff..6a16461 100644
  static const struct bdevsw sweet_ufs_bdevsw = {
  	.d_open     = sweet_ufs_open,
  	.d_close    = sweet_ufs_close,
-@@ -643,6 +850,19 @@ static const struct cdevsw sweet_ufs_cdevsw = {
+@@ -643,6 +850,25 @@ static const struct cdevsw sweet_ufs_cdevsw = {
  	.d_type       = D_DISK,
  };
  
 +/* m88: visible to the panel, so a missing data window is not silent. */
 +int rmx1901_ufs_data_ready;
 +int rmx1901_ufs_data_lk = -999; /* m92: /dev/ufsdata0 vnode_lookup result */
++int rmx1901_dev_bs_err = -999; /* m93: what a block device client sees */
++int rmx1901_dev_bc_err = -999;
++int rmx1901_dev_read_err = -999;
++uint64_t rmx1901_dev_bs;
++uint64_t rmx1901_dev_bc;
++uint32_t rmx1901_dev_magic;
 +uint64_t rmx1901_ufs_data_mib;
 +/* m91: what the writable window actually holds, read back through the same SCSI path,
 + * so a wrong partition offset cannot pass for an apfs refusal. */
@@ -303,7 +309,7 @@ index 34053ff..6a16461 100644
  static int
  sweet_ufs_init(void)
  {
-@@ -690,7 +910,7 @@ sweet_ufs_init(void)
+@@ -690,7 +916,7 @@ sweet_ufs_init(void)
  		}
  	}
  	if (!error) {
@@ -312,7 +318,7 @@ index 34053ff..6a16461 100644
  	}
  	lck_mtx_unlock(&sweet_ufs_lock);
  	if (error) {
-@@ -711,6 +931,48 @@ sweet_ufs_init(void)
+@@ -711,6 +937,48 @@ sweet_ufs_init(void)
  	su.ready = true;
  	printf("SWEET UFS: \"%s\" on LUN %u: first block 0x%llx, %llu MiB, read-only\n",
  	    want, su.lun, su.first_block, su.nblocks * UFS_BLOCK >> 20);

@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 env:
-  RID: "47813520123"
+  RID: "47833279532"
 
 jobs:
   dump:
@@ -27,12 +27,20 @@ jobs:
           : > out.txt
           curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID/logs" -o logs.zip
+          echo "zip_bytes=$(wc -c < logs.zip)" >> out.txt
           unzip -q -o logs.zip -d logs 2>/dev/null
-          f=logs/0_build.txt
-          sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
-          sed -n '795,835p' "$f" >> out.txt
-          echo "=====second=====" >> out.txt
-          sed -n '845,885p' "$f" >> out.txt
+          echo "files:" >> out.txt
+          ls logs >> out.txt
+          for f in logs/*.txt; do
+            sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
+          done
+          echo "=====errors=====" >> out.txt
+          grep -n -E "error:|fatal error:|ld: |undefined symbol|No such file|does not apply|patch failed|FAILED" logs/*.txt | head -60 >> out.txt
+          echo "=====tail=====" >> out.txt
+          for f in logs/*.txt; do
+            echo "--- $f" >> out.txt
+            tail -25 "$f" >> out.txt
+          done
       - name: push to the logs branch
         run: |
           set +e

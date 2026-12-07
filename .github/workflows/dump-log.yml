@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 env:
-  RID: "47774430362"
+  RID: "47786824361"
 
 jobs:
   dump:
@@ -29,13 +29,20 @@ jobs:
             "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID/logs" -o logs.zip
           wc -c logs.zip >> out.txt
           unzip -q -o logs.zip -d logs
-          ls logs/build >> out.txt
-          f="logs/build/10_Build kernel.txt"
-          sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
-          wc -l "$f" >> out.txt
-          L=$(grep -n 'make\[1\]: \*\*\*' "$f" | head -1 | cut -d: -f1)
-          echo "marker=$L" >> out.txt
-          sed -n "$((L-170)),$((L+6))p" "$f" >> out.txt
+          ls logs >> out.txt
+          f=""
+          for c in "logs/build/10_Build kernel.txt" "logs/build/11_Build kernel.txt" "logs/build/12_Build kernel.txt" "logs/build/13_Build kernel.txt" "logs/build/14_Build kernel.txt"; do
+            if [ -f "$c" ]; then f="$c"; break; fi
+          done
+          echo "picked=$f" >> out.txt
+          if [ -z "$f" ]; then ls -la logs/build >> out.txt; fi
+          if [ -n "$f" ]; then
+            sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
+            wc -l "$f" >> out.txt
+            L=$(grep -n 'make\[1\]: \*\*\*' "$f" | head -1 | cut -d: -f1)
+            echo "marker=$L" >> out.txt
+            if [ -n "$L" ]; then sed -n "$((L-200)),$((L+6))p" "$f" >> out.txt; else tail -300 "$f" >> out.txt; fi
+          fi
       - name: push to the logs branch
         run: |
           set +e

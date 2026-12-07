@@ -988,3 +988,19 @@ M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
 commit_rc=0
 From https://github.com/SevenStar77777/UniXNU-rmx1901
  * branch            main       -> FETCH_HEAD
+head=b819c4f
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn 8c3e2afe7411de0275cb0a1174d8fcf9 want 8c3e2afe7411de0275cb0a1174d8fcf9 bytes=68960
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn ade1d910aa84dc936e51a620d930a286 want ade1d910aa84dc936e51a620d930a286 bytes=79324
+copied=1
+8c3e2afe7411de0275cb0a1174d8fcf9  patches/package/rmx1901-cryptex-m44.patch
+ade1d910aa84dc936e51a620d930a286  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 19b0004] patch: m103 sends the rmx trace lines through boot_progress_putc
+ 1 file changed, 110 insertions(+), 54 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD

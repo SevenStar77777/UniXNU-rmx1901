@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 env:
-  RID: "47853668699"
+  RID: "47858979776"
 
 jobs:
   dump:
@@ -21,7 +21,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: pull the failed run log
+      - name: pull the run log
         run: |
           set +e
           : > out.txt
@@ -31,7 +31,7 @@ jobs:
           for f in logs/build/*.txt; do
             sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
           done
-          echo "======build kernel step======" >> out.txt
+          echo "======build kernel step====" >> out.txt
           cat 'logs/build/10_Build kernel.txt' >> out.txt
       - name: push to the logs branch
         run: |

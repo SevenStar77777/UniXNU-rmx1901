@@ -1,15 +1,17 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m104
-note: m103 failed to build -- the RMXP macro landed inside #if CONFIG_SPTM in OSKext.cpp, so
-it vanished when that option is off. m104 moves it to namespace scope. Everything else is
-unchanged: every rmx trace line goes through boot_progress_putc instead of printf, so the
-console path is out of the picture.
+tag: rmx1901-m105-control
+note: this build is a control, not a fix. The xnu patch is set to the exact byte image that shipped
+as m92 (commit 1fdb367), which is the last kernel that reached 60s on this board: bsd_init ran,
+pid 1 forked, the data window came up, EX n=3521. Everything added afterwards (m93..m104) is absent.
+
+The point is to prove the anchor is still reproducible. If m105 also dies at 2.28s, then m92's 60s
+run was not the kernel at all (it was the arguments or the data volume state), and the bisect has to
+start from there instead.
 
 state:
-  m92 p117.img is the last image that reached 60s (bsd_init ran, pid1 forked, U=1).
-  m100: RMXN7/RMX8c/RMX9c/RMXAc/RMXBc printed, then nothing, no RMXI<.
-  m102: RMXN1/RMXN0 printed (skip on), then nothing, no RMXI<. Both die at 2.28s.
+  m92  p117.img  reached 60s, U=1, pid 17 tzinit
+  m104 p127.img  putc-only trace, flashed, 2.28s
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

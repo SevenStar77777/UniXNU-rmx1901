@@ -1,18 +1,18 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m99
-note: brackets IODTNVRAM::start (RMXN1..RMXN7) and initImageFormat (RMXD1/RMXD2), plus
-StartIOKitMatching (RMXM1/RMXM2) and IOPlatformExpertDevice::startIOServiceMatching (RMXM3/RMXM4).
-m98 had RMXA/RMXB/RMXI> /RMXI< in startCandidate but produced no RMXA at all: the tail went
-RMXKL< com.apple.kec.corecrypto -> 4 IONVRAM lines -> lockdown_mode off -> silence. So either
-the freeze is inside the NVRAM service start (probe/init path, before any candidate marker lands)
-or matching never reached a candidate. These markers tell which.
+tag: rmx1901-m100
+note: adds RMXJ (candidate name before each startCandidate), RMX8c/RMX9c/RMXAc/RMXBc
+around IODTNVRAM's options-common service (init/attach/start/return).
+m99 tail: RMXD1 -> RMXD2 -> RMXN6 -> RMXN7 -> lockdown_mode off -> silence.
+So IODTNVRAM::start reached the no_system label; what is left is the common service
+(init/attach/start) and the return, then startCandidate's RMXB/RMXI and the next candidate.
+RMXJ will also reveal which candidate the loop was on when it stalled.
 
 state:
   m92 p117.img is the last image that reached 60s (bsd_init ran, pid1 forked, U=1).
-  m96 removed the read-only revoke of gLoadedKextSummaries: kext abort gone, still frozen 2.29s.
-  m97 traced OSKext::load: freeze is not a kext load.
-  m98 traced IOService::startCandidate: no markers at all -> freeze is earlier.
+  m93-m95 kext summary bzero abort loop, m96 removed the read-only revoke, abort gone.
+  m97 OSKext::load trace: freeze is not a kext load. m98 startCandidate trace: none.
+  m99 bracketed IODTNVRAM::start: it enters, runs diags/notifier/image format, then stalls.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

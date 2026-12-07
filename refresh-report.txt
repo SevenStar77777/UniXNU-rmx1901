@@ -1192,3 +1192,29 @@ M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
 commit_rc=0
 From https://github.com/SevenStar77777/UniXNU-rmx1901
  * branch            main       -> FETCH_HEAD
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn 8c3e2afe7411de0275cb0a1174d8fcf9 want 8c3e2afe7411de0275cb0a1174d8fcf9 bytes=68960
+copied=1
+curl: (28) Connection timed out after 30000 milliseconds
+curl: (28) Connection timed out after 30002 milliseconds
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn a86b639147d595ec16bf0acae4b027fa want a86b639147d595ec16bf0acae4b027fa bytes=84290
+copied=1
+8c3e2afe7411de0275cb0a1174d8fcf9  patches/package/rmx1901-cryptex-m44.patch
+a86b639147d595ec16bf0acae4b027fa  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+24
+1
+1544:+#define RMXP(...) do { char _rmxb[192]; int _rmxn = snprintf(_rmxb, sizeof(_rmxb), __VA_ARGS__); \
+1554:+	RMXP("RMXN1 start-entry\n");
+1565:+			RMXP("RMXN0 nvram-start-skipped\n");
+1571:+	RMXP("RMXN2 after-super\n");
+1578:+	RMXP("RMXN3 controllerLock-ok\n");
+458:+			extern int rmx1901_data_mode, rmx1901_data_args_flags,
+464:+				rmx1901_data_args_flags = rmx_flagwords[rmx_i];
+1040:+int rmx1901_data_args_flags;
+1076:+	rmx1901_flagword = (uint64_t)(uint32_t)rmx1901_data_args_flags;
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 7988422] patch: m119 sweep the apfs data-mount mode and flag words
+ 1 file changed, 202 insertions(+), 77 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD

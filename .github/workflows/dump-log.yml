@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 env:
-  RID: "47858979776"
+  RID: "47896214958"
 
 jobs:
   dump:
@@ -32,11 +32,15 @@ jobs:
             | jq -r '[.artifacts[] | select(.name | test("logs"))][0].archive_download_url')
           curl -sL -H "$AUTH" "$ART" -o art.zip
           unzip -q -o art.zip -d art 2>/dev/null
+          ls -l art >> out.txt
           L=art/kernel-bootstrap.log
-          echo "======OSKext.cpo compile, raw window 325278..325430======" >> out.txt
-          sed -n '325278,325430p' "$L" >> out.txt
-          echo "======first 'error:' line after 325000======" >> out.txt
-          awk 'NR>325000 && /error:/ {print NR": "$0; c++; if (c>12) exit}' "$L" >> out.txt
+          echo "======bytes=$(wc -c < \"$L\")======" >> out.txt
+          echo "======error lines======" >> out.txt
+          grep -n "error:" "$L" | head -40 >> out.txt
+          echo "======patch/reject/ld lines======" >> out.txt
+          grep -n -E "patch|reject|does not apply|ld: |Undefined" "$L" | tail -40 >> out.txt
+          echo "======tail 100======" >> out.txt
+          tail -100 "$L" >> out.txt
       - name: push to the logs branch
         run: |
           set +e
@@ -44,6 +48,6 @@ jobs:
           git config user.email "ci@users.noreply.github.com"
           git checkout -q -B logs
           git add -f out.txt
-          git commit -q -m "log of run $RID oskext window"
+          git commit -q -m "log of run $RID m119"
           git push -f origin logs
           echo rc=$?

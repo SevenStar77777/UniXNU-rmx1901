@@ -30,8 +30,8 @@ jobs:
           unzip -q -o logs.zip -d logs 2>/dev/null
           f=logs/0_build.txt
           sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
-          echo "======context======" >> out.txt
-          grep -n -B45 "make\[1\]: \*\*\*" "$f" | sed -n '1,90p' >> out.txt
+          echo "======window 560-790======" >> out.txt
+          sed -n '560,790p' "$f" | grep -vE "^(20[0-9-]+T[0-9:.]+Z)?\s*AS " >> out.txt
       - name: push to the logs branch
         run: |
           set +e

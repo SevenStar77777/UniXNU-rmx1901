@@ -940,3 +940,19 @@ M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
 commit_rc=0
 From https://github.com/SevenStar77777/UniXNU-rmx1901
  * branch            main       -> FETCH_HEAD
+head=316a835
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn 8c3e2afe7411de0275cb0a1174d8fcf9 want 8c3e2afe7411de0275cb0a1174d8fcf9 bytes=68960
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 2e083f6b076f5a75d193ff3e41eb3001 want 2e083f6b076f5a75d193ff3e41eb3001 bytes=73492
+copied=1
+8c3e2afe7411de0275cb0a1174d8fcf9  patches/package/rmx1901-cryptex-m44.patch
+2e083f6b076f5a75d193ff3e41eb3001  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 73e4ff9] patch: m100 brackets NVRAM common service and lists candidates
+ 1 file changed, 40 insertions(+), 6 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD

@@ -1,19 +1,22 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m106-control
-note: the previous control attempt (47813520123) failed to link with 'symbol(s) not found', because
-only the xnu patch had been rolled back to m92 while the package patch was still the current one:
-its panel row 24 declares extern rmx1901_dev_bs_err / rmx1901_dev_bc_err / rmx1901_dev_read_err /
-rmx1901_dev_bs / rmx1901_dev_bc / rmx1901_dev_magic, the globals that the m93 bdev probe defines.
-With the probe gone, nothing defines them.
+tag: rmx1901-m107-svcprint
+note: single-variable test on top of the m92 anchor that just reached 61s on the panel (m106). The
+only addition is the four startCandidate prints from m98 (iokit/Kernel/IOService.cpp: RMXA before the
+userServer property check, RMXB after checkResources, RMXI> right before service->start(this), RMXI<
+right after). No bsd_init bdev probe, no IONVRAM prints, no OSKext change, no sleh change. Package
+patch is the m92 byte image d21754e4, so the panel keeps the sticky_mount / sticky_apfs rows.
 
-Both halves are now the m92 byte image: xnu 7e2d523a (15 segments) and package d21754e4 (the
-sticky_mount / sticky_apfs rows instead of the DEV row). Nothing from m93..m104 is present.
+question:
+  m100 and m102 print RMXI> s=... and then go silent, with IRQ=0 at 2.28s. m92 at the same point
+  prints nothing and keeps running to 61s. So is the freeze caused by the print itself (console /
+  kprintf path taken inside the matching loop), or by whatever m93..m104 added elsewhere?
 
-purpose:
-  m92 p117.img is the last kernel that reached 60s here (bsd_init ran, pid 1 forked, U=1). If this
-  rebuild also reaches 60s, the anchor reproduces and the m93..m104 range can be bisected. If it
-  dies at 2.28s, then m92's 60s was not the kernel at all and the bisect has to start elsewhere.
+expected:
+  - dies at 2.28s with RMXI> on screen and no RMXI<: the print at that site is the trigger, and the fix
+    is to move the trace off printf and onto boot_progress_putc behind the same lock the display uses.
+  - reaches 60s with RMXI> / RMXI< pairs scrolling: the anchor is fine and the freeze lives in the
+    other segments added between m93 and m104, which then get bisected one build at a time.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

@@ -1,26 +1,27 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m109-no-probe
-test: all the m104-era tracing, with the one m93 block removed. xnu = m104 patch (23 segments) minus
-  the bsd_init bdev probe (DKIOCGETBLOCKSIZE / DKIOCGETBLOCKCOUNT / buf_alloc + buf_strategy +
-  buf_biowait of block 0 / memcpy of the NXSB magic) minus the six rmx1901_dev_* globals in
-  bsd/dev/sweet_ufs.c; package = the m92 image d21754e4, so the panel keeps sticky_mount /
-  sticky_apfs rows and no DEV row. Verified locally: the patch applies clean to the base tree,
-  23 segments, zero rmx1901_dev_ references.
+tag: rmx1901-m110-cut-probe
+test: closest possible delta on the last kernel that compiled and linked cleanly today (m104, run
+  47780741622). Same 23-segment xnu patch and the same package image 8c3e2afe, with exactly one
+  block deleted: the m93 probe inside bsd_init, the one that asks /dev/ufsdata0 for DKIOCGETBLOCKSIZE,
+  DKIOCGETBLOCKCOUNT, then buf_alloc + buf_setblkno(0) + buf_setcount(4096) + buf_setflags(B_READ) +
+  buf_strategy + buf_biowait and memcpys the NXSB magic out of buf_dataptr. The six rmx1901_dev_*
+  globals stay defined (panel row 24 still links; it just never draws because bs_err keeps -999).
+  Verified locally: applies clean, 23 segments, zero buf_strategy references left.
 
-why:
-  m107 (m92 + only the four IOService prints) proved the startCandidate print is not the killer:
-  48s, IRQ=125730, procs=2, U=1, MiB=256, EX n=3521, apfs=0/0. Every version from m93 to m104 carried
-  the bdev probe, and every one of them died at 2.28s with IRQ=0 right after the lockdown notice that
-  bsd_init prints immediately before that block. A synchronous buf_strategy read of block 0 through
-  the pseudo-device, waited on with buf_biowait, is exactly the shape that hangs a boot with no
-  completion path. This build removes it and keeps everything else.
+why this shape:
+  m107 (m92 + the four IOService prints only) ran 48s, IRQ=125730, procs=2, U=1, MiB=256, apfs=0/0,
+  so the print at the matching site is innocent. Every version m93..m104 carried that bdev read, and
+  every one of them froze at 2.28s with IRQ=0 immediately after the lockdown notice that bsd_init
+  prints right before the block. A synchronous buf_strategy read waited on with buf_biowait, on a
+  pseudo-device with no completion path, is precisely a boot hang. m109 (which also dropped the
+  globals) failed to link, so this one keeps them.
 
 read the panel for:
-  - 40-60s and apfs rows moving: the probe was the killer, and the next build goes back to the
-    data-window / root mount work with the full m104 instrumentation still in place.
-  - 2.28s again: the killer is elsewhere in m94..m99 (sleh.c, OSKext.cpp, the IONVRAM trio) and the
-    next step is a two-segment bisect on those.
+  - 40-60s, apfs rows moving, no DEV row: the probe was the killer; the next build keeps this and
+    goes back to the data window / root mount work with all the m104 traces intact.
+  - 2.28s again: the killer is in m94..m99 (sleh.c, OSKext.cpp, the IONVRAM trio) and the next step
+    is a two-segment bisect there.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

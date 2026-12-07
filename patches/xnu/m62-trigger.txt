@@ -1,15 +1,19 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m105-control
-note: retry of run 47786824361, which was cancelled while still waiting for the macos-26-intel
-runner (only 0_build.txt existed, no compile step ever ran). Payload unchanged: the xnu patch is
-the exact byte image that shipped as m92 (commit 1fdb367), the last kernel that reached 60s on
-this board -- bsd_init ran, pid 1 forked, the data window came up, EX n=3521. Nothing from
-m93..m104 is present, and m104's putc trace is gone with it.
+tag: rmx1901-m106-control
+note: the previous control attempt (47813520123) failed to link with 'symbol(s) not found', because
+only the xnu patch had been rolled back to m92 while the package patch was still the current one:
+its panel row 24 declares extern rmx1901_dev_bs_err / rmx1901_dev_bc_err / rmx1901_dev_read_err /
+rmx1901_dev_bs / rmx1901_dev_bc / rmx1901_dev_magic, the globals that the m93 bdev probe defines.
+With the probe gone, nothing defines them.
 
-state:
-  m92  p117.img  reached 60s, U=1, pid 17 tzinit
-  m104 p127.img  putc-only trace, flashed, 2.28s
+Both halves are now the m92 byte image: xnu 7e2d523a (15 segments) and package d21754e4 (the
+sticky_mount / sticky_apfs rows instead of the DEV row). Nothing from m93..m104 is present.
+
+purpose:
+  m92 p117.img is the last kernel that reached 60s here (bsd_init ran, pid 1 forked, U=1). If this
+  rebuild also reaches 60s, the anchor reproduces and the m93..m104 range can be bisected. If it
+  dies at 2.28s, then m92's 60s was not the kernel at all and the bisect has to start elsewhere.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

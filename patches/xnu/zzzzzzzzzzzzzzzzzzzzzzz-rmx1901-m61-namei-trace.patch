@@ -1350,6 +1350,79 @@ index 8696353..357f8e2 100644
  	kfree_data(shared_files, files_count * sizeof(shared_files[0]));
  	kfree_data(mappings, mappings_count * sizeof(mappings[0]));
  	return kr;
+diff --git a/iokit/Kernel/IONVRAM.cpp b/iokit/Kernel/IONVRAM.cpp
+index 5830f06..ec8e0b5 100644
+--- a/iokit/Kernel/IONVRAM.cpp
++++ b/iokit/Kernel/IONVRAM.cpp
+@@ -1294,14 +1294,17 @@ IODTNVRAM::start(IOService *provider)
+ 	OSSharedPtr<OSNumber> version;
+ 
+ 	DEBUG_INFO("...\n");
++	printf("RMXN1 start-entry\n");
+ 
+ 	require(super::start(provider), fail);
++	printf("RMXN2 after-super\n");
+ 
+ 	// Check if our overridden init function was called
+ 	// If not, skip any additional initialization being done here.
+ 	// This is not an error we just need to successfully exit this function to allow
+ 	// AppleEFIRuntime to proceed and take over operation
+ 	require_action(_controllerLock != nullptr, no_common, DEBUG_INFO("x86 init\n"));
++	printf("RMXN3 controllerLock-ok\n");
+ 
+ 	_diags = new IODTNVRAMDiags;
+ 	if (!_diags || !_diags->init()) {
+@@ -1323,6 +1326,7 @@ IODTNVRAM::start(IOService *provider)
+ 		goto fail;
+ 	}
+ 
++	printf("RMXN4 diags-started\n");
+ 	_notifier = new IODTNVRAMPlatformNotifier;
+ 	if (!_notifier || !_notifier->init()) {
+ 		DEBUG_ERROR("Unable to create/init the notifier service\n");
+@@ -1345,7 +1349,9 @@ IODTNVRAM::start(IOService *provider)
+ 
+ 	// This will load the proxied variable data which will call back into
+ 	// IODTNVRAM for the variable sets which will also update the system/common services
++	printf("RMXN5 notifier-started\n");
+ 	initImageFormat();
++	printf("RMXN6 image-format-done\n");
+ 
+ 	version = OSNumber::withNumber(_format->getVersion(), 32);
+ 	_diags->setProperty(kCurrentNVRAMVersionKey, version.get());
+@@ -1376,6 +1382,7 @@ IODTNVRAM::start(IOService *provider)
+ 	}
+ 
+ no_system:
++	printf("RMXN7 system-service-path-done\n");
+ 	_commonService = new IODTNVRAMVariables;
+ 
+ 	if (!_commonService || !_commonService->init(gAppleNVRAMGuid, _format->getSystemPartitionActive())) {
+@@ -1449,7 +1456,9 @@ skip:
+ 		require_action(_format, skip, panic("IONVRAMCHRPHandler creation failed\n"));
+ 	}
+ 
++	printf("RMXD1 before-unserialize\n");
+ 	_format->unserializeVariables();
++	printf("RMXD2 after-unserialize\n");
+ 
+ 	dumpDict(_varDict.get());
+ 
+diff --git a/iokit/Kernel/IOPlatformExpert.cpp b/iokit/Kernel/IOPlatformExpert.cpp
+index d0149a6..1f580de 100644
+--- a/iokit/Kernel/IOPlatformExpert.cpp
++++ b/iokit/Kernel/IOPlatformExpert.cpp
+@@ -2093,8 +2093,10 @@ IOPlatformExpertDevice::startIOServiceMatching(void)
+ 	if (!workLoop) {
+ 		return false;
+ 	}
++	printf("RMXM3 workloop-ok\n");
+ 
+ 	registerService();
++	printf("RMXM4 registered\n");
+ 
+ 	return true;
+ }
 diff --git a/iokit/Kernel/IOService.cpp b/iokit/Kernel/IOService.cpp
 index 4903e7d..4822e33 100644
 --- a/iokit/Kernel/IOService.cpp
@@ -1381,6 +1454,20 @@ index 4903e7d..4822e33 100644
  
  	if (recordTime) {
  		clock_get_uptime(&endTime);
+diff --git a/iokit/Kernel/IOStartIOKit.cpp b/iokit/Kernel/IOStartIOKit.cpp
+index d74c063..c479e5c 100644
+--- a/iokit/Kernel/IOStartIOKit.cpp
++++ b/iokit/Kernel/IOStartIOKit.cpp
+@@ -182,7 +182,9 @@ StartIOKitMatching(void)
+ {
+ 	SOCD_TRACE_XNU(START_IOKIT);
+ 	assert(gRootNub != NULL);
++	printf("RMXM1 startiokitmatching-entry\n");
+ 	bool ok = gRootNub->startIOServiceMatching();
++	printf("RMXM2 startiokitmatching-ret ok=%d\n", (int)ok);
+ 	if (__improbable(!ok)) {
+ 		panic("Failed to start IOService matching");
+ 	}
 diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp
 index becc2f5..61dccbf 100644
 --- a/libkern/c++/OSKext.cpp

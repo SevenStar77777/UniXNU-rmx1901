@@ -1,13 +1,11 @@
 rmx1901 kernel dispatch
 
 tag: rmx1901-m105-control
-note: this build is a control, not a fix. The xnu patch is set to the exact byte image that shipped
-as m92 (commit 1fdb367), which is the last kernel that reached 60s on this board: bsd_init ran,
-pid 1 forked, the data window came up, EX n=3521. Everything added afterwards (m93..m104) is absent.
-
-The point is to prove the anchor is still reproducible. If m105 also dies at 2.28s, then m92's 60s
-run was not the kernel at all (it was the arguments or the data volume state), and the bisect has to
-start from there instead.
+note: retry of run 47786824361, which was cancelled while still waiting for the macos-26-intel
+runner (only 0_build.txt existed, no compile step ever ran). Payload unchanged: the xnu patch is
+the exact byte image that shipped as m92 (commit 1fdb367), the last kernel that reached 60s on
+this board -- bsd_init ran, pid 1 forked, the data window came up, EX n=3521. Nothing from
+m93..m104 is present, and m104's putc trace is gone with it.
 
 state:
   m92  p117.img  reached 60s, U=1, pid 17 tzinit

@@ -1668,22 +1668,23 @@ index 92142f7..68d1dd9 100644
  			// attempt the work anyway...
  		}
 diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp
-index becc2f5..575027f 100644
+index becc2f5..2f68f76 100644
 --- a/libkern/c++/OSKext.cpp
 +++ b/libkern/c++/OSKext.cpp
-@@ -89,6 +89,11 @@ extern "C" {
+@@ -28,6 +28,12 @@
  
- #if CONFIG_SPTM
- #include <arm64/sptm/sptm.h>
+ #define IOKIT_ENABLE_SHARED_PTR
+ 
 +
 +/* rmx1901: console text that never goes through printf. */
 +extern "C" void boot_progress_putc(char);
 +#define RMXP(...) do { char _rmxb[192]; int _rmxn = snprintf(_rmxb, sizeof(_rmxb), __VA_ARGS__); \
 +	for (int _rmxi = 0; _rmxi < _rmxn && _rmxi < (int)sizeof(_rmxb); ++_rmxi) boot_progress_putc(_rmxb[_rmxi]); } while (0)
- #endif
- 
- #if PRAGMA_MARK
-@@ -6464,6 +6469,7 @@ OSKext::load(
++
+ extern "C" {
+ #include <string.h>
+ #include <kern/clock.h>
+@@ -6464,6 +6470,7 @@ OSKext::load(
  	OSReturn             result                       = kOSReturnError;
  	OSKextExcludeLevel   dependenciesStartOpt         = startOpt;
  	OSKextExcludeLevel   dependenciesStartMatchingOpt = startMatchingOpt;
@@ -1691,7 +1692,7 @@ index becc2f5..575027f 100644
  	unsigned int         i, count;
  	Boolean              alreadyLoaded                = false;
  	OSKext             * lastLoadedKext               = NULL;        // do not release
-@@ -6831,6 +6837,7 @@ finish:
+@@ -6831,6 +6838,7 @@ finish:
  		queueKextNotification(kKextRequestPredicateLoadNotification,
  		    OSDynamicCast(OSString, bundleID.get()), getDextUniqueID());
  	}
@@ -1699,7 +1700,7 @@ index becc2f5..575027f 100644
  	return result;
  }
  
-@@ -16407,6 +16414,9 @@ OSKext::updateLoadedKextSummaries(void)
+@@ -16407,6 +16415,9 @@ OSKext::updateLoadedKextSummaries(void)
  	/* Populate the summary header.
  	 */
  
@@ -1709,7 +1710,7 @@ index becc2f5..575027f 100644
  	bzero(summaryHeader, summarySize);
  	summaryHeader->version = kOSKextLoadedKextSummaryVersion;
  	summaryHeader->entry_size = sizeof(OSKextLoadedKextSummary);
-@@ -16454,10 +16464,15 @@ OSKext::updateLoadedKextSummaries(void)
+@@ -16454,10 +16465,15 @@ OSKext::updateLoadedKextSummaries(void)
  	start = (vm_map_offset_t) summaryHeader;
  	end = start + summarySize;
  

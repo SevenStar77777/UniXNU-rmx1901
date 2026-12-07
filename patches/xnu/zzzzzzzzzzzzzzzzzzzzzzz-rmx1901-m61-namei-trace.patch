@@ -1350,6 +1350,37 @@ index 8696353..357f8e2 100644
  	kfree_data(shared_files, files_count * sizeof(shared_files[0]));
  	kfree_data(mappings, mappings_count * sizeof(mappings[0]));
  	return kr;
+diff --git a/iokit/Kernel/IOService.cpp b/iokit/Kernel/IOService.cpp
+index 4903e7d..4822e33 100644
+--- a/iokit/Kernel/IOService.cpp
++++ b/iokit/Kernel/IOService.cpp
+@@ -4768,6 +4768,8 @@ IOService::startCandidate( IOService * service )
+ 	userServer = NULL;
+ 	obj = service->copyProperty(gIOUserServerNameKey);
+ 
++	printf("RMXA s=%s p=%s\n", service->getName(), getName());
++
+ 	if (obj && (this == gIOResources)) {
+ 		ok = false;
+ 	} else {
+@@ -4784,6 +4786,7 @@ IOService::startCandidate( IOService * service )
+ 		// stall for any driver resources
+ 		service->checkResources();
+ 	}
++	printf("RMXB s=%s\n", service->getName());
+ 	ph = false;
+ 	{
+ 		OSString       * bundleID;
+@@ -4927,7 +4930,9 @@ IOService::startCandidate( IOService * service )
+ 		clock_get_uptime(&startTime);
+ 	}
+ 
++	printf("RMXI> s=%s p=%s\n", service->getName(), getName());
+ 	ok = service->start(this);
++	printf("RMXI< s=%s ok=%d\n", service->getName(), (int)ok);
+ 
+ 	if (recordTime) {
+ 		clock_get_uptime(&endTime);
 diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp
 index becc2f5..61dccbf 100644
 --- a/libkern/c++/OSKext.cpp

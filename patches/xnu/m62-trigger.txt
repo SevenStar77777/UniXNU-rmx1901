@@ -13,6 +13,8 @@ note: m118 booted with a self-consistent mkapfs container carrying APFS_VOL_ROLE
   (the offset theory), #2 our 0x10=0 0x18=0 (control, expect ENOENT), #3 our 0x10=1 0x18=0 (m118 shape,
   expect ENOENT), #4 our 0x10=1 0x18=1. A success parks the attempt index in the stage, so DM=5..8 names
   the winner and DM=4 with code 2 means all four answered ENOENT, i.e. the offset is not the answer.
+  It ships as patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m119-mode-offsets.patch, i.e. a 24-z name that
+  sorts after the m61 patch and before the 16b patch, which the gate requires to stay the glob last.
   Package unchanged 8c3e2afe.
 
 build:

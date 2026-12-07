@@ -1,22 +1,26 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m107-svcprint
-note: single-variable test on top of the m92 anchor that just reached 61s on the panel (m106). The
-only addition is the four startCandidate prints from m98 (iokit/Kernel/IOService.cpp: RMXA before the
-userServer property check, RMXB after checkResources, RMXI> right before service->start(this), RMXI<
-right after). No bsd_init bdev probe, no IONVRAM prints, no OSKext change, no sleh change. Package
-patch is the m92 byte image d21754e4, so the panel keeps the sticky_mount / sticky_apfs rows.
+tag: rmx1901-m108-m93exact
+test: the m93 pair, byte for byte, as the single variable on top of the anchor that just proved good
+  (m107 = m92 plus only the four IOService prints reached 48s, IRQ=125730, procs=2, U=1, MiB=256,
+  EX n=3521, apfs=0/0). m93 adds exactly one behaviour to m92: inside bsd_init, after the DEVFS
+  block and right after the rmx_data_mount / vnode_lookup("/dev/ufsdata0") probe, it asks the device
+  the three questions apfs asks - DKIOCGETBLOCKSIZE, DKIOCGETBLOCKCOUNT, then buf_alloc +
+  buf_setblkno(0) + buf_setcount(4096) + buf_setflags(B_READ) + buf_strategy + buf_biowait, and
+  memcpy of the NXSB magic from buf_dataptr + dataoffset + 32 (six new globals in
+  bsd/dev/sweet_ufs.c, six externs in the panel row 24). Everything else in m93 is m92.
 
-question:
-  m100 and m102 print RMXI> s=... and then go silent, with IRQ=0 at 2.28s. m92 at the same point
-  prints nothing and keeps running to 61s. So is the freeze caused by the print itself (console /
-  kprintf path taken inside the matching loop), or by whatever m93..m104 added elsewhere?
+why this one:
+  m100 and m102 both stop at 2.28s with IRQ=0, and their last console line is the lockdown-mode
+  notice that bsd_init prints just before this block. m107 has no probe and runs on. If m93 also
+  stops there, the probe is the killer - a synchronous buf_strategy read of block 0 through the
+  pseudo-device with no completion path - and every version from m93 to m104 carried it, which is
+  exactly why the whole range froze at the same instant.
 
-expected:
-  - dies at 2.28s with RMXI> on screen and no RMXI<: the print at that site is the trigger, and the fix
-    is to move the trace off printf and onto boot_progress_putc behind the same lock the display uses.
-  - reaches 60s with RMXI> / RMXI< pairs scrolling: the anchor is fine and the freeze lives in the
-    other segments added between m93 and m104, which then get bisected one build at a time.
+read the panel for:
+  - DEADLINE EXCEEDED with time around 2-3s and no DEV row: probe blocked, never returned.
+  - DEADLINE EXCEEDED with time 40-60s and a DEV row showing bs/bc/rd/mg: probe returned, culprit is
+    somewhere else in m94..m99 (sleh.c, OSKext.cpp, the IONVRAM trio).
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

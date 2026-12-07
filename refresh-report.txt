@@ -1057,3 +1057,18 @@ M  patches/package/rmx1901-cryptex-m44.patch
 commit_rc=0
 From https://github.com/SevenStar77777/UniXNU-rmx1901
  * branch            main       -> FETCH_HEAD
+head=9621d7e
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn d21754e4015648022c1888836d293390 want d21754e4015648022c1888836d293390 bytes=70592
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 06ff63bae88a7375b0133fac1a4ea832 want 06ff63bae88a7375b0133fac1a4ea832 bytes=63517
+copied=1
+d21754e4015648022c1888836d293390  patches/package/rmx1901-cryptex-m44.patch
+06ff63bae88a7375b0133fac1a4ea832  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+xnu_patch_segments=16(sa-bsbd-tier)
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 58edf18] patch: m92 anchor plus the four startCandidate prints only
+ 1 file changed, 31 insertions(+)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD

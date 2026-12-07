@@ -11,6 +11,8 @@ name: chain33 gate build publish
 # touches nothing that can change the kernel.
 # The last patch is ordered by glob, not by git apply --check, because the files it
 # edits are created or rewritten by the series itself during the build.
+# m119: the patches-only pushes stopped producing runs, so this workflow-file edit is
+# also the trivial way to re-arm the chain by hand.
 on:
   push:
     branches: [main]

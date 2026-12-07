@@ -28,32 +28,21 @@ jobs:
           API="https://api.github.com/repos/${{ github.repository }}"
           AUTH="Authorization: token $GH_TOKEN"
           ACC="Accept: application/vnd.github+json"
-          curl -sL -H "$AUTH" -H "$ACC" "$API/actions/runs/$RID/logs" -o logs.zip
-          unzip -q -o logs.zip -d logs 2>/dev/null
-          for f in logs/build/*.txt; do
-            sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
-          done
-          echo "======build kernel step (m113)======" >> out.txt
-          cat 'logs/build/10_Build kernel.txt' >> out.txt
-          echo "======artifacts on the run======" >> out.txt
-          curl -s -H "$AUTH" -H "$ACC" "$API/actions/runs/$RID/artifacts" \
-            | jq -r '.artifacts[] | "\(.name) \(.size_in_bytes) \(.archive_download_url)"' >> out.txt
           ART=$(curl -s -H "$AUTH" -H "$ACC" "$API/actions/runs/$RID/artifacts" \
             | jq -r '[.artifacts[] | select(.name | test("logs"))][0].archive_download_url')
-          echo "logs artifact url: $ART" >> out.txt
-          if [ -n "$ART" ] && [ "$ART" != "null" ]; then
-            curl -sL -H "$AUTH" "$ART" -o art.zip
-            unzip -q -o art.zip -d art 2>/dev/null
-            ls -l art >> out.txt
-            echo "======grep error lines in every .log======" >> out.txt
-            grep -nH -iE "error:|undefined|Undefined symbols|ld: |cannot open|No space|Killed|command not found|: No such file" art/*.log 2>/dev/null | head -80 >> out.txt
-            echo "======tail of the xnu build log (last 60)======" >> out.txt
-            for f in art/*build*.log art/*xnu*.log; do
-              [ -f "$f" ] || continue
-              echo "--- $f ($(wc -l < "$f") lines)" >> out.txt
-              tail -60 "$f" >> out.txt
-            done
-          fi
+          curl -sL -H "$AUTH" "$ART" -o art.zip
+          unzip -q -o art.zip -d art 2>/dev/null
+          L=art/kernel-bootstrap.log
+          echo "======bootstrap log size: $(wc -l < "$L") lines======" >> out.txt
+          echo "======error-shaped lines======" >> out.txt
+          grep -nE "^\s*(make|ld|clang|python3|unixnu)[^|]*(Error|error|failed)|\*\*\*|Undefined|undefined symbol|No such file|cannot" "$L" \
+            | grep -v "warning:" | tail -40 >> out.txt
+          echo "======last LDFILELIST context======" >> out.txt
+          N=$(grep -n "LDFILELIST bsd" "$L" | tail -1 | cut -d: -f1)
+          echo "LDFILELIST bsd at line $N" >> out.txt
+          if [ -n "$N" ]; then sed -n "$((N-45)),$((N+3))p" "$L" >> out.txt; fi
+          echo "======tail 30======" >> out.txt
+          tail -30 "$L" >> out.txt
       - name: push to the logs branch
         run: |
           set +e

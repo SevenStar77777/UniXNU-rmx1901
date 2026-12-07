@@ -1397,17 +1397,32 @@ index 8696353..357f8e2 100644
  	kfree_data(mappings, mappings_count * sizeof(mappings[0]));
  	return kr;
 diff --git a/iokit/Kernel/IONVRAM.cpp b/iokit/Kernel/IONVRAM.cpp
-index 5830f06..84131f4 100644
+index 5830f06..18d973a 100644
 --- a/iokit/Kernel/IONVRAM.cpp
 +++ b/iokit/Kernel/IONVRAM.cpp
-@@ -1294,14 +1294,24 @@ IODTNVRAM::start(IOService *provider)
+@@ -38,6 +38,7 @@
+ #include <IOKit/IOKitKeysPrivate.h>
+ #include <IOKit/IOBSD.h>
+ #include <kern/debug.h>
++#include <pexpert/pexpert.h>
+ #include <os/system_event_log.h>
+ #include <sys/csr.h>
+ 
+@@ -1294,14 +1295,31 @@ IODTNVRAM::start(IOService *provider)
  	OSSharedPtr<OSNumber> version;
  
  	DEBUG_INFO("...\n");
 +	printf("RMXN1 start-entry\n");
 +	{
-+		extern int rmx1901_nvram_bypass(void);
-+		if (rmx1901_nvram_bypass()) {
++		static int rmx_skip_nvram = -1;
++		if (rmx_skip_nvram < 0) {
++			int v = 0;
++			rmx_skip_nvram = 0;
++			if (PE_parse_boot_argn("rmx1901-skip-nvram", &v, sizeof(v)) && v != 0) {
++				rmx_skip_nvram = 1;
++			}
++		}
++		if (rmx_skip_nvram) {
 +			printf("RMXN0 nvram-start-skipped\n");
 +			return false;
 +		}
@@ -1425,7 +1440,7 @@ index 5830f06..84131f4 100644
  
  	_diags = new IODTNVRAMDiags;
  	if (!_diags || !_diags->init()) {
-@@ -1323,6 +1333,7 @@ IODTNVRAM::start(IOService *provider)
+@@ -1323,6 +1341,7 @@ IODTNVRAM::start(IOService *provider)
  		goto fail;
  	}
  
@@ -1433,7 +1448,7 @@ index 5830f06..84131f4 100644
  	_notifier = new IODTNVRAMPlatformNotifier;
  	if (!_notifier || !_notifier->init()) {
  		DEBUG_ERROR("Unable to create/init the notifier service\n");
-@@ -1345,7 +1356,9 @@ IODTNVRAM::start(IOService *provider)
+@@ -1345,7 +1364,9 @@ IODTNVRAM::start(IOService *provider)
  
  	// This will load the proxied variable data which will call back into
  	// IODTNVRAM for the variable sets which will also update the system/common services
@@ -1443,7 +1458,7 @@ index 5830f06..84131f4 100644
  
  	version = OSNumber::withNumber(_format->getVersion(), 32);
  	_diags->setProperty(kCurrentNVRAMVersionKey, version.get());
-@@ -1376,6 +1389,7 @@ IODTNVRAM::start(IOService *provider)
+@@ -1376,6 +1397,7 @@ IODTNVRAM::start(IOService *provider)
  	}
  
  no_system:
@@ -1451,7 +1466,7 @@ index 5830f06..84131f4 100644
  	_commonService = new IODTNVRAMVariables;
  
  	if (!_commonService || !_commonService->init(gAppleNVRAMGuid, _format->getSystemPartitionActive())) {
-@@ -1385,6 +1399,7 @@ no_system:
+@@ -1385,6 +1407,7 @@ no_system:
  	}
  
  	_commonService->setName("options-common");
@@ -1459,7 +1474,7 @@ index 5830f06..84131f4 100644
  
  	if (!_commonService->attach(this)) {
  		DEBUG_ERROR("Unable to attach the common service!\n");
-@@ -1392,14 +1407,17 @@ no_system:
+@@ -1392,14 +1415,17 @@ no_system:
  		goto no_common;
  	}
  
@@ -1477,7 +1492,7 @@ index 5830f06..84131f4 100644
  	return true;
  
  fail:
-@@ -1449,7 +1467,9 @@ skip:
+@@ -1449,7 +1475,9 @@ skip:
  		require_action(_format, skip, panic("IONVRAMCHRPHandler creation failed\n"));
  	}
  
@@ -1574,16 +1589,37 @@ index d74c063..c479e5c 100644
  		panic("Failed to start IOService matching");
  	}
 diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
-index 92142f7..cf31398 100644
+index 92142f7..68d1dd9 100644
 --- a/iokit/bsddev/IOKitBSDInit.cpp
 +++ b/iokit/bsddev/IOKitBSDInit.cpp
-@@ -630,7 +630,8 @@ IOSetRecoveryBoot(bsd_bootfail_mode_t mode, uuid_t volume_uuid, boolean_t reboot
+@@ -38,6 +38,21 @@
+ 
+ extern "C" {
+ #include <libkern/amfi/amfi.h>
++#include <pexpert/pexpert.h>
++static bool
++rmx_skip_nvram_probe(void)
++{
++	static int cached = -1;
++	if (cached < 0) {
++		int v = 0;
++		cached = 0;
++		if (PE_parse_boot_argn("rmx1901-skip-nvram", &v, sizeof(v)) && v != 0) {
++			cached = 1;
++		}
++	}
++	return cached != 0;
++}
++
+ #include <sys/codesign.h>
+ #include <sys/code_signing.h>
+ #include <vm/pmap.h>
+@@ -630,7 +645,7 @@ IOSetRecoveryBoot(bsd_bootfail_mode_t mode, uuid_t volume_uuid, boolean_t reboot
  		}
  
  		// Wait for NVRAM to be writable...
 -		if (!IOServiceWaitForMatchingResource("IONVRAM", UINT64_MAX)) {
-+		extern int rmx1901_nvram_bypass(void);
-+		if (!rmx1901_nvram_bypass() && !IOServiceWaitForMatchingResource("IONVRAM", UINT64_MAX)) {
++		if (!rmx_skip_nvram_probe() && !IOServiceWaitForMatchingResource("IONVRAM", UINT64_MAX)) {
  			IOLog("Failed to wait for IONVRAM service.\n");
  			// attempt the work anyway...
  		}

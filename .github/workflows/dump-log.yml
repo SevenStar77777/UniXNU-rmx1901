@@ -33,12 +33,10 @@ jobs:
           curl -sL -H "$AUTH" "$ART" -o art.zip
           unzip -q -o art.zip -d art 2>/dev/null
           L=art/kernel-bootstrap.log
-          echo "======OSKext.cpo failure context======" >> out.txt
-          N=$(grep -n "OSKext.cpo" "$L" | head -1 | cut -d: -f1)
-          echo "first OSKext.cpo line: $N" >> out.txt
-          if [ -n "$N" ]; then sed -n "$((N-70)),$((N+5))p" "$L" >> out.txt; fi
-          echo "======any real diagnostics before line 327240======" >> out.txt
-          sed -n '327150,327245p' "$L" | grep -vE "^\s*[0-9]+ \||^\s*\|" | tail -40 >> out.txt
+          echo "======OSKext.cpo compile, raw window 325278..325430======" >> out.txt
+          sed -n '325278,325430p' "$L" >> out.txt
+          echo "======first 'error:' line after 325000======" >> out.txt
+          awk 'NR>325000 && /error:/ {print NR": "$0; c++; if (c>12) exit}' "$L" >> out.txt
       - name: push to the logs branch
         run: |
           set +e
@@ -46,6 +44,6 @@ jobs:
           git config user.email "ci@users.noreply.github.com"
           git checkout -q -B logs
           git add -f out.txt
-          git commit -q -m "log of run $RID oskext"
+          git commit -q -m "log of run $RID oskext window"
           git push -f origin logs
           echo rc=$?

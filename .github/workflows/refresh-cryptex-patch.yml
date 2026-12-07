@@ -33,18 +33,18 @@ jobs:
             echo "copied=0"; return 1
           }
           fetch "https://aka.doubaocdn.com/s/uo5IOnzFJc" "8c3e2afe7411de0275cb0a1174d8fcf9" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/VoYjmZmgTV" "a86b639147d595ec16bf0acae4b027fa" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/5cg1ilBPiA" "f204c37b73aa10abb34e2834503ac874" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           md5sum patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           grep -c '^diff --git' patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           grep -c 'buf_strategy' patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
-          grep -n 'RMXP' patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch | head -5
           grep -n 'rmx1901_data_args_flags' patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch | head -5
           grep -n 'native_apfs_registered' patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch | head -8
+          grep -c 'kern_exit' patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m119 sweep the apfs data-mount mode and flag words"; echo "commit_rc=$?"
+          git commit -m "patch: m119b rebuild from the m116 base (worktree had drifted)"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase --autostash origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

@@ -774,6 +774,52 @@ index 6f93e15..1122355 100644
  	psignal_internal(p, NULL, NULL, 0, SIGKILL, signal_reason);
  }
  
+diff --git a/bsd/kern/lockdown_mode.c b/bsd/kern/lockdown_mode.c
+index 8ffa1ae..49e3bee 100644
+--- a/bsd/kern/lockdown_mode.c
++++ b/bsd/kern/lockdown_mode.c
+@@ -25,6 +25,7 @@
+ #include <sys/lockdown_mode.h>
+ #include <IOKit/IOPlatformExpert.h>
+ #include <IOKit/IOKitKeysPrivate.h>
++#include <pexpert/pexpert.h>
+ 
+ static const char * kLockdownModeNVRAMVariableKey = kIOKitSystemGUID ":ldm";
+ 
+@@ -35,6 +36,22 @@ static LCK_MTX_DECLARE(lockdown_mode_init_mtx, &lockdown_mode_init_lck_grp);
+ 
+ static int lockdown_mode_init_done = 0;
+ 
++/* rmx1901: a board without a usable NVRAM service can boot with this on. */
++int
++rmx1901_nvram_bypass(void)
++{
++	static int cached = -1;
++	if (cached < 0) {
++		int v = 0;
++		if (PE_parse_boot_argn("rmx1901-skip-nvram", &v, sizeof(v)) && v != 0) {
++			cached = 1;
++		} else {
++			cached = 0;
++		}
++	}
++	return cached;
++}
++
+ int lockdown_mode_state = 0;
+ 
+ SYSCTL_DECL(_security_mac);
+@@ -44,7 +61,9 @@ __startup_func
+ void
+ lockdown_mode_init(void)
+ {
+-	if (!PEReadNVRAMBooleanProperty(kLockdownModeNVRAMVariableKey, &lockdown_mode_state)) {
++	if (rmx1901_nvram_bypass()) {
++		lockdown_mode_state = 0;
++	} else if (!PEReadNVRAMBooleanProperty(kLockdownModeNVRAMVariableKey, &lockdown_mode_state)) {
+ 		printf("lockdown_mode: error getting state from nvram\n");
+ 	}
+ 	printf("lockdown_mode: lockdown mode in nvram is %s\n", lockdown_mode_state ? "on" : "off");
 diff --git a/bsd/kern/sys_generic.c b/bsd/kern/sys_generic.c
 index f229fc1..5a9c30f 100644
 --- a/bsd/kern/sys_generic.c
@@ -1351,14 +1397,21 @@ index 8696353..357f8e2 100644
  	kfree_data(mappings, mappings_count * sizeof(mappings[0]));
  	return kr;
 diff --git a/iokit/Kernel/IONVRAM.cpp b/iokit/Kernel/IONVRAM.cpp
-index 5830f06..b6b0203 100644
+index 5830f06..84131f4 100644
 --- a/iokit/Kernel/IONVRAM.cpp
 +++ b/iokit/Kernel/IONVRAM.cpp
-@@ -1294,14 +1294,17 @@ IODTNVRAM::start(IOService *provider)
+@@ -1294,14 +1294,24 @@ IODTNVRAM::start(IOService *provider)
  	OSSharedPtr<OSNumber> version;
  
  	DEBUG_INFO("...\n");
 +	printf("RMXN1 start-entry\n");
++	{
++		extern int rmx1901_nvram_bypass(void);
++		if (rmx1901_nvram_bypass()) {
++			printf("RMXN0 nvram-start-skipped\n");
++			return false;
++		}
++	}
  
  	require(super::start(provider), fail);
 +	printf("RMXN2 after-super\n");
@@ -1372,7 +1425,7 @@ index 5830f06..b6b0203 100644
  
  	_diags = new IODTNVRAMDiags;
  	if (!_diags || !_diags->init()) {
-@@ -1323,6 +1326,7 @@ IODTNVRAM::start(IOService *provider)
+@@ -1323,6 +1333,7 @@ IODTNVRAM::start(IOService *provider)
  		goto fail;
  	}
  
@@ -1380,7 +1433,7 @@ index 5830f06..b6b0203 100644
  	_notifier = new IODTNVRAMPlatformNotifier;
  	if (!_notifier || !_notifier->init()) {
  		DEBUG_ERROR("Unable to create/init the notifier service\n");
-@@ -1345,7 +1349,9 @@ IODTNVRAM::start(IOService *provider)
+@@ -1345,7 +1356,9 @@ IODTNVRAM::start(IOService *provider)
  
  	// This will load the proxied variable data which will call back into
  	// IODTNVRAM for the variable sets which will also update the system/common services
@@ -1390,7 +1443,7 @@ index 5830f06..b6b0203 100644
  
  	version = OSNumber::withNumber(_format->getVersion(), 32);
  	_diags->setProperty(kCurrentNVRAMVersionKey, version.get());
-@@ -1376,6 +1382,7 @@ IODTNVRAM::start(IOService *provider)
+@@ -1376,6 +1389,7 @@ IODTNVRAM::start(IOService *provider)
  	}
  
  no_system:
@@ -1398,7 +1451,7 @@ index 5830f06..b6b0203 100644
  	_commonService = new IODTNVRAMVariables;
  
  	if (!_commonService || !_commonService->init(gAppleNVRAMGuid, _format->getSystemPartitionActive())) {
-@@ -1385,6 +1392,7 @@ no_system:
+@@ -1385,6 +1399,7 @@ no_system:
  	}
  
  	_commonService->setName("options-common");
@@ -1406,7 +1459,7 @@ index 5830f06..b6b0203 100644
  
  	if (!_commonService->attach(this)) {
  		DEBUG_ERROR("Unable to attach the common service!\n");
-@@ -1392,14 +1400,17 @@ no_system:
+@@ -1392,14 +1407,17 @@ no_system:
  		goto no_common;
  	}
  
@@ -1424,7 +1477,7 @@ index 5830f06..b6b0203 100644
  	return true;
  
  fail:
-@@ -1449,7 +1460,9 @@ skip:
+@@ -1449,7 +1467,9 @@ skip:
  		require_action(_format, skip, panic("IONVRAMCHRPHandler creation failed\n"));
  	}
  
@@ -1450,18 +1503,20 @@ index d0149a6..1f580de 100644
  	return true;
  }
 diff --git a/iokit/Kernel/IOService.cpp b/iokit/Kernel/IOService.cpp
-index 4903e7d..c0e48b4 100644
+index 4903e7d..b3113e1 100644
 --- a/iokit/Kernel/IOService.cpp
 +++ b/iokit/Kernel/IOService.cpp
-@@ -4201,6 +4201,7 @@ IOService::probeCandidates( OSOrderedSet * matches )
+@@ -4201,7 +4201,9 @@ IOService::probeCandidates( OSOrderedSet * matches )
  						 * If a dext fails to start because an upgrade happened
  						 * concurrently, then the matching process has to restart
  						 */
 +						printf("RMXJ cand=%s p=%s\n", inst->getName(), getName());
  						started = startCandidate( inst );
++						printf("RMX1d cand-done %s\n", inst->getName());
  #if IOMATCHDEBUG
  						if ((debugFlags & kIOLogStart) && (false == started)) {
-@@ -4768,6 +4769,8 @@ IOService::startCandidate( IOService * service )
+ 							LOG( "%s::start(%s) <%d> failed\n", inst->getName(), getName(),
+@@ -4768,6 +4770,8 @@ IOService::startCandidate( IOService * service )
  	userServer = NULL;
  	obj = service->copyProperty(gIOUserServerNameKey);
  
@@ -1470,7 +1525,7 @@ index 4903e7d..c0e48b4 100644
  	if (obj && (this == gIOResources)) {
  		ok = false;
  	} else {
-@@ -4784,6 +4787,7 @@ IOService::startCandidate( IOService * service )
+@@ -4784,6 +4788,7 @@ IOService::startCandidate( IOService * service )
  		// stall for any driver resources
  		service->checkResources();
  	}
@@ -1478,7 +1533,7 @@ index 4903e7d..c0e48b4 100644
  	ph = false;
  	{
  		OSString       * bundleID;
-@@ -4927,7 +4931,9 @@ IOService::startCandidate( IOService * service )
+@@ -4927,7 +4932,9 @@ IOService::startCandidate( IOService * service )
  		clock_get_uptime(&startTime);
  	}
  
@@ -1488,6 +1543,22 @@ index 4903e7d..c0e48b4 100644
  
  	if (recordTime) {
  		clock_get_uptime(&endTime);
+@@ -4947,6 +4954,7 @@ IOService::startCandidate( IOService * service )
+ 
+ 	if (ok) {
+ 		IOInstallServiceSleepPlatformActions(service);
++		printf("RMX1b sleep-actions-done\n");
+ #if 00
+ 		if (!strcmp("XHC1", getName())) {
+ 			service->setProperty(gIOPrimaryDriverTerminateOptionsKey, kOSBooleanTrue);
+@@ -4960,6 +4968,7 @@ IOService::startCandidate( IOService * service )
+ 
+ 	if (ph) {
+ 		IOServicePH::matchingEnd(this);
++		printf("RMX1c matching-end-done\n");
+ 	}
+ 
+ 	return ok;
 diff --git a/iokit/Kernel/IOStartIOKit.cpp b/iokit/Kernel/IOStartIOKit.cpp
 index d74c063..c479e5c 100644
 --- a/iokit/Kernel/IOStartIOKit.cpp
@@ -1502,6 +1573,20 @@ index d74c063..c479e5c 100644
  	if (__improbable(!ok)) {
  		panic("Failed to start IOService matching");
  	}
+diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
+index 92142f7..cf31398 100644
+--- a/iokit/bsddev/IOKitBSDInit.cpp
++++ b/iokit/bsddev/IOKitBSDInit.cpp
+@@ -630,7 +630,8 @@ IOSetRecoveryBoot(bsd_bootfail_mode_t mode, uuid_t volume_uuid, boolean_t reboot
+ 		}
+ 
+ 		// Wait for NVRAM to be writable...
+-		if (!IOServiceWaitForMatchingResource("IONVRAM", UINT64_MAX)) {
++		extern int rmx1901_nvram_bypass(void);
++		if (!rmx1901_nvram_bypass() && !IOServiceWaitForMatchingResource("IONVRAM", UINT64_MAX)) {
+ 			IOLog("Failed to wait for IONVRAM service.\n");
+ 			// attempt the work anyway...
+ 		}
 diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp
 index becc2f5..61dccbf 100644
 --- a/libkern/c++/OSKext.cpp

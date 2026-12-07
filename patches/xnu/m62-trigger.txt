@@ -1,17 +1,19 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m119-mode-flag
-note: m118 booted (tag confirmed). With a self-consistent mkapfs container carrying APFS_VOL_ROLE_DATA the Data
-  mount still answered DM=4/2, so neither the container nor the role is the selector. apfs has now been offered
-  every argument block this port can build - m90 no options, m115 role 0x40, m118 fresh container - and it
-  answered ENOENT each time.
-  m119 stops guessing one block and sweeps the two words mount_apfs documents, four attempts inside one boot:
-  #1 mode 1 flags 0, #2 mode 0 (the boot-root request) flags 0, #3 mode 2 flags 0, #4 mode 1 flags 0x1
-  (the MNT_RDONLY word upstream writes at +0x08). The stage number is no longer only an errno witness: the
-  index of the attempt that mounted is parked there as 4+(index+1), so DM=5..8 means attempt 1..4 succeeded
-  and DM=4 means none did, in which case the code word is the first non-ENOENT errno among the four. The MT
-  row's nf counter grows by four regardless, which proves all four attempts actually ran.
-  xnu m119 (4 diffs against m116: mode and flag words become sweeps), package unchanged 8c3e2afe.
+tag: rmx1901-m119-block-offset
+note: m118 booted with a self-consistent mkapfs container carrying APFS_VOL_ROLE_DATA and the Data mount
+  still answered DM=4/2, so neither the container nor the role is the selector. Reading mount_common()
+  itself gives the actual reason: with KERNEL_MOUNT_KDEVNAME it consumes the first 8 bytes of the caller's
+  block as the device path pointer and hands apfs the block starting at +8. Upstream layout's 64-bit flag
+  word at 0x08 and mode word at 0x10 are therefore our 0x10 and our 0x18. m90 put mode 1 at our 0x10,
+  which apfs read as its flag word (harmless), while its mode word at our 0x18 stayed 0 - and mode 0 is
+  documented as a boot-root request, not a data mount. Every ENOENT since m90 is that request.
+  m119 is the smallest patch that tests this: the block is grown to 0x160, the uid/gid pair moves to
+  our 0x14C/0x150 where apfs now reads it, and both words are swept in one boot - #1 our 0x10=0 0x18=1
+  (the offset theory), #2 our 0x10=0 0x18=0 (control, expect ENOENT), #3 our 0x10=1 0x18=0 (m118 shape,
+  expect ENOENT), #4 our 0x10=1 0x18=1. A success parks the attempt index in the stage, so DM=5..8 names
+  the winner and DM=4 with code 2 means all four answered ENOENT, i.e. the offset is not the answer.
+  Package unchanged 8c3e2afe.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

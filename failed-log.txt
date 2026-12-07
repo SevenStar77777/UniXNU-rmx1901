@@ -1,4 +1,6 @@
-job=146159608940
+job=146450743701
 99 /home/runner/work/_temp/full.txt
 --- error lines ---
 --- context ---
+--- last lines ---
+the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway

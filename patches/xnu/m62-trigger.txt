@@ -1,13 +1,10 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m103
-note: m102 proved the freeze is not inside IODTNVRAM::start -- with the skip switch it
-returned immediately after RMXN0 and the machine still went silent, and RMXI< (printed
-right after the call) never appeared. m103 sends every rmx trace line through
-boot_progress_putc instead of printf, so the console path itself is out of the picture:
-if the ring now ends with RMXI< / RMX1b / RMX1d, printf was the trap; if it still ends
-at RMXN0/RMXBc, the thread really is stuck in the call's return path.
-The skip switch stays in build but is off for this boot (normal NVRAM service).
+tag: rmx1901-m104
+note: m103 failed to build -- the RMXP macro landed inside #if CONFIG_SPTM in OSKext.cpp, so
+it vanished when that option is off. m104 moves it to namespace scope. Everything else is
+unchanged: every rmx trace line goes through boot_progress_putc instead of printf, so the
+console path is out of the picture.
 
 state:
   m92 p117.img is the last image that reached 60s (bsd_init ran, pid1 forked, U=1).

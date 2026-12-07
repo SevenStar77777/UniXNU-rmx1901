@@ -1,129 +1,65 @@
-job=146450743701
-28045 /home/runner/work/_temp/full.txt
+job=146478211788
+22582 /home/runner/work/_temp/full.txt
 --- error lines ---
-172:build	Build kernel	2026-12-07T06:53:04.7654850Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-225:build	Build kernel	2026-12-07T06:56:59.6171170Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
 --- context ---
-164-build	Build kernel	2026-12-07T06:53:04.7646740Z       _vm_shared_region_map_file in vm_shared_region.o
-165-build	Build kernel	2026-12-07T06:53:04.7648040Z       _vm_shared_region_map_file in vm_shared_region.o
-166-build	Build kernel	2026-12-07T06:53:04.7649080Z       ...
-167-build	Build kernel	2026-12-07T06:53:04.7649920Z   "_rmx1901_sr_note", referenced from:
-168-build	Build kernel	2026-12-07T06:53:04.7650910Z       _shared_region_map_and_slide_2_np in vm_unix.o
-169-build	Build kernel	2026-12-07T06:53:04.7651820Z   "_sheng_pmgr_run", referenced from:
-170-build	Build kernel	2026-12-07T06:53:04.7652800Z       _bsd_init in bsd_init.o
-171-build	Build kernel	2026-12-07T06:53:04.7653730Z ld: symbol(s) not found for architecture arm64
-172:build	Build kernel	2026-12-07T06:53:04.7654850Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-173-build	Build kernel	2026-12-07T06:53:04.7657470Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-174-build	Build kernel	2026-12-07T06:53:04.7659910Z make[2]: *** [build_all] Error 2
-175-build	Build kernel	2026-12-07T06:53:04.7661260Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-176-build	Build kernel	2026-12-07T06:53:04.7662470Z make: *** [build] Error 2
-177-build	Build kernel	2026-12-07T06:53:04.7669520Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-178-build	Build kernel	2026-12-07T06:53:04.7678540Z == kernel: prepare storage headers
-179-build	Build kernel	2026-12-07T06:53:04.7680050Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-storage-headers.py
-180-build	Build kernel	2026-12-07T06:53:05.1388590Z == kernel: archive-01-build-corecrypto-14
-181-build	Build kernel	2026-12-07T06:53:05.1678070Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py
-182-build	Build kernel	2026-12-07T06:53:32.1514430Z == kernel: archive-02-build-corecrypto-14
-183-build	Build kernel	2026-12-07T06:53:32.1516150Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py --namespace
-184-build	Build kernel	2026-12-07T06:53:57.7462160Z == kernel: component-ArmDTPlatform
-185-build	Build kernel	2026-12-07T06:53:57.7463880Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmDTPlatform
-186-build	Build kernel	2026-12-07T06:53:58.3732700Z == kernel: component-ArmCpu
-187-build	Build kernel	2026-12-07T06:53:58.3734230Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmCpu
-188-build	Build kernel	2026-12-07T06:53:59.1135200Z == kernel: archive-05-build-libpthread-kernel
---
-217-build	Build kernel	2026-12-07T06:56:59.6162670Z              LD mach.development.bcm2837.unstripped.noctf
-218-build	Build kernel	2026-12-07T06:56:59.6163300Z ld: warning: -new_linker is obsolete
-219-build	Build kernel	2026-12-07T06:56:59.6164820Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-220-build	Build kernel	2026-12-07T06:56:59.6166430Z Undefined symbols for architecture arm64:
-221-build	Build kernel	2026-12-07T06:56:59.6167080Z   "rmx1901_nvram_bypass()", referenced from:
-222-build	Build kernel	2026-12-07T06:56:59.6168200Z       IODTNVRAM::start(IOService*) in IONVRAM.cpo
-223-build	Build kernel	2026-12-07T06:56:59.6169250Z    NOTE: found '_rmx1901_nvram_bypass' in lockdown_mode.o, declaration possibly missing 'extern "C"'
-224-build	Build kernel	2026-12-07T06:56:59.6170360Z ld: symbol(s) not found for architecture arm64
-225:build	Build kernel	2026-12-07T06:56:59.6171170Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-226-build	Build kernel	2026-12-07T06:56:59.6173220Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-227-build	Build kernel	2026-12-07T06:56:59.6175000Z make[2]: *** [build_all] Error 2
-228-build	Build kernel	2026-12-07T06:56:59.6175660Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-229-build	Build kernel	2026-12-07T06:56:59.6176320Z make: *** [build] Error 2
-230-build	Build kernel	2026-12-07T06:56:59.6182960Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-231-build	Build kernel	2026-12-07T06:56:59.6191090Z unixnu: bash failed (2); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel.log
-232-build	Build kernel	2026-12-07T06:56:59.6944960Z ##[error]Process completed with exit code 1.
 --- last lines ---
-build	Build kernel	2026-12-07T06:53:04.7633730Z       _read_internal in sys_generic.o
-build	Build kernel	2026-12-07T06:53:04.7634630Z       _read_internal in sys_generic.o
-build	Build kernel	2026-12-07T06:53:04.7635720Z   "_rmx1901_sr_mark", referenced from:
-build	Build kernel	2026-12-07T06:53:04.7637210Z       _vm_shared_region_map_file in vm_shared_region.o
-build	Build kernel	2026-12-07T06:53:04.7638420Z       _vm_shared_region_map_file in vm_shared_region.o
-build	Build kernel	2026-12-07T06:53:04.7639370Z       _vm_shared_region_map_file in vm_shared_region.o
-build	Build kernel	2026-12-07T06:53:04.7640460Z       _vm_shared_region_map_file in vm_shared_region.o
-build	Build kernel	2026-12-07T06:53:04.7641280Z       _vm_shared_region_map_file in vm_shared_region.o
-build	Build kernel	2026-12-07T06:53:04.7642310Z       _vm_shared_region_map_file in vm_shared_region.o
-build	Build kernel	2026-12-07T06:53:04.7643480Z       _vm_shared_region_map_file in vm_shared_region.o
-build	Build kernel	2026-12-07T06:53:04.7644660Z       _vm_shared_region_map_file in vm_shared_region.o
-build	Build kernel	2026-12-07T06:53:04.7646740Z       _vm_shared_region_map_file in vm_shared_region.o
-build	Build kernel	2026-12-07T06:53:04.7648040Z       _vm_shared_region_map_file in vm_shared_region.o
-build	Build kernel	2026-12-07T06:53:04.7649080Z       ...
-build	Build kernel	2026-12-07T06:53:04.7649920Z   "_rmx1901_sr_note", referenced from:
-build	Build kernel	2026-12-07T06:53:04.7650910Z       _shared_region_map_and_slide_2_np in vm_unix.o
-build	Build kernel	2026-12-07T06:53:04.7651820Z   "_sheng_pmgr_run", referenced from:
-build	Build kernel	2026-12-07T06:53:04.7652800Z       _bsd_init in bsd_init.o
-build	Build kernel	2026-12-07T06:53:04.7653730Z ld: symbol(s) not found for architecture arm64
-build	Build kernel	2026-12-07T06:53:04.7654850Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-build	Build kernel	2026-12-07T06:53:04.7657470Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-build	Build kernel	2026-12-07T06:53:04.7659910Z make[2]: *** [build_all] Error 2
-build	Build kernel	2026-12-07T06:53:04.7661260Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-build	Build kernel	2026-12-07T06:53:04.7662470Z make: *** [build] Error 2
-build	Build kernel	2026-12-07T06:53:04.7669520Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-build	Build kernel	2026-12-07T06:53:04.7678540Z == kernel: prepare storage headers
-build	Build kernel	2026-12-07T06:53:04.7680050Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-storage-headers.py
-build	Build kernel	2026-12-07T06:53:05.1388590Z == kernel: archive-01-build-corecrypto-14
-build	Build kernel	2026-12-07T06:53:05.1678070Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py
-build	Build kernel	2026-12-07T06:53:32.1514430Z == kernel: archive-02-build-corecrypto-14
-build	Build kernel	2026-12-07T06:53:32.1516150Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py --namespace
-build	Build kernel	2026-12-07T06:53:57.7462160Z == kernel: component-ArmDTPlatform
-build	Build kernel	2026-12-07T06:53:57.7463880Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmDTPlatform
-build	Build kernel	2026-12-07T06:53:58.3732700Z == kernel: component-ArmCpu
-build	Build kernel	2026-12-07T06:53:58.3734230Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-arm-driver.py ArmCpu
-build	Build kernel	2026-12-07T06:53:59.1135200Z == kernel: archive-05-build-libpthread-kernel
-build	Build kernel	2026-12-07T06:53:59.1137030Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-libpthread-kernel.py
-build	Build kernel	2026-12-07T06:54:02.0716000Z == kernel: archive-06-build-rmx1901-probes
-build	Build kernel	2026-12-07T06:54:02.0717650Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-probes.py
-build	Build kernel	2026-12-07T06:54:03.4695810Z == kernel: archive-07-build-boot-progress
-build	Build kernel	2026-12-07T06:54:03.4697870Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-boot-progress.py
-build	Build kernel	2026-12-07T06:54:06.3561330Z == kernel: archive-08-build-rmx1901-pmgr
-build	Build kernel	2026-12-07T06:54:06.3562780Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-pmgr.py
-build	Build kernel	2026-12-07T06:54:06.8746850Z == kernel: archive-09-build-rmx1901-windows
-build	Build kernel	2026-12-07T06:54:07.5709140Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-windows.py
-build	Build kernel	2026-12-07T06:54:07.5710540Z == kernel: archive-10-build-rmx1901-window-bindings
-build	Build kernel	2026-12-07T06:54:07.5711910Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-rmx1901-window-bindings.py
-build	Build kernel	2026-12-07T06:54:08.9274930Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
-build	Build kernel	2026-12-07T06:56:59.6139350Z   940 |         switch (exception) {
-build	Build kernel	2026-12-07T06:56:59.6140070Z       |         ^
-build	Build kernel	2026-12-07T06:56:59.6140580Z 5 warnings generated.
-build	Build kernel	2026-12-07T06:56:59.6140980Z      LDFILELIST bsd
-build	Build kernel	2026-12-07T06:56:59.6141380Z              CC lastkernelconstructor.o
-build	Build kernel	2026-12-07T06:56:59.6141900Z              CC lastkerneldataconst.o
-build	Build kernel	2026-12-07T06:56:59.6142490Z              CC nonlto.o
-build	Build kernel	2026-12-07T06:56:59.6144260Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-build	Build kernel	2026-12-07T06:56:59.6147360Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-build	Build kernel	2026-12-07T06:56:59.6150600Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-build	Build kernel	2026-12-07T06:56:59.6153900Z /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/xnu-work/libsa/lastkernelconstructor.c:31:13: warning: declaration requires a global constructor [-Wglobal-constructors]
-build	Build kernel	2026-12-07T06:56:59.6157470Z    31 | static void last_kernel_constructor(void) __attribute__ ((constructor));
-build	Build kernel	2026-12-07T06:56:59.6158240Z       | ~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
-build	Build kernel	2026-12-07T06:56:59.6158780Z 1 warning generated.
-build	Build kernel	2026-12-07T06:56:59.6159150Z              CC version.o
-build	Build kernel	2026-12-07T06:56:59.6160780Z clang: warning: no such include directory: '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
-build	Build kernel	2026-12-07T06:56:59.6162670Z              LD mach.development.bcm2837.unstripped.noctf
-build	Build kernel	2026-12-07T06:56:59.6163300Z ld: warning: -new_linker is obsolete
-build	Build kernel	2026-12-07T06:56:59.6164820Z ld: warning: search path '/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/.cache/fakeroot/usr/local/lib/kernel/platform' not found
-build	Build kernel	2026-12-07T06:56:59.6166430Z Undefined symbols for architecture arm64:
-build	Build kernel	2026-12-07T06:56:59.6167080Z   "rmx1901_nvram_bypass()", referenced from:
-build	Build kernel	2026-12-07T06:56:59.6168200Z       IODTNVRAM::start(IOService*) in IONVRAM.cpo
-build	Build kernel	2026-12-07T06:56:59.6169250Z    NOTE: found '_rmx1901_nvram_bypass' in lockdown_mode.o, declaration possibly missing 'extern "C"'
-build	Build kernel	2026-12-07T06:56:59.6170360Z ld: symbol(s) not found for architecture arm64
-build	Build kernel	2026-12-07T06:56:59.6171170Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
-build	Build kernel	2026-12-07T06:56:59.6173220Z make[3]: *** [/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837.unstripped.noctf] Error 1
-build	Build kernel	2026-12-07T06:56:59.6175000Z make[2]: *** [build_all] Error 2
-build	Build kernel	2026-12-07T06:56:59.6175660Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
-build	Build kernel	2026-12-07T06:56:59.6176320Z make: *** [build] Error 2
-build	Build kernel	2026-12-07T06:56:59.6182960Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
-build	Build kernel	2026-12-07T06:56:59.6191090Z unixnu: bash failed (2); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/kernel.log
-build	Build kernel	2026-12-07T06:56:59.6944960Z ##[error]Process completed with exit code 1.
+build	Build kernel	2026-12-07T07:48:06.4440080Z == kernel: patch zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
+build	Build kernel	2026-12-07T07:48:06.4688520Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m25-mountroot-count.patch
+build	Build kernel	2026-12-07T07:48:06.4929410Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m28-rootfs-name.patch
+build	Build kernel	2026-12-07T07:48:06.5962980Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m31-p1-sysctl-mib.patch
+build	Build kernel	2026-12-07T07:48:06.6411820Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m32-p1-sysctl-copyerr.patch
+build	Build kernel	2026-12-07T07:48:06.7416440Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m33-p1-sysctl-stage.patch
+build	Build kernel	2026-12-07T07:48:06.7528230Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m34-p1-sysctl-geom-lock.patch
+build	Build kernel	2026-12-07T07:48:06.8325030Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m35-p1-sysctl-walk.patch
+build	Build kernel	2026-12-07T07:48:06.8350680Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+build	Build kernel	2026-12-07T07:48:06.9655100Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m36-p1-sysctl-thread.patch
+build	Build kernel	2026-12-07T07:48:06.9943050Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m37-p1-sysctl-handler.patch
+build	Build kernel	2026-12-07T07:48:07.1090350Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m38-p1-sysctl-path.patch
+build	Build kernel	2026-12-07T07:48:07.1713070Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m39-p1-sysctl-name2oid.patch
+build	Build kernel	2026-12-07T07:48:07.1727960Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m40-p1-sysctl-img4.patch
+build	Build kernel	2026-12-07T07:48:07.1733460Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m41-p1-abort-msg.patch
+build	Build kernel	2026-12-07T07:48:07.1737480Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m42-p1-abort-digest.patch
+build	Build kernel	2026-12-07T07:48:07.1836480Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m43-p1-paths.patch
+build	Build kernel	2026-12-07T07:48:07.2531590Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m44-cryptex-union.patch
+build	Build kernel	2026-12-07T07:48:07.2818910Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-xnu-source.py
+build	Build kernel	2026-12-07T07:48:09.5643820Z Restored 26 omitted public headers from Apple; blob hashes verified
+build	Build kernel	2026-12-07T07:48:10.1450600Z == kernel: bootstrap pass for compile records and kernel headers
+build	Build kernel	2026-12-07T07:48:10.1511730Z + bash /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-xnu-4k-baseline.sh
+build	Build kernel	2026-12-07T07:55:13.9665440Z  3491 |         { (sy_call_t *)(void (*)(void))sys_record_system_event, munge_wwww, _SYSCALL_RET_INT_T, AC(record_system_event_args), 16}, /* 552 = sys_record_system_event */
+build	Build kernel	2026-12-07T07:55:13.9667640Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-07T07:55:13.9669550Z init_sysent.c:3491:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-07T07:55:13.9678320Z  3491 |         { (sy_call_t *)(void (*)(void))sys_record_system_event, munge_wwww, _SYSCALL_RET_INT_T, AC(record_system_event_args), 16}, /* 552 = sys_record_system_event */
+build	Build kernel	2026-12-07T07:55:13.9679740Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-07T07:55:13.9681260Z init_sysent.c:3496:17: warning: cast from 'int (*)(struct proc *, struct mkfifoat_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-07T07:55:13.9683390Z  3496 |         { (sy_call_t *)(void (*)(void))mkfifoat, munge_www, _SYSCALL_RET_INT_T, AC(mkfifoat_args), 12},       /* 553 = mkfifoat */
+build	Build kernel	2026-12-07T07:55:13.9684520Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-07T07:55:13.9686250Z init_sysent.c:3496:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-07T07:55:13.9688800Z  3496 |         { (sy_call_t *)(void (*)(void))mkfifoat, munge_www, _SYSCALL_RET_INT_T, AC(mkfifoat_args), 12},       /* 553 = mkfifoat */
+build	Build kernel	2026-12-07T07:55:13.9690220Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-07T07:55:13.9692050Z init_sysent.c:3501:17: warning: cast from 'int (*)(struct proc *, struct mknodat_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-07T07:55:13.9694250Z  3501 |         { (sy_call_t *)(void (*)(void))mknodat, munge_wwww, _SYSCALL_RET_INT_T, AC(mknodat_args), 16},        /* 554 = mknodat */
+build	Build kernel	2026-12-07T07:55:13.9695660Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-07T07:55:13.9697410Z init_sysent.c:3501:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-07T07:55:13.9699960Z  3501 |         { (sy_call_t *)(void (*)(void))mknodat, munge_wwww, _SYSCALL_RET_INT_T, AC(mknodat_args), 16},        /* 554 = mknodat */
+build	Build kernel	2026-12-07T07:55:13.9701430Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-07T07:55:13.9703120Z init_sysent.c:3506:17: warning: cast from 'int (*)(struct proc *, struct ungraftdmg_args *, int *)' to 'void (*)(void)' converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-07T07:55:13.9706120Z  3506 |         { (sy_call_t *)(void (*)(void))ungraftdmg, munge_wl, _SYSCALL_RET_INT_T, AC(ungraftdmg_args), 12},    /* 555 = ungraftdmg */
+build	Build kernel	2026-12-07T07:55:13.9707810Z       |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-07T07:55:13.9721080Z init_sysent.c:3506:4: warning: cast from 'void (*)(void)' to 'sy_call_t *' (aka 'int (*)(struct proc *, void *, int *)') converts to incompatible function type [-Wcast-function-type-strict]
+build	Build kernel	2026-12-07T07:55:13.9724380Z  3506 |         { (sy_call_t *)(void (*)(void))ungraftdmg, munge_wl, _SYSCALL_RET_INT_T, AC(ungraftdmg_args), 12},    /* 555 = ungraftdmg */
+build	Build kernel	2026-12-07T07:55:13.9725740Z       |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build	Build kernel	2026-12-07T07:55:13.9726580Z 1113 warnings generated.
+build	Build kernel	2026-12-07T07:55:13.9727020Z 1 warning generated.
+build	Build kernel	2026-12-07T07:55:13.9727590Z 135 warnings generated.
+build	Build kernel	2026-12-07T07:55:13.9728440Z      LDFILELIST bsd
+build	Build kernel	2026-12-07T07:55:13.9729490Z make[1]: *** [build_all_bootstrap_DEVELOPMENT^ARM64^BCM2837] Error 2
+build	Build kernel	2026-12-07T07:55:13.9730690Z make: *** [build] Error 2
+build	Build kernel	2026-12-07T07:55:13.9737260Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+build	Build kernel	2026-12-07T07:55:13.9744540Z == kernel: prepare storage headers
+build	Build kernel	2026-12-07T07:55:13.9745980Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/prepare-storage-headers.py
+build	Build kernel	2026-12-07T07:55:14.1601230Z == kernel: archive-01-build-corecrypto-14
+build	Build kernel	2026-12-07T07:55:14.1796210Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/scripts/build-corecrypto-14.py
+build	Build kernel	2026-12-07T07:55:40.5245100Z 529 kernel C sources; 0 failures
+build	Build kernel	2026-12-07T07:55:40.5245890Z No XNU symbol names: run a kernel pass first (it writes link.filelist)
+build	Build kernel	2026-12-07T07:55:40.5258750Z unixnu: python3 failed (1); full log: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/logs/archive-01-build-corecrypto-14.log
+build	Build kernel	2026-12-07T07:55:40.5708010Z ##[error]Process completed with exit code 1.

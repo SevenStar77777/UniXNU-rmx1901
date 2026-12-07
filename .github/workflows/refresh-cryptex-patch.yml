@@ -13,7 +13,7 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: land the patches
@@ -22,13 +22,13 @@ jobs:
           set +e
           fetch() {
             url="$1"; want="$2"; dest="$3"
-            for try in 1 2 3 4 5 6; do
+            for try in 1 2 3 4 5 6 7 8; do
               rm -f /tmp/asset
-              curl -sSL --connect-timeout 30 --max-time 300 --retry 2 --retry-delay 3 "$url" -o /tmp/asset
+              curl -sSL --connect-timeout 60 --max-time 900 --retry 3 --retry-delay 8 --retry-all-errors "$url" -o /tmp/asset
               got="$(md5sum /tmp/asset 2>/dev/null | cut -d' ' -f1)"
               echo "try=$try $dest: cdn $got want $want bytes=$(wc -c < /tmp/asset 2>/dev/null)"
               if [ "$got" = "$want" ]; then cp /tmp/asset "$dest"; echo "copied=1"; return 0; fi
-              sleep 6
+              sleep 10
             done
             echo "copied=0"; return 1
           }

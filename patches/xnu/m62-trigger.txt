@@ -1,20 +1,17 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m116-live-apfs-row
-note: m115 booted (tag confirmed) and the ROOT history row never showed up - the history block is not
-  persistent after all: it holds 14 entries and the idle sampler writes one every second, so anything
-  written at mount time is overwritten around 25 s. Wrong instrument, not a wrong reading.
-  What m115 did prove: UFS row reads NX=4253584e BS=4096 BC=256MiB - the first block of the data window has
-  the NXSB magic, so the cache partition really is a valid APFS container of 256 MiB. apfs is not failing to
-  find a container; it answers ENOENT because there is no volume in it it will mount with the arguments we
-  hand it (DM=4/2, same error the m90 comment already records).
-  m116 replaces the ROOT history row with the two variables row 47 has been printing since m24 and that
-  nothing ever wrote: `apfs=<native_apfs_load_status>/<native_apfs_registered>` now means "the errno apfs
-  returned for the root mount / how many root-mount attempts were offered to it". They live in the kit like
-  native_mountroot_calls, which vfs_subr.c already increments from a plain extern, so this is the same wiring
-  and needs no package change. 0/0 will mean the mountroot loop never offered root to apfs at all; 1/2 will
-  mean it did and apfs said ENOENT, and then the root we are running on came from somewhere else.
-  xnu 7dd413e1, package unchanged 8c3e2afe.
+tag: rmx1901-m119-mode-flag
+note: m118 booted (tag confirmed). With a self-consistent mkapfs container carrying APFS_VOL_ROLE_DATA the Data
+  mount still answered DM=4/2, so neither the container nor the role is the selector. apfs has now been offered
+  every argument block this port can build - m90 no options, m115 role 0x40, m118 fresh container - and it
+  answered ENOENT each time.
+  m119 stops guessing one block and sweeps the two words mount_apfs documents, four attempts inside one boot:
+  #1 mode 1 flags 0, #2 mode 0 (the boot-root request) flags 0, #3 mode 2 flags 0, #4 mode 1 flags 0x1
+  (the MNT_RDONLY word upstream writes at +0x08). The stage number is no longer only an errno witness: the
+  index of the attempt that mounted is parked there as 4+(index+1), so DM=5..8 means attempt 1..4 succeeded
+  and DM=4 means none did, in which case the code word is the first non-ENOENT errno among the four. The MT
+  row's nf counter grows by four regardless, which proves all four attempts actually ran.
+  xnu m119 (4 diffs against m116: mode and flag words become sweeps), package unchanged 8c3e2afe.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

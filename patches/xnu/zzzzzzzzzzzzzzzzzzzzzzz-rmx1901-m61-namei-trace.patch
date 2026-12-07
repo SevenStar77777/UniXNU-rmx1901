@@ -1631,13 +1631,13 @@ index becc2f5..575027f 100644
 +++ b/libkern/c++/OSKext.cpp
 @@ -89,6 +89,11 @@ extern "C" {
  
- #if CONFIG_SPTM
- #include <arm64/sptm/sptm.h>
-+
-+/* rmx1901: console text that never goes through printf. */
++/* rmx1901: sits above CONFIG_SPTM, whose block is the only place sptm.h is included. */
 +extern "C" void boot_progress_putc(char);
 +#define RMXP(...) do { char _rmxb[192]; int _rmxn = snprintf(_rmxb, sizeof(_rmxb), __VA_ARGS__); \
 +	for (int _rmxi = 0; _rmxi < _rmxn && _rmxi < (int)sizeof(_rmxb); ++_rmxi) boot_progress_putc(_rmxb[_rmxi]); } while (0)
++
+ #if CONFIG_SPTM
+ #include <arm64/sptm/sptm.h>
  #endif
  
  #if PRAGMA_MARK

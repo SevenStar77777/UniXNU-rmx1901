@@ -28,16 +28,10 @@ jobs:
           curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID/logs" -o logs.zip
           unzip -q -o logs.zip -d logs 2>/dev/null
-          for f in logs/*.txt; do
-            sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
-            echo "$f lines=$(wc -l < $f)" >> out.txt
-          done
-          echo "=====step names=====" >> out.txt
-          grep -n "^2026.*##\\[group\\]\\|^2026.*Run " logs/0_build.txt | tail -10 >> out.txt
-          echo "=====hits=====" >> out.txt
-          grep -n -i -E "reject|hunk|does not apply|patch failed|Hunk #|BUILD FAILED|\\*\\*\\*|fatal|error:|Failed to|no such file|undefined|Can't|not found" logs/0_build.txt | tail -80 >> out.txt
-          echo "=====last300=====" >> out.txt
-          tail -300 logs/0_build.txt >> out.txt
+          f=logs/0_build.txt
+          sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
+          echo "======700-845======" >> out.txt
+          sed -n '700,845p' "$f" >> out.txt
       - name: push to the logs branch
         run: |
           set +e

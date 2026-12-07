@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
-      RID: "47765855849"
+      RID: "47774430362"
     steps:
       - uses: actions/checkout@v4
       - name: pull the failed job log
@@ -33,7 +33,7 @@ jobs:
             echo '--- context ---'
             grep -n -B8 -A16 ' error: ' "$RUNNER_TEMP/full.txt" | head -400
             echo '--- last lines ---'
-            tail -80 "$RUNNER_TEMP/full.txt"
+            tail -60 "$RUNNER_TEMP/full.txt"
           } >> failed-log.txt
           wc -c failed-log.txt
       - name: commit it

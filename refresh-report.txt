@@ -1168,3 +1168,27 @@ M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
 commit_rc=0
 From https://github.com/SevenStar77777/UniXNU-rmx1901
  * branch            main       -> FETCH_HEAD
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn 8c3e2afe7411de0275cb0a1174d8fcf9 want 8c3e2afe7411de0275cb0a1174d8fcf9 bytes=68960
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn 7dd413e1776c0db90af84b1d4579dbe5 want 7dd413e1776c0db90af84b1d4579dbe5 bytes=79831
+copied=1
+8c3e2afe7411de0275cb0a1174d8fcf9  patches/package/rmx1901-cryptex-m44.patch
+7dd413e1776c0db90af84b1d4579dbe5  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+24
+0
+1420:+#define RMXP(...) do { char _rmxb[192]; int _rmxn = snprintf(_rmxb, sizeof(_rmxb), __VA_ARGS__); \
+1430:+	RMXP("RMXN1 start-entry\n");
+1441:+			RMXP("RMXN0 nvram-start-skipped\n");
+1447:+	RMXP("RMXN2 after-super\n");
+1454:+	RMXP("RMXN3 controllerLock-ok\n");
+872:+extern volatile uint32_t native_apfs_registered __attribute__((weak_import));
+888:+			if (&native_apfs_registered) {
+889:+				native_apfs_registered = native_apfs_registered + 1;
+897:+				    (unsigned)native_apfs_registered, vfsp->vfc_name,
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 753dbc1] patch: m116 wire the dead apfs row to the root mount loop
+ 1 file changed, 29 insertions(+), 8 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD

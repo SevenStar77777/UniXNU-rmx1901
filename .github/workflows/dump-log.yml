@@ -27,30 +27,15 @@ jobs:
           : > out.txt
           API="https://api.github.com/repos/${{ github.repository }}"
           AUTH="Authorization: token $GH_TOKEN"
-          ACC="Accept: application/vnd.github+json"
-          curl -s -H "$AUTH" -H "$ACC" "$API/actions/runs/$RID" \
-            | jq -r '{name,status,conclusion,created_at,updated_at}' >> out.txt
-          echo "======artifacts======" >> out.txt
-          curl -s -H "$AUTH" -H "$ACC" "$API/actions/runs/$RID/artifacts" \
-            | jq -r '.artifacts[] | .name' >> out.txt
-          echo "======jobs and steps======" >> out.txt
-          curl -s -H "$AUTH" -H "$ACC" "$API/actions/runs/$RID/jobs" \
-            | jq -r '.jobs[] | .name as $j | .steps[] | "\($j) | \(.number) \(.name) => \(.conclusion)"' >> out.txt
-          echo "======log zip======" >> out.txt
           curl -sL -H "$AUTH" "$API/actions/runs/$RID/logs" -o runlogs.zip
-          ls -l runlogs.zip >> out.txt
-          rm -rf rl && mkdir rl && unzip -q -o runlogs.zip -d rl 2>/dev/null
-          ls rl >> out.txt
-          for f in rl/*; do
-            if grep -q "error:" "$f" 2>/dev/null; then
-              echo "### $f" >> out.txt
-              grep -n "error:" "$f" | head -20 >> out.txt
-            fi
-          done
-          echo "======tail of the biggest log======" >> out.txt
-          L=$(ls -S rl/* 2>/dev/null | head -1)
-          echo "file=$L bytes=$(wc -c < "$L" 2>/dev/null)" >> out.txt
-          tail -80 "$L" >> out.txt 2>/dev/null
+          rm -rf rl && mkdir -p rl && unzip -q -o runlogs.zip -d rl 2>/dev/null
+          L=rl/0_build.txt
+          echo "======apply context======" >> out.txt
+          grep -n "git failed\|patch does not apply\|applying\|Applying\|patch:" "$L" | head -60 >> out.txt
+          echo "======window around first 'patch does not apply'======" >> out.txt
+          N=$(grep -n "patch does not apply" "$L" | head -1 | cut -d: -f1)
+          echo "n=$N" >> out.txt
+          if [ -n "$N" ]; then sed -n "$((N-60)),$((N+10))p" "$L" >> out.txt; fi
       - name: push to the logs branch
         run: |
           set +e
@@ -58,6 +43,6 @@ jobs:
           git config user.email "ci@users.noreply.github.com"
           git checkout -q -B logs
           git add -f out.txt
-          git commit -q -m "log of run $RID m119"
+          git commit -q -m "log of run $RID m119 apply"
           git push -f origin logs
           echo rc=$?

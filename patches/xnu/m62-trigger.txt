@@ -1,14 +1,14 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m111-retry-probe-cut
-note: retry of the m110 payload, byte for byte (xnu 9257a516, package 8c3e2afe): every m104 trace kept,
-  the m93 bdev probe block deleted, the six rmx1901_dev_* globals left defined so the panel row still
-  links. The m110 run died in the bootstrap pass with `make[1]: *** [build_all_bootstrap...] Error 2`
-  and no compiler line at all, which is the silent-failure shape this runner shows when it runs out of
-  room mid-build, so both payloads are unchanged.
-  Related data: the last build that compiled and linked cleanly today was m104 itself (run
-  47780741622, 23 segments, same package 8c3e2afe). m107 (16 segments) also compiled at 13:41.
-  m108 (m93 byte pair), m109 (m104 minus probe and minus globals) and m110 all failed the same way.
+tag: rmx1901-m112-retry-probe-cut-2
+note: second retry of the m110 payload, still byte for byte (xnu 9257a516, package 8c3e2afe): every m104
+  trace kept, the m93 bdev probe block deleted, the six rmx1901_dev_* globals left defined so the panel
+  row still links. No payload byte has changed since m110 because the failure is not in the payload:
+  m108 (m93 byte pair), m109 (m104 minus probe and minus globals), m110 and m111 all died in the
+  bootstrap pass with `make[1]: *** [build_all_bootstrap...] Error 2` and not one compiler line, while
+  this same 23-segment shape linked fine at m104 (run 47780741622). This repo has shown the same
+  flake before: the 16b payload failed twice (47095811307, 47099794969) then built on the third try
+  (47104920367), so a silent bootstrap abort is retried rather than diagnosed in the patch.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

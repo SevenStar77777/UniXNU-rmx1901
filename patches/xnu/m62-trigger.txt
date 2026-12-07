@@ -1,14 +1,14 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m113-probe-cut-visible
-note: third retry of the m110 payload, still byte for byte (xnu 9257a516, package 8c3e2afe): the m93 bdev
-  probe block deleted, the six rmx1901_dev_* globals left defined, every m104 trace kept. This pass is not
-  about the payload: the Build kernel step now prints df -h, df -i and du of out/* on both sides of the
-  build, and JOBS is pinned to 2 instead of the default 4. The m112 log showed a full 8m46s compile that
-  ended at `LDFILELIST bsd` with zero compiler or ld lines, which is a runner running out of room while
-  writing link file lists; if that is the cause the next run says so in the first twelve lines.
-  Reference: m104 (run 47780741622) and m107 (13:41) linked cleanly with the old step; m108..m112 all died
-  at the same LDFILELIST bsd.
+tag: rmx1901-m114-rmxp-fixed
+note: m113 died for a reason that has nothing to do with the m93 probe: the bootstrap log (345198 lines, dumped
+  from the run artifact) says `libkern/c++/OSKext.cpp:6477:2: error: use of undeclared identifier 'RMXP''
+  three times (6477, 6845, 16459), then `make[7]: *** [OSKext.cpo] Error 1` and the whole build collapses.
+  Cause: the RMXP helper in OSKext.cpp was defined inside the `#if CONFIG_SPTM` block, next to sptm.h, and
+  the BCM2837 bootstrap config has CONFIG_SPTM off, so the macro did not exist there.
+  This payload moves the define above that block (xnu 98b566e3, 23 segments, package unchanged 8c3e2afe).
+  Disk was never the problem: 134GiB free and 1.9M inodes before and after the build; JOBS is still 2 and
+  the build step still prints df/du on both sides.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

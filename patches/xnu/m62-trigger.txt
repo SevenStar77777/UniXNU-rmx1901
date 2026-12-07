@@ -1,18 +1,17 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m100
-note: adds RMXJ (candidate name before each startCandidate), RMX8c/RMX9c/RMXAc/RMXBc
-around IODTNVRAM's options-common service (init/attach/start/return).
-m99 tail: RMXD1 -> RMXD2 -> RMXN6 -> RMXN7 -> lockdown_mode off -> silence.
-So IODTNVRAM::start reached the no_system label; what is left is the common service
-(init/attach/start) and the return, then startCandidate's RMXB/RMXI and the next candidate.
-RMXJ will also reveal which candidate the loop was on when it stalled.
+tag: rmx1901-m101
+note: m100 finished IODTNVRAM::start (RMXN7/RMX8c/RMX9c/RMXAc/RMXBc) and then went
+silent with zero interrupts. m101 adds RMX1b (after install-sleep-actions), RMX1c
+(after matchingEnd) and RMX1d (after each startCandidate) so the epilogue is visible,
+and an `rmx1901-skip-nvram=1` switch that makes IODTNVRAM::start return false,
+makes lockdown_mode_init skip its NVRAM read, and makes IOKitBSDInit skip the
+IONVRAM resource wait -- so we can test whether the freeze is inside that path.
 
 state:
   m92 p117.img is the last image that reached 60s (bsd_init ran, pid1 forked, U=1).
   m93-m95 kext summary bzero abort loop, m96 removed the read-only revoke, abort gone.
-  m97 OSKext::load trace: freeze is not a kext load. m98 startCandidate trace: none.
-  m99 bracketed IODTNVRAM::start: it enters, runs diags/notifier/image format, then stalls.
+  m100 shows the stall is right after service->start() returns, before the next printf.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

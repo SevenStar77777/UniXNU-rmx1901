@@ -1,21 +1,17 @@
 rmx1901 kernel dispatch
 
 tag: rmx1901-m119-block-offset
-note: m118 booted with a self-consistent mkapfs container carrying APFS_VOL_ROLE_DATA and the Data mount
-  still answered DM=4/2, so neither the container nor the role is the selector. Reading mount_common()
-  itself gives the actual reason: with KERNEL_MOUNT_KDEVNAME it consumes the first 8 bytes of the caller's
-  block as the device path pointer and hands apfs the block starting at +8. Upstream layout's 64-bit flag
-  word at 0x08 and mode word at 0x10 are therefore our 0x10 and our 0x18. m90 put mode 1 at our 0x10,
-  which apfs read as its flag word (harmless), while its mode word at our 0x18 stayed 0 - and mode 0 is
-  documented as a boot-root request, not a data mount. Every ENOENT since m90 is that request.
-  m119 is the smallest patch that tests this: the block is grown to 0x160, the uid/gid pair moves to
-  our 0x14C/0x150 where apfs now reads it, and both words are swept in one boot - #1 our 0x10=0 0x18=1
-  (the offset theory), #2 our 0x10=0 0x18=0 (control, expect ENOENT), #3 our 0x10=1 0x18=0 (m118 shape,
-  expect ENOENT), #4 our 0x10=1 0x18=1. A success parks the attempt index in the stage, so DM=5..8 names
-  the winner and DM=4 with code 2 means all four answered ENOENT, i.e. the offset is not the answer.
-  It ships as patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m119-mode-offsets.patch, i.e. a 24-z name that
-  sorts after the m61 patch and before the 16b patch, which the gate requires to stay the glob last.
-  Package unchanged 8c3e2afe.
+note: m121 respins m119 after the chain wedged on a bad big patch. Two jobs died in 45s at
+  "patch failed: bsd/kern/kern_exit.c:1441" because patches/xnu/...m61-namei-trace.patch in the
+  repository had drifted to the m119 v2 copy, which carries a kern_exit.c hunk that never belonged
+  in it. The file is now the proven m116 copy again (md5 7dd413e1, 79831 bytes, no kern_exit.c at
+  all), which is exactly the base the 24-z delta was checked against, so the delta applies again.
+  The science is unchanged: mount_common() with KERNEL_MOUNT_KDEVNAME eats the first 8 bytes of the
+  caller's argument block as the device path pointer, so apfs reads our 0x10 as its 64-bit flag word
+  and our 0x18 as its mode word, and mode 0 means "boot root", which is the ENOENT every run since
+  m90 got. m119 sweeps four (flag,mode) pairs in one boot: #1 (0,1) the offset theory, #2 (0,0) the
+  control, #3 (1,0) the m118 shape, #4 (1,1); a win parks the index in the stage, so DM=5..8 names
+  the winner and DM=4/2 means all four answered ENOENT. Package unchanged 8c3e2afe.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

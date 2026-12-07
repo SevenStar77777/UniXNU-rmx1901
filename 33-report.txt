@@ -1479,3 +1479,16 @@ guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant
 run_id=47858979776
 conclusion=failure
 --- errors ---
+chain33 m18 decmpfs dispatch counters
+head=0059c7e
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+changed=patches/xnu/m62-trigger.txt 
+relevant=1
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant=1
+run_id=47867147740
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52588544 sha=e4509b78a0e5699dca9d58ee1fc949672be7b46328a26ba9b917e31e91f938bf
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-47867147740

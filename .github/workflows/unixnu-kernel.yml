@@ -230,7 +230,32 @@ jobs:
           # prepare-xnu-source.py lists Apple sources through the GitHub API; anonymous calls from hosted runners hit
           # the shared rate limit (HTTP 403).
           GITHUB_TOKEN: ${{ github.token }}
-        run: ./unixnu build kernel
+          # The bootstrap pass died at LDFILELIST bsd five runs in a row (m108..m112) with not one compiler or ld
+          # line, after a full 8m46s compile of the tree. That is the shape of a runner running out of room while
+          # it writes the link file lists, so halve the parallelism, and print the disk state on both sides of the
+          # build so the next failure is readable instead of silent.
+          JOBS: "2"
+        run: |
+          set +e
+          echo "== disk before =="
+          df -h "$GITHUB_WORKSPACE"
+          df -i "$GITHUB_WORKSPACE"
+          echo "== what is already on disk =="
+          du -sh out/* 2>/dev/null | sort -h | tail -20
+          ./unixnu build kernel
+          rc=$?
+          echo "== build kernel rc=$rc =="
+          echo "== disk after build =="
+          df -h "$GITHUB_WORKSPACE"
+          df -i "$GITHUB_WORKSPACE"
+          if [ $rc -ne 0 ]; then
+            echo "== space hogs =="
+            du -sh out/* 2>/dev/null | sort -h | tail -20
+            echo "== object dirs =="
+            find out -maxdepth 6 -name 'ios-obj' -type d 2>/dev/null | head
+            du -sh out/*/*/*/build/xnu/ios-obj 2>/dev/null | head
+          fi
+          exit $rc
 
       - name: Build userdata
         id: userdata

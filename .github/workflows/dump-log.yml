@@ -24,15 +24,15 @@ jobs:
           set +e
           JID=$(gh api "/repos/${{ github.repository }}/actions/runs/$RID/jobs" --jq '.jobs[] | select(.conclusion=="failure") | .id' | head -1)
           echo "job=$JID" > failed-log.txt
-          gh api "/repos/${{ github.repository }}/actions/jobs/$JID/logs" > "$RUNNER_TEMP/full.txt" 2>&1
+          gh api --allow-escape-sequences "/repos/${{ github.repository }}/actions/jobs/$JID/logs" > "$RUNNER_TEMP/full.txt" 2>&1
           wc -c "$RUNNER_TEMP/full.txt" >> failed-log.txt
           {
             echo '--- error lines ---'
-            grep -nE 'error:|fatal error:|rror: ' "$RUNNER_TEMP/full.txt" | head -40
+            grep -nE 'error:|fatal error:|rror: ' "$RUNNER_TEMP/full.txt" | head -60
             echo '--- context ---'
-            grep -n -B6 -A12 ' error: ' "$RUNNER_TEMP/full.txt" | head -300
+            grep -n -B8 -A16 ' error: ' "$RUNNER_TEMP/full.txt" | head -400
             echo '--- last lines ---'
-            tail -60 "$RUNNER_TEMP/full.txt"
+            tail -80 "$RUNNER_TEMP/full.txt"
           } >> failed-log.txt
           wc -c failed-log.txt
       - name: commit it

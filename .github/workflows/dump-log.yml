@@ -30,8 +30,8 @@ jobs:
           unzip -q -o logs.zip -d logs 2>/dev/null
           f=logs/0_build.txt
           sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
-          echo "======700-845======" >> out.txt
-          sed -n '700,845p' "$f" >> out.txt
+          echo "======context======" >> out.txt
+          grep -n -B45 "make\[1\]: \*\*\*" "$f" | sed -n '1,90p' >> out.txt
       - name: push to the logs branch
         run: |
           set +e

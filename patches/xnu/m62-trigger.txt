@@ -1,14 +1,18 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m114-rmxp-fixed
-note: m113 died for a reason that has nothing to do with the m93 probe: the bootstrap log (345198 lines, dumped
-  from the run artifact) says `libkern/c++/OSKext.cpp:6477:2: error: use of undeclared identifier 'RMXP''
-  three times (6477, 6845, 16459), then `make[7]: *** [OSKext.cpo] Error 1` and the whole build collapses.
-  Cause: the RMXP helper in OSKext.cpp was defined inside the `#if CONFIG_SPTM` block, next to sptm.h, and
-  the BCM2837 bootstrap config has CONFIG_SPTM off, so the macro did not exist there.
-  This payload moves the define above that block (xnu 98b566e3, 23 segments, package unchanged 8c3e2afe).
-  Disk was never the problem: 134GiB free and 1.9M inodes before and after the build; JOBS is still 2 and
-  the build step still prints df/du on both sides.
+tag: rmx1901-m115-root-errno
+note: m114 boots and survives: 66 s, IRQ still climbing, all eight CPUs parked in idle, procs=2. The 11 s stop
+  seen on the first boot was a race, not a lock - the same image got past it on the second boot. What the
+  m114 photograph actually proved: `apfs=0/0` is a dead row - `native_apfs_load_status` and
+  `native_apfs_registered` have no assignment anywhere in the tree, only the declaration and the print, so
+  that pair has read 0/0 in every build since m24 and never meant anything. The real numbers are on the MT
+  row: DM=4/2 = the bsd_init Data mount reached VFS_MOUNT and apfs answered 2 (ENOENT, "no volume to mount"),
+  and MT nf=7 says seven mounts failed while one succeeded.
+  m115 changes one thing and it is pure instrumentation: every candidate that survives the mountroot filter
+  now writes a ROOT row into the persistent history block (the rows above the console ring, which keep
+  their seconds even when the ring has been overwritten 831 lines deep): `ROOT #<n> <fstype> <hook|vfs>
+  err=<errno>`. That names which file system the root mount was offered to and what it answered, without
+  needing a photograph of the newest console page. xnu 3e1d260d, package unchanged 8c3e2afe.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

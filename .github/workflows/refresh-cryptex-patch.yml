@@ -40,14 +40,14 @@ jobs:
             echo "copied=0"; return 1
           }
           fetch "https://aka.doubaocdn.com/s/oF3lqQkj5Q" "8c3e2afe7411de0275cb0a1174d8fcf9" "patches/package/rmx1901-cryptex-m44.patch"
-          fetch "https://aka.doubaocdn.com/s/4Lt8eU74rZ" "25f5e7fd37ab4bb8fa3200edd12b9718" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
+          fetch "https://aka.doubaocdn.com/s/xCstVW7NBS" "7e2d523ac7ff3b2b9b12b4e161d14030" "patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch"
           md5sum patches/package/rmx1901-cryptex-m44.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
           tail -2 patches/xnu/series
           git config user.name "rmx1901 ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A patches
           git status --short | head -10
-          git commit -m "patch: m104 puts the rmx trace macro at namespace scope"; echo "commit_rc=$?"
+          git commit -m "patch: rebuild the m92 image as a control"; echo "commit_rc=$?"
           for i in 1 2 3; do
             git fetch origin main; git rebase --autostash origin/main || git rebase --abort
             git push origin HEAD:main && { echo "push_ok=$i"; break; }

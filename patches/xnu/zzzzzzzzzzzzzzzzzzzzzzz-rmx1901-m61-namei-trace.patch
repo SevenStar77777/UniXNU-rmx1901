@@ -853,6 +853,34 @@ index 3db098f..fd10b1a 100644
  	/*
  	 * Since the name cache may contain positive entries of
  	 * the incorrect case, force lookup() to bypass the cache
+diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
+index ec8fee1..f5f79a7 100644
+--- a/bsd/vfs/vfs_subr.c
++++ b/bsd/vfs/vfs_subr.c
+@@ -1352,6 +1352,23 @@ vfs_mountroot(void)
+ 		} else {
+ 			error = VFS_MOUNT(mp, rootvp, 0, ctx);
+ 		}
++		{
++			/* m115: every root-mount attempt names itself and its errno in the
++			 * persistent history rows above the console ring, so a photograph
++			 * taken a minute later still says which file system refused and why. */
++			extern void boot_progress_stage(const char *text) __attribute__((weak));
++			static unsigned rmx1901_root_cand;
++			static char rmx1901_root_stage[80];
++
++			rmx1901_root_cand++;
++			if (boot_progress_stage != NULL) {
++				snprintf(rmx1901_root_stage, sizeof(rmx1901_root_stage),
++				    "ROOT #%u %s %s err=%d",
++				    rmx1901_root_cand, vfsp->vfc_name,
++				    vfsp->vfc_mountroot ? "hook" : "vfs", error);
++				boot_progress_stage(rmx1901_root_stage);
++			}
++		}
+ 
+ 		if (!error) {
+ 			if (bdevvp_rootvp != rootvp) {
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
 index 34c921b..b51f8d4 100644
 --- a/bsd/vfs/vfs_syscalls.c
@@ -1626,10 +1654,12 @@ index 92142f7..68d1dd9 100644
  			// attempt the work anyway...
  		}
 diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp
-index becc2f5..575027f 100644
+index becc2f5..aaad396 100644
 --- a/libkern/c++/OSKext.cpp
 +++ b/libkern/c++/OSKext.cpp
-@@ -89,6 +89,11 @@ extern "C" {
+@@ -87,6 +87,11 @@ extern "C" {
+ 
+ #include <san/kasan.h>
  
 +/* rmx1901: sits above CONFIG_SPTM, whose block is the only place sptm.h is included. */
 +extern "C" void boot_progress_putc(char);
@@ -1639,8 +1669,6 @@ index becc2f5..575027f 100644
  #if CONFIG_SPTM
  #include <arm64/sptm/sptm.h>
  #endif
- 
- #if PRAGMA_MARK
 @@ -6464,6 +6469,7 @@ OSKext::load(
  	OSReturn             result                       = kOSReturnError;
  	OSKextExcludeLevel   dependenciesStartOpt         = startOpt;

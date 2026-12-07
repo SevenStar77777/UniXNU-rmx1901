@@ -27,20 +27,17 @@ jobs:
           : > out.txt
           curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID/logs" -o logs.zip
-          echo "zip_bytes=$(wc -c < logs.zip)" >> out.txt
           unzip -q -o logs.zip -d logs 2>/dev/null
-          echo "files:" >> out.txt
-          ls logs >> out.txt
           for f in logs/*.txt; do
             sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f"
+            echo "$f lines=$(wc -l < $f)" >> out.txt
           done
-          echo "=====errors=====" >> out.txt
-          grep -n -E "error:|fatal error:|ld: |undefined symbol|No such file|does not apply|patch failed|FAILED" logs/*.txt | head -60 >> out.txt
-          echo "=====tail=====" >> out.txt
-          for f in logs/*.txt; do
-            echo "--- $f" >> out.txt
-            tail -25 "$f" >> out.txt
-          done
+          echo "=====step names=====" >> out.txt
+          grep -n "^2026.*##\\[group\\]\\|^2026.*Run " logs/0_build.txt | tail -10 >> out.txt
+          echo "=====hits=====" >> out.txt
+          grep -n -i -E "reject|hunk|does not apply|patch failed|Hunk #|BUILD FAILED|\\*\\*\\*|fatal|error:|Failed to|no such file|undefined|Can't|not found" logs/0_build.txt | tail -80 >> out.txt
+          echo "=====last300=====" >> out.txt
+          tail -300 logs/0_build.txt >> out.txt
       - name: push to the logs branch
         run: |
           set +e

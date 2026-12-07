@@ -854,26 +854,47 @@ index 3db098f..fd10b1a 100644
  	 * Since the name cache may contain positive entries of
  	 * the incorrect case, force lookup() to bypass the cache
 diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
-index ec8fee1..f5f79a7 100644
+index ec8fee1..41e14c6 100644
 --- a/bsd/vfs/vfs_subr.c
 +++ b/bsd/vfs/vfs_subr.c
-@@ -1352,6 +1352,23 @@ vfs_mountroot(void)
+@@ -1214,6 +1214,16 @@ extern int (*mountroot)(void);
+ extern volatile uint32_t native_mountroot_calls;
+ extern volatile uint32_t native_mountroot_bdev;
+ 
++/* m116: the panel row 47 has printed `apfs=<load_status>/<registered>` since m24 and
++ * neither variable was ever written by anything, so it read 0/0 in every build. They
++ * live in the boot-progress kit, same as native_mountroot_calls, which this file
++ * already increments from a plain extern declaration - so this is the same wiring.
++ * load_status = the error apfs returned for the root mount, registered = how many
++ * root-mount attempts were offered to apfs. 0/0 still means "never asked".
++ */
++extern volatile int native_apfs_load_status __attribute__((weak_import));
++extern volatile uint32_t native_apfs_registered __attribute__((weak_import));
++
+ int
+ vfs_mountroot(void)
+ {
+@@ -1352,6 +1362,27 @@ vfs_mountroot(void)
  		} else {
  			error = VFS_MOUNT(mp, rootvp, 0, ctx);
  		}
 +		{
-+			/* m115: every root-mount attempt names itself and its errno in the
-+			 * persistent history rows above the console ring, so a photograph
-+			 * taken a minute later still says which file system refused and why. */
++			/* m116: the count of attempts and the last errno are live panel
++			 * fields, not history rows - the history ring only keeps 14 entries
++			 * and the idle sampler overwrites older ones within seconds. */
 +			extern void boot_progress_stage(const char *text) __attribute__((weak));
-+			static unsigned rmx1901_root_cand;
 +			static char rmx1901_root_stage[80];
 +
-+			rmx1901_root_cand++;
++			if (&native_apfs_registered) {
++				native_apfs_registered = native_apfs_registered + 1;
++			}
++			if (&native_apfs_load_status) {
++				native_apfs_load_status = error;
++			}
 +			if (boot_progress_stage != NULL) {
 +				snprintf(rmx1901_root_stage, sizeof(rmx1901_root_stage),
 +				    "ROOT #%u %s %s err=%d",
-+				    rmx1901_root_cand, vfsp->vfc_name,
++				    (unsigned)native_apfs_registered, vfsp->vfc_name,
 +				    vfsp->vfc_mountroot ? "hook" : "vfs", error);
 +				boot_progress_stage(rmx1901_root_stage);
 +			}

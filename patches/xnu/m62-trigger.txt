@@ -1,18 +1,20 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m115-root-errno
-note: m114 boots and survives: 66 s, IRQ still climbing, all eight CPUs parked in idle, procs=2. The 11 s stop
-  seen on the first boot was a race, not a lock - the same image got past it on the second boot. What the
-  m114 photograph actually proved: `apfs=0/0` is a dead row - `native_apfs_load_status` and
-  `native_apfs_registered` have no assignment anywhere in the tree, only the declaration and the print, so
-  that pair has read 0/0 in every build since m24 and never meant anything. The real numbers are on the MT
-  row: DM=4/2 = the bsd_init Data mount reached VFS_MOUNT and apfs answered 2 (ENOENT, "no volume to mount"),
-  and MT nf=7 says seven mounts failed while one succeeded.
-  m115 changes one thing and it is pure instrumentation: every candidate that survives the mountroot filter
-  now writes a ROOT row into the persistent history block (the rows above the console ring, which keep
-  their seconds even when the ring has been overwritten 831 lines deep): `ROOT #<n> <fstype> <hook|vfs>
-  err=<errno>`. That names which file system the root mount was offered to and what it answered, without
-  needing a photograph of the newest console page. xnu 3e1d260d, package unchanged 8c3e2afe.
+tag: rmx1901-m116-live-apfs-row
+note: m115 booted (tag confirmed) and the ROOT history row never showed up - the history block is not
+  persistent after all: it holds 14 entries and the idle sampler writes one every second, so anything
+  written at mount time is overwritten around 25 s. Wrong instrument, not a wrong reading.
+  What m115 did prove: UFS row reads NX=4253584e BS=4096 BC=256MiB - the first block of the data window has
+  the NXSB magic, so the cache partition really is a valid APFS container of 256 MiB. apfs is not failing to
+  find a container; it answers ENOENT because there is no volume in it it will mount with the arguments we
+  hand it (DM=4/2, same error the m90 comment already records).
+  m116 replaces the ROOT history row with the two variables row 47 has been printing since m24 and that
+  nothing ever wrote: `apfs=<native_apfs_load_status>/<native_apfs_registered>` now means "the errno apfs
+  returned for the root mount / how many root-mount attempts were offered to it". They live in the kit like
+  native_mountroot_calls, which vfs_subr.c already increments from a plain extern, so this is the same wiring
+  and needs no package change. 0/0 will mean the mountroot loop never offered root to apfs at all; 1/2 will
+  mean it did and apfs said ENOENT, and then the root we are running on came from somewhere else.
+  xnu 7dd413e1, package unchanged 8c3e2afe.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

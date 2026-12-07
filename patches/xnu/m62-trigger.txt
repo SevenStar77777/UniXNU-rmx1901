@@ -1,27 +1,14 @@
 rmx1901 kernel dispatch
 
-tag: rmx1901-m110-cut-probe
-test: closest possible delta on the last kernel that compiled and linked cleanly today (m104, run
-  47780741622). Same 23-segment xnu patch and the same package image 8c3e2afe, with exactly one
-  block deleted: the m93 probe inside bsd_init, the one that asks /dev/ufsdata0 for DKIOCGETBLOCKSIZE,
-  DKIOCGETBLOCKCOUNT, then buf_alloc + buf_setblkno(0) + buf_setcount(4096) + buf_setflags(B_READ) +
-  buf_strategy + buf_biowait and memcpys the NXSB magic out of buf_dataptr. The six rmx1901_dev_*
-  globals stay defined (panel row 24 still links; it just never draws because bs_err keeps -999).
-  Verified locally: applies clean, 23 segments, zero buf_strategy references left.
-
-why this shape:
-  m107 (m92 + the four IOService prints only) ran 48s, IRQ=125730, procs=2, U=1, MiB=256, apfs=0/0,
-  so the print at the matching site is innocent. Every version m93..m104 carried that bdev read, and
-  every one of them froze at 2.28s with IRQ=0 immediately after the lockdown notice that bsd_init
-  prints right before the block. A synchronous buf_strategy read waited on with buf_biowait, on a
-  pseudo-device with no completion path, is precisely a boot hang. m109 (which also dropped the
-  globals) failed to link, so this one keeps them.
-
-read the panel for:
-  - 40-60s, apfs rows moving, no DEV row: the probe was the killer; the next build keeps this and
-    goes back to the data window / root mount work with all the m104 traces intact.
-  - 2.28s again: the killer is in m94..m99 (sleh.c, OSKext.cpp, the IONVRAM trio) and the next step
-    is a two-segment bisect there.
+tag: rmx1901-m111-retry-probe-cut
+note: retry of the m110 payload, byte for byte (xnu 9257a516, package 8c3e2afe): every m104 trace kept,
+  the m93 bdev probe block deleted, the six rmx1901_dev_* globals left defined so the panel row still
+  links. The m110 run died in the bootstrap pass with `make[1]: *** [build_all_bootstrap...] Error 2`
+  and no compiler line at all, which is the silent-failure shape this runner shows when it runs out of
+  room mid-build, so both payloads are unchanged.
+  Related data: the last build that compiled and linked cleanly today was m104 itself (run
+  47780741622, 23 segments, same package 8c3e2afe). m107 (16 segments) also compiled at 13:41.
+  m108 (m93 byte pair), m109 (m104 minus probe and minus globals) and m110 all failed the same way.
 
 build:
   payload: kernel, defconfig rmx1901_defconfig, xcode 26.6, unixnu_ref main

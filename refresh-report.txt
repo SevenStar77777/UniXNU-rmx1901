@@ -1087,3 +1087,24 @@ M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
 commit_rc=0
 From https://github.com/SevenStar77777/UniXNU-rmx1901
  * branch            main       -> FETCH_HEAD
+curl: (28) Connection timed out after 30002 milliseconds
+curl: (28) Connection timed out after 30002 milliseconds
+curl: (28) Connection timed out after 30000 milliseconds
+/home/runner/work/_temp/1307e094-5a50-4e45-92ca-7b48c97669f4.sh: line 9: /tmp/asset: No such file or directory
+try=1 patches/package/rmx1901-cryptex-m44.patch: cdn  want d21754e4015648022c1888836d293390 bytes=
+try=2 patches/package/rmx1901-cryptex-m44.patch: cdn d21754e4015648022c1888836d293390 want d21754e4015648022c1888836d293390 bytes=70592
+copied=1
+try=1 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch: cdn e9bc24544e2ac45caf47cd1111a88ccd want e9bc24544e2ac45caf47cd1111a88ccd bytes=77615
+copied=1
+d21754e4015648022c1888836d293390  patches/package/rmx1901-cryptex-m44.patch
+e9bc24544e2ac45caf47cd1111a88ccd  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+0
+23
+M  patches/package/rmx1901-cryptex-m44.patch
+M  patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+ M refresh-report.txt
+[main 9920cf4] patch: m104 traces with the m93 bdev probe removed
+ 2 files changed, 428 insertions(+), 65 deletions(-)
+commit_rc=0
+From https://github.com/SevenStar77777/UniXNU-rmx1901
+ * branch            main       -> FETCH_HEAD

@@ -1,5 +1,5 @@
 diff --git a/package/BootProgress.c b/package/BootProgress.c
-index 4a1ce33..9473fa2 100644
+index 4a1ce33..6adedb6 100644
 --- a/package/BootProgress.c
 +++ b/package/BootProgress.c
 @@ -257,10 +257,162 @@ volatile uint64_t native_p1_abort_code;
@@ -458,7 +458,7 @@ index 4a1ce33..9473fa2 100644
      line(46,b,0xffffaa00);
    }
    snprintf(b,sizeof(b),"MEM totalMiB=%llu free4K=%u active=%u inactive=%u wired=%u speculative=%u",
-@@ -819,6 +1158,21 @@ static void draw(unsigned now) {
+@@ -819,6 +1158,10 @@ static void draw(unsigned now) {
        b[k]=0;line(23,b,0xffff8080);
      }
    }
@@ -466,17 +466,6 @@ index 4a1ce33..9473fa2 100644
 +  // last so neither the process rows nor the trap row can take them off the screen.
 +  if(visible->sticky_mount[0]) { snprintf(b,sizeof(b),"M %.112s",visible->sticky_mount); line(21,b,0xff55ff55); }
 +  if(visible->sticky_apfs[0]) { snprintf(b,sizeof(b),"A %.112s",visible->sticky_apfs); line(22,b,0xffff9955); }
-+  {
-+    extern int rmx1901_dev_bs_err, rmx1901_dev_bc_err, rmx1901_dev_read_err;
-+    extern uint64_t rmx1901_dev_bs, rmx1901_dev_bc;
-+    extern uint32_t rmx1901_dev_magic;
-+    if(rmx1901_dev_bs_err != -999) {
-+      snprintf(b,sizeof(b),"DEV bs=%llu(%d) bc=%llu(%d) rd=%d mg=%08x (apfs reads this way)",
-+        rmx1901_dev_bs,rmx1901_dev_bs_err,rmx1901_dev_bc,rmx1901_dev_bc_err,
-+        rmx1901_dev_read_err,rmx1901_dev_magic);
-+      line(24,b,0xff44ffff);
-+    }
-+  }
    __asm__ volatile("dsb sy" ::: "memory");
    last_draw=now;
  }

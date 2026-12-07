@@ -1,0 +1,42 @@
+name: restore the m116 xnu patch
+# The chain is blocked by patches/xnu/zzz...-m61-namei-trace.patch currently holding the
+# m119 v2 copy (md5 a86b6391), which carries a bsd/kern/kern_exit.c hunk that does not
+# apply to the xnu base: every kernel run dies at 45s with
+#   error: patch failed: bsd/kern/kern_exit.c:1441
+# This workflow writes the proven m116 file (md5 7dd413e1, the one that built kernel
+# b59cc904) back into place and commits it, so the 24-z m119 delta applies on top again.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/restore-m61.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch and verify
+        run: |
+          set -eu
+          curl -fsSL --connect-timeout 20 --max-time 300 --retry 5 --retry-all-errors \
+            -o /tmp/m61.patch https://aka.doubaocdn.com/s/2WOULZKfyJ
+          echo "got $(stat -c%s /tmp/m61.patch) bytes"
+          md5=$(md5sum /tmp/m61.patch | cut -d' ' -f1)
+          echo "md5=$md5"
+          [ "$md5" = "7dd413e1776c0db90af84b1d4579dbe5" ] || { echo "md5 mismatch, refusing to commit"; exit 1; }
+          cp /tmp/m61.patch patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+          echo "diffs=$(grep -c '^diff --git' patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch)"
+          grep -c kern_exit.c patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch || true
+      - name: commit
+        run: |
+          set -eu
+          if git diff --quiet; then echo "already the m116 copy"; exit 0; fi
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add patches/xnu/zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+          git commit -m "patch: restore the m116 xnu patch (drop the kern_exit hunk that never applied)"
+          git push

@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 env:
-  RID: "47786824361"
+  RID: "47813520123"
 
 jobs:
   dump:
@@ -21,18 +21,24 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: pull the failed job log
+      - name: pull the failed run log
         run: |
           set +e
           echo "run=$RID" > out.txt
           curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID" >> out.txt 2>&1 | head -c 2000
+          echo "" >> out.txt
+          grep -o '"status":[^,]*' out.txt | head -3 >> out.txt
+          grep -o '"conclusion":[^,]*' out.txt | head -3 >> out.txt
+          curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID/jobs" >> out.txt 2>&1
+          echo "" >> out.txt
+          curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID/logs" -o logs.zip
           wc -c logs.zip >> out.txt
-          unzip -q -o logs.zip -d logs
+          unzip -q -o logs.zip -d logs 2>/dev/null
           find logs -type f >> out.txt
-          cat "logs/build/0_build.txt" >> out.txt 2>/dev/null
-          echo "---system---" >> out.txt
-          cat "logs/build/system.txt" >> out.txt 2>/dev/null
+          for f in $(find logs -type f); do echo "=== $f ===" >> out.txt; sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$f" | tail -60 >> out.txt; done
       - name: push to the logs branch
         run: |
           set +e

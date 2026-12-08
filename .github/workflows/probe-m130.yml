@@ -1,0 +1,86 @@
+name: m130 seed /dev/md0 with the Data container, build, publish
+
+# m130 is on main (commit 9d16f38, re-anchored in 7c8dfcf).  chain33 fired for the
+# landing push but did not dispatch a kernel build, so this file is the trigger:
+# it dispatches unixnu-kernel.yml with the usual body, waits for the run, then
+# republishes kernel/kernel.macho from that run's artifact as release kernel-<id>
+# (artifact downloads need a token, release assets do not).
+#
+# What the round tests: upstream never hands apfs a partition node.  native_owner_data_prepare()
+# seeds /dev/md0 with the container and mounts that.  m130 does the same here: read the
+# cache-backed Data container into kernel memory, mdevadd() it as /dev/md0, rewrite the
+# spec string to /dev/md0, hand mount_common the md vnode.  Watch RMXMD and DM.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-m130.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dispatch and watch
+        run: |
+          set -u
+          python3 tools/dispatch28.py > body.json
+          echo "body=$(head -c 120 body.json)"
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "newest kernel run before dispatch: $before"
+          gh api -X POST "repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json
+          kid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then kid="$now"; break; fi
+          done
+          if [ -z "$kid" ]; then echo "no new kernel run"; exit 1; fi
+          echo "KID=$kid" >> "$GITHUB_ENV"
+          echo "kernel run: $kid"
+          for i in $(seq 1 400); do
+            s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 15
+          done
+          gh run view "$kid" --repo "$REPO" --json status,conclusion --jq '"kernel run \(.status) \(.conclusion)"'
+
+      - name: Publish the kernel
+        if: always()
+        run: |
+          set -u
+          kid="${KID:-}"
+          if [ -z "$kid" ]; then echo "kernel never started"; exit 0; fi
+          st=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "conclusion=$st"
+          if [ "$st" != "success" ]; then gh run view "$kid" --repo "$REPO" --log-failed || true; fi
+          art=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '[.artifacts[] | select(.name|startswith("rmx1971-xnu")) | .name] | first' 2>/dev/null)
+          echo "artifact=[${art:-none}]"
+          if [ -z "${art:-}" ]; then echo "no kernel artifact"; exit 0; fi
+          rm -rf /tmp/k && mkdir -p /tmp/k
+          gh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k || echo "artifact download failed"
+          test -f /tmp/k/kernel/kernel.macho || { echo "no kernel in artifact"; find /tmp/k -type f | head; exit 0; }
+          sha256sum /tmp/k/kernel/kernel.macho
+          tar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho
+          tag="kernel-$kid"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" \
+            --title "kernel of run $kid (m130 md0 device)" \
+            --notes "m130: seed /dev/md0 from the Data container and mount it there, the shape native_owner_data_prepare() uses. RMXMD md/bs/bc/rd/nxsb and DM tell whether the device was the variable." \
+            /tmp/kernel.tgz

@@ -19,15 +19,14 @@ diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
 @@ -486,3 +486,70 @@
  	memcpy(rmx1901_args + 0x150, &rmx1901_owner, sizeof(rmx1901_owner));
-+	/* m130: upstream mounts the Data volume from a memory disk, never from the
-+	 * partition node, so seed /dev/md0 with the container this device holds and
-+	 * hand apfs that node.  m122 already proved the argument block is upstream's
-+	 * byte for byte on attempt 1 (flags 0, mode 1), so the device is the only
-+	 * variable this round changes. */
++	/* m130: upstream never hands apfs a partition node.  native_owner_data_prepare()
++	 * seeds /dev/md0 with the container and mounts that, so do the same here: read
++	 * the Data container into kernel memory, mdevadd() it as /dev/md0, rewrite the
++	 * spec string to /dev/md0 and hand mount_common the md vnode.  malloc, not
++	 * kmem_alloc: vfs_syscalls.c has no vm_kern.h, that is what build 287 said. */
 +	{
 +		extern dev_t mdevadd(int, uint64_t, unsigned int, int);
-+		extern void *kmem_alloc(map_t, vm_size_t);
-+		extern map_t kernel_map;
++
 +		static const char rmx_md_path[] = "/dev/md0";
 +		static char *rmx_md_buf;
 +		static vnode_t rmx_md_vp;
@@ -41,8 +40,7 @@ diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
 +			int rmx_md_err = 0, rmx_md_open = -1, rmx_md_off, rmx_md_resid;
 +
 +			rmx_md_once = 1;
-+			rmx_md_buf = (char *)kmem_alloc(kernel_map,
-+			    (vm_size_t)rmx_md_size);
++			rmx_md_buf = (char *)malloc(0xA00000, M_TEMP, M_WAITOK);
 +			if (rmx_md_buf != NULL) {
 +				rmx_md_open = VNOP_OPEN(devvp, FREAD, rmx_md_ctx);
 +				(void)VNOP_IOCTL(devvp, DKIOCGETBLOCKSIZE,
@@ -72,11 +70,13 @@ diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
 +			}
 +			if (rmx_md != (dev_t)-1 && bdevvp(rmx_md, &rmx_md_vp) == 0) {
 +				uint64_t rmx_md_spec = (uint64_t)(uintptr_t)rmx_md_path;
++
 +				memcpy(rmx1901_args + 0x08, &rmx_md_spec, sizeof(rmx_md_spec));
 +				devvp = rmx_md_vp;
 +				printf("RMXMD md=%x bs=%u bc=%llu rd=%d nxsb=%02x%02x%02x%02x\n",
-+				    (unsigned)rmx_md, rmx_md_bs, (unsigned long long)rmx_md_bc,
-+				    rmx_md_err, (unsigned char)rmx_md_buf[0x20],
++				    (unsigned)rmx_md, rmx_md_bs,
++				    (unsigned long long)rmx_md_bc, rmx_md_err,
++				    (unsigned char)rmx_md_buf[0x20],
 +				    (unsigned char)rmx_md_buf[0x21],
 +				    (unsigned char)rmx_md_buf[0x22],
 +				    (unsigned char)rmx_md_buf[0x23]);

@@ -1,5 +1,8 @@
 name: m130 seed /dev/md0 with the Data container, build, publish
 
+# trigger 2 (commit 08c8c3c): build 287 died in vfs_syscalls.c because map_t and
+# vm_size_t are not in scope there; the md backing buffer is now malloc(M_TEMP).
+
 # m130 is on main (commit 9d16f38, re-anchored in 7c8dfcf).  chain33 fired for the
 # landing push but did not dispatch a kernel build, so this file is the trigger:
 # it dispatches unixnu-kernel.yml with the usual body, waits for the run, then

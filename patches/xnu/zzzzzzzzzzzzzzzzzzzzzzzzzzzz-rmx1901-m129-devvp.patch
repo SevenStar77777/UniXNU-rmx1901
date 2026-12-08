@@ -1,0 +1,7 @@
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -428,3 +428,3 @@
+ 	    CAST_USER_ADDR_T(rmx1901_args), mnt_flags,
+-	    KERNEL_MOUNT_KMOUNT | KERNEL_MOUNT_KDEVNAME | KERNEL_MOUNT_KDEVVP, NULL, ctx);
++	    KERNEL_MOUNT_KMOUNT | KERNEL_MOUNT_KDEVNAME, NULL, ctx);
+ 	rmx1901_data_mount_code = error;

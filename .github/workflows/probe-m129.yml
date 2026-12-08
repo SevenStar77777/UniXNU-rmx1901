@@ -1,0 +1,123 @@
+name: m129 hand apfs the devfs vnode of the Data device, build, publish
+
+# m128's disassembly of the flashed kernel settled the payload question: apfs already
+# receives exactly the ecosystem payload (dev string at offset 0, flags 0 = RW at 8,
+# mode 1 at 0x10, owner 99 at 0x144/0x148) and still answers 79. Role (m127) and the
+# SEP panic branch (m128) are measured and innocent too.
+#
+# What was never measured is which vnode apfs gets. With KERNEL_MOUNT_KDEVVP,
+# mount_common skips its own devfs lookup and takes the bdevvp the ufs layer built.
+# m125 read block 6/373/379 through the *devfs* vnode of /dev/ufsdata0 and got
+# NXSB/APSB cleanly. If those are two different objects, 79 is apfs's answer to the
+# device, not to the container.
+#
+# This round drops only KERNEL_MOUNT_KDEVVP: mount_common then namei()s
+# /dev/ufsdata0 in UIO_SYSSPACE - the path every other mount takes, and the vnode
+# the probe read. Nothing else changes. Watch DM: 4/9002bbcf = unchanged.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-m129.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  PATCH_URL: https://aka.doubaocdn.com/s/Hpi55bOBoL
+  PATCH_NAME: zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m129-devvp.patch
+  PATCH_SHA: bfa614e047d787bd0a2ad97d67569ad77279f0f6eca3428e2c19aa2e2231bb3c
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Land the devvp patch
+        run: |
+          set -u
+          got=""
+          for try in 1 2 3 4 5; do
+            rm -f /tmp/p
+            curl -fsSL --max-time 300 "$PATCH_URL" -o /tmp/p || true
+            got="$(sha256sum /tmp/p 2>/dev/null | cut -d' ' -f1)"
+            echo "try=$try sha=[$got] bytes=$(wc -c < /tmp/p 2>/dev/null)"
+            if [ "$got" = "$PATCH_SHA" ]; then break; fi
+            sleep 5
+          done
+          if [ "$got" != "$PATCH_SHA" ]; then
+            echo "CDN copy does not match: got [$got] want [$PATCH_SHA]"
+            exit 1
+          fi
+          D="patches/xnu/$PATCH_NAME"
+          cp /tmp/p "$D"
+          cat "$D"
+          if ! grep -qxF "$PATCH_NAME" patches/xnu/series; then
+            printf '\\n# m129: stop handing apfs the bdevvp the ufs layer built; let mount_common resolve /dev/ufsdata0 through devfs.\\n%s\\n' "$PATCH_NAME" >> patches/xnu/series
+          fi
+          tail -4 patches/xnu/series
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git commit -m "m129: let mount_common resolve /dev/ufsdata0 through devfs instead of reusing the ufs bdevvp" || echo nothing to commit
+          git push
+
+      - name: Dispatch and watch
+        run: |
+          set -u
+          python3 tools/dispatch28.py > body.json
+          echo "body=$(head -c 120 body.json)"
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "newest kernel run before dispatch: $before"
+          gh api -X POST "repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json
+          kid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then kid="$now"; break; fi
+          done
+          if [ -z "$kid" ]; then echo no new kernel run; exit 1; fi
+          echo "KID=$kid" >> "$GITHUB_ENV"
+          echo "kernel run: $kid"
+          for i in $(seq 1 400); do
+            s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 15
+          done
+          gh run view "$kid" --repo "$REPO" --json status,conclusion --jq '"kernel run \(.status) \(.conclusion)"'
+
+      - name: Publish the kernel
+        if: always()
+        run: |
+          set -u
+          kid="${KID:-}"
+          if [ -z "$kid" ]; then echo kernel never started; exit 0; fi
+          st=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "conclusion=$st"
+          if [ "$st" != "success" ]; then gh run view "$kid" --repo "$REPO" --log-failed || true; fi
+          art=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '[.artifacts[] | select(.name|startswith("rmx1971-xnu")) | .name] | first')
+          echo "artifact=[${art:-none}]"
+          if [ -z "${art:-}" ]; then echo no kernel artifact; exit 0; fi
+          rm -rf /tmp/k && mkdir -p /tmp/k
+          gh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k || echo artifact download failed
+          test -f /tmp/k/kernel/kernel.macho || { echo no kernel in artifact; exit 0; }
+          sha256sum /tmp/k/kernel/kernel.macho
+          tar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho
+          tag="kernel-$kid"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" \
+            --title "kernel of run $kid (m129 devfs devvp)" \
+            --notes "m129: the Data mount keeps its arguments (dev string, flags 0, mode 1, owner 99, verified in m128's disassembly) and drops only KERNEL_MOUNT_KDEVVP, so mount_common resolves /dev/ufsdata0 through devfs and apfs is handed the vnode the m125 probe read cleanly. DM unchanged means the device vnode was innocent too." \
+            /tmp/kernel.tgz
+          gh release view "$tag" --repo "$REPO" --json assets --jq '.assets[] | "\(.name)  \(.size) bytes"'

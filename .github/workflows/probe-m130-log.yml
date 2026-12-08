@@ -1,0 +1,52 @@
+name: m130 read the kernel build log of run 48133556151
+
+# The m130 build failed in the Build kernel step after the patch series applied cleanly,
+# so the question is a compiler one.  Artifact downloads need a token; this workflow has
+# one, so it pulls the text logs of that run and prints the error lines on its own
+# summary page, which needs no authentication to read.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-m130-log.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  TARGET: 48133556151
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download the text logs of the failed run
+        run: |
+          set -u
+          mkdir -p /tmp/l
+          gh run view "$TARGET" --repo "$REPO" --json status,conclusion --jq '"\(.status) \(.conclusion)"'
+          gh api "repos/$REPO/actions/runs/$TARGET/artifacts" --jq '.artifacts[] | "\(.name) \(.size)"'
+          gh run download "$TARGET" --repo "$REPO" -D /tmp/l || echo download-failed
+          find /tmp/l -type f | head -20
+
+      - name: Print the kernel errors
+        run: |
+          set -u
+          {
+            echo '```'
+            echo '--- files ---'
+            find /tmp/l -type f | head -10
+            echo '--- grep error ---'
+            grep -rnE "error:|fatal error|FAILED|Undefined symbols|ld: " /tmp/l 2>/dev/null | head -60 || echo no-error-lines
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

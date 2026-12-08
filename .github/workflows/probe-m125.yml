@@ -1,0 +1,166 @@
+name: m125 read the blocks apfs reads, build the kernel, publish it
+
+# 2026-12-08.  The m124 panel closed the device layer: /dev/ufsdata0 now answers
+# vn_rdwr with rd=0 and mg=4e585342 (NXSB), and the psize fix is permanent.  DM did
+# not move -- still 4/9002bbcf, EFTYPE(79) -- so apfs is not failing to read any more.
+# It reads block 0 and then judges the container.
+#
+# Container block 0 is the only block that sits at offset 0, so reading it proves
+# nothing about block numbering.  Everything else apfs touches is elsewhere: the
+# newest checkpoint superblock at container block 6, the volume superblocks at 373
+# and 379.  If those come back as NXSB / APSB / APSB the device layer is innocent on
+# apfs's own path and 79 is apfs rejecting this container's format, not misreading it.
+#
+# This round adds three vn_rdwr reads inside the existing m123 probe (same vnode, same
+# context, same API that just worked) and prints one line:
+#   RMXBLK b6=4e585342(0) b373=42535041(0) b379=42535041(0)
+#
+# Sequence, one run, re-push of this file restarts it:
+#   1. fetch the patch from the CDN, verify sha256, drop it in patches/xnu/, append it
+#      to patches/xnu/series (after m123, whose probe function it extends), commit and push;
+#   2. dispatch unixnu-kernel.yml with tools/dispatch28.py's body and wait for it;
+#   3. publish that run's kernel as release kernel-<kid>, picking the artifact by name.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-m125.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  PATCH_URL: https://aka.doubaocdn.com/s/5nDfIGdfXQ
+  PATCH_NAME: zzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m125-block-probe.patch
+  PATCH_SHA: e39fcc51e1cad295f9a6f3c3c7935c69825de8ef9d21336087d098706232cdee
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Land the block probe patch
+        run: |
+          set -u
+          got=""
+          for try in 1 2 3 4 5; do
+            rm -f /tmp/p
+            curl -fsSL --max-time 300 "$PATCH_URL" -o /tmp/p || true
+            got="$(sha256sum /tmp/p 2>/dev/null | cut -d' ' -f1)"
+            echo "try=$try sha=[$got] bytes=$(wc -c < /tmp/p 2>/dev/null)"
+            if [ "$got" = "$PATCH_SHA" ]; then break; fi
+            sleep 5
+          done
+          if [ "$got" != "$PATCH_SHA" ]; then
+            echo "CDN copy does not match: got [$got] want [$PATCH_SHA]"
+            exit 1
+          fi
+          D="patches/xnu/$PATCH_NAME"
+          cp /tmp/p "$D"
+          echo "patch bytes=$(wc -c < "$D") sha=$(sha256sum "$D" | cut -d' ' -f1)"
+          if ! grep -qxF "$PATCH_NAME" patches/xnu/series; then
+            printf '\n# m125: the m124 fix proved the device layer reads; the DM did not move, so this samples the blocks apfs actually visits -- checkpoint superblock 6 and the volume superblocks at 373/379 -- through the same vn_rdwr path, so the panel says whether 79 is a misread or a verdict.\n%s\n' "$PATCH_NAME" >> patches/xnu/series
+          fi
+          tail -4 patches/xnu/series
+          python3 - "$D" <<'PY'
+          import re, sys
+          p = sys.argv[1]
+          L = open(p).read().split('\n')
+          bad = 0
+          i = 0
+          while i < len(L):
+              m = re.match(r'^@@ -(\d+),(\d+) +(\d+),(\d+) @@', L[i])
+              if not m:
+                  i += 1
+                  continue
+              a, na, b, nb = m.groups()
+              old = new = 0
+              j = i + 1
+              while j < len(L):
+                  x = L[j]
+                  if re.match(r'^@@ ', x) or x.startswith('diff --git'):
+                      break
+                  c = x[0]
+                  if c == ' ':
+                      old += 1; new += 1
+                  elif c == '-':
+                      old += 1
+                  elif c == '+':
+                      new += 1
+                  j += 1
+              ok = (int(na), int(nb)) == (old, new)
+              print('hunk -%s,%s +%s,%s actual %d/%d %s' % (a, na, b, nb, old, new, 'OK' if ok else 'BAD'))
+              if not ok:
+                  bad += 1
+              i = j
+          if bad:
+              print('hunk counts inconsistent: %d' % bad)
+              sys.exit(1)
+          PY
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git commit -m "m125: sample container blocks 6/373/379 through vn_rdwr so the panel separates a misread from apfs's EFTYPE verdict" || echo nothing to commit
+          git push
+          git fetch -q origin main
+          echo "remote patch sha=$(git show "origin/main:$D" | sha256sum | cut -d' ' -f1)"
+
+      - name: Dispatch and watch
+        run: |
+          set -u
+          python3 tools/dispatch28.py > body.json
+          echo "body=$(head -c 120 body.json)"
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "newest kernel run before dispatch: $before"
+          gh api -X POST "repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json
+          kid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then kid="$now"; break; fi
+          done
+          if [ -z "$kid" ]; then echo no new kernel run; exit 1; fi
+          echo "KID=$kid" >> "$GITHUB_ENV"
+          echo "kernel run: $kid"
+          for i in $(seq 1 400); do
+            s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 15
+          done
+          gh run view "$kid" --repo "$REPO" --json status,conclusion --jq '"kernel run \(.status) \(.conclusion)"'
+
+      - name: Publish the kernel
+        if: always()
+        run: |
+          set -u
+          kid="${KID:-}"
+          if [ -z "$kid" ]; then echo kernel never started; exit 0; fi
+          st=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "conclusion=$st"
+          if [ "$st" != "success" ]; then gh run view "$kid" --repo "$REPO" --log-failed || true; fi
+          art=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '[.artifacts[] | select(.name|startswith("rmx1971-xnu")) | .name] | first')
+          echo "artifact=[${art:-none}]"
+          if [ -z "${art:-}" ]; then echo no kernel artifact; exit 0; fi
+          rm -rf /tmp/k && mkdir -p /tmp/k
+          gh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k || echo artifact download failed
+          test -f /tmp/k/kernel/kernel.macho || { echo no kernel in artifact; exit 0; }
+          sha256sum /tmp/k/kernel/kernel.macho
+          tar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho
+          tag="kernel-$kid"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" \
+            --title "kernel of run $kid (m125 block probe)" \
+            --notes "m125: three vn_rdwr reads at the blocks apfs visits (container blocks 6, 373, 379). Panel should show RMXBLK b6=4e585342(0) b373=42535041(0) b379=42535041(0). If it does, the device layer is clean on apfs's path and EFTYPE(79) is apfs judging the container format; if any magic or errno differs, the block numbering is the bug." \
+            /tmp/kernel.tgz
+          gh release view "$tag" --repo "$REPO" --json assets --jq '.assets[] | "\(.name)  \(.size) bytes"'

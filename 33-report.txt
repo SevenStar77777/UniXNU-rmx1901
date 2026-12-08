@@ -1576,3 +1576,16 @@ guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant
 run_id=48004704993
 conclusion=failure
 --- errors ---
+chain33 m18 decmpfs dispatch counters
+head=55980ab
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch
+p16_is_last=1
+changed=patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m120-sweep-proof.patch 
+relevant=1
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-16b-decmpfs-entry.patch relevant=1
+run_id=48005704475
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52588544 sha=9dbf0246e324f955a289802f3efcf82b9d122a97c9eac06ebfc36da51a56d408
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-48005704475

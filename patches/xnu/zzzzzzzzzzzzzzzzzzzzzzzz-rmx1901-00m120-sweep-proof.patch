@@ -56,7 +56,7 @@ diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
 index b51f8d4..93c1af1 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -352,6 +352,14 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
+@@ -352,6 +352,80 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
  int rmx1901_data_mount_stage;
  int rmx1901_data_mount_code;
  
@@ -68,10 +68,76 @@ index b51f8d4..93c1af1 100644
 +int rmx1901_data_word_a;
 +int rmx1901_data_word_b;
 +
++/* m123: the one thing m122 never measured.  apfs moved from ENOENT to EFTYPE
++ * exactly when it was handed a resolvable spec, so it does reach the device now
++ * and refuses it there.  This reads the Data window through the block device
++ * node the way a file system does - open, both geometry ioctls, then the first
++ * two blocks - and leaves the answer on the panel (row 24) and in the console
++ * ring, so the next round changes the layer that is actually broken instead of
++ * guessing at it again. */
++extern int rmx1901_dev_bs_err, rmx1901_dev_bc_err, rmx1901_dev_read_err;
++extern uint64_t rmx1901_dev_bs, rmx1901_dev_bc;
++extern uint32_t rmx1901_dev_magic;
++
++static void
++rmx1901_dev_probe_once(void)
++{
++	static int rmx_probe_done;
++	static char rmx_probe_buf[8192];
++	uint32_t rmx_bs = 0, rmx_m0 = 0, rmx_m1 = 0;
++	uint64_t rmx_bc = 0;
++	int rmx_lk, rmx_open, rmx_close = -1, rmx_resid = 0;
++	vnode_t rmx_vp = NULLVP;
++	vfs_context_t rmx_ctx = vfs_context_current();
++
++	if (rmx_probe_done) {
++		return;
++	}
++	rmx_probe_done = 1;
++	rmx_lk = vnode_lookup("/dev/ufsdata0", 0, &rmx_vp, rmx_ctx);
++	if (rmx_lk || rmx_vp == NULLVP) {
++		rmx1901_dev_read_err = rmx_lk;
++		printf("RMXDEV lookup e=%d\n", rmx_lk);
++		if (rmx_vp != NULLVP) {
++			vnode_put(rmx_vp);
++		}
++		return;
++	}
++	rmx_open = VNOP_OPEN(rmx_vp, FREAD, rmx_ctx);
++	if (rmx_open == 0) {
++		rmx1901_dev_bs_err = VNOP_IOCTL(rmx_vp, DKIOCGETBLOCKSIZE,
++		    (caddr_t)&rmx_bs, 0, rmx_ctx);
++		rmx1901_dev_bc_err = VNOP_IOCTL(rmx_vp, DKIOCGETBLOCKCOUNT,
++		    (caddr_t)&rmx_bc, 0, rmx_ctx);
++		rmx1901_dev_bs = rmx_bs;
++		rmx1901_dev_bc = rmx_bc;
++		bzero(rmx_probe_buf, sizeof(rmx_probe_buf));
++		rmx1901_dev_read_err = vn_rdwr(UIO_READ, rmx_vp,
++		    (caddr_t)rmx_probe_buf, (int)sizeof(rmx_probe_buf), 0,
++		    UIO_SYSSPACE, 0, vfs_context_ucred(rmx_ctx), &rmx_resid,
++		    vfs_context_proc(rmx_ctx));
++		rmx_m0 = ((uint32_t)(unsigned char)rmx_probe_buf[0x20] << 24) |
++		    ((uint32_t)(unsigned char)rmx_probe_buf[0x21] << 16) |
++		    ((uint32_t)(unsigned char)rmx_probe_buf[0x22] << 8) |
++		    (uint32_t)(unsigned char)rmx_probe_buf[0x23];
++		rmx_m1 = ((uint32_t)(unsigned char)rmx_probe_buf[0x1020] << 24) |
++		    ((uint32_t)(unsigned char)rmx_probe_buf[0x1021] << 16) |
++		    ((uint32_t)(unsigned char)rmx_probe_buf[0x1022] << 8) |
++		    (uint32_t)(unsigned char)rmx_probe_buf[0x1023];
++		rmx1901_dev_magic = rmx_m0;
++		rmx_close = VNOP_CLOSE(rmx_vp, FREAD, rmx_ctx);
++	}
++	printf("RMXDEV op=%d cl=%d bs=%u(%d) bc=%llu(%d) rd=%d resid=%d m0=%08x m1=%08x\n",
++	    rmx_open, rmx_close, rmx_bs, rmx1901_dev_bs_err,
++	    (unsigned long long)rmx_bc, rmx1901_dev_bc_err,
++	    rmx1901_dev_read_err, rmx_resid, rmx_m0, rmx_m1);
++	vnode_put(rmx_vp);
++}
++
  /* m89: mount_common() hands the device to the file system as a vnode.  Getting that
   * vnode by path needs a devfs node, and this board's devfs has no "ufsdata0" entry
   * yet when bsd_init() mounts the Data volume.  bdevvp() builds the vnode straight
-@@ -379,10 +387,18 @@ rmx1901_mount_named_at(const char *fstype, __unused const char *devpath,
+@@ -379,10 +453,19 @@ rmx1901_mount_named_at(const char *fstype, __unused const char *devpath,
  	 * anonymous owner at +0x144/+0x148.  With no options at all apfs answered
  	 * ENOENT, which is "no volume to mount" rather than a bad container. */
  	static const char rmx1901_data_devpath[] = "/dev/ufsdata0";
@@ -92,7 +158,7 @@ index b51f8d4..93c1af1 100644
  
  	rmx1901_data_mount_stage = 1;
  	NDINIT(&nd, LOOKUP, OP_MOUNT, FOLLOW | AUDITVNPATH1 | WANTPARENT,
-@@ -408,9 +420,25 @@ rmx1901_mount_named_at(const char *fstype, __unused const char *devpath,
+@@ -408,9 +487,25 @@ rmx1901_mount_named_at(const char *fstype, __unused const char *devpath,
  	bzero(rmx1901_args, sizeof(rmx1901_args));
  	rmx1901_spec = (uint64_t)(uintptr_t)rmx1901_data_devpath;
  	memcpy(rmx1901_args, &rmx1901_spec, sizeof(rmx1901_spec));
@@ -111,6 +177,7 @@ index b51f8d4..93c1af1 100644
 +		printf("rmx1901_mount_named_at: devfs ufsdata0 %s\n",
 +		    rmx1901_node_made > 0 ? "created" : "failed");
 +	}
++	rmx1901_dev_probe_once();
 +	rmx1901_spec_apfs = (uint64_t)(uintptr_t)rmx1901_data_devpath;
 +	rmx_spec_src = rmx1901_data_word_a ? &rmx1901_spec_null : &rmx1901_spec_apfs;
 +	memcpy(rmx1901_args + 0x08, rmx_spec_src, sizeof(*rmx_spec_src));

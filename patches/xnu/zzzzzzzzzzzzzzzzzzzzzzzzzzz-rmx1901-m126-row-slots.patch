@@ -14,3 +14,77 @@
 +			rmx1901_dev_read_err = rmx125_e[1];
 +			rmx1901_dev_magic = rmx125_m[1];
  		}
+diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -1,3 +1,70 @@
+ 	memcpy(rmx1901_args + 0x150, &rmx1901_owner, sizeof(rmx1901_owner));
++	/* m130: upstream mounts the Data volume from a memory disk, never from the
++	 * partition node, so seed /dev/md0 with the container this device holds and
++	 * hand apfs that node.  m122 already proved the argument block is upstream's
++	 * byte for byte on attempt 1 (flags 0, mode 1), so the device is the only
++	 * variable this round changes. */
++	{
++		extern dev_t mdevadd(int, uint64_t, unsigned int, int);
++		extern void *kmem_alloc(map_t, vm_size_t);
++		extern map_t kernel_map;
++		static const char rmx_md_path[] = "/dev/md0";
++		static char *rmx_md_buf;
++		static vnode_t rmx_md_vp;
++		static int rmx_md_once;
++		vfs_context_t rmx_md_ctx = vfs_context_current();
++
++		if (!rmx_md_once && rmx1901_data_word_a == 0) {
++			uint64_t rmx_md_size = 0xA00000ULL, rmx_md_bc = 0;
++			uint32_t rmx_md_bs = 0;
++			dev_t rmx_md = (dev_t)-1;
++			int rmx_md_err = 0, rmx_md_open = -1, rmx_md_off, rmx_md_resid;
++
++			rmx_md_once = 1;
++			rmx_md_buf = (char *)kmem_alloc(kernel_map,
++			    (vm_size_t)rmx_md_size);
++			if (rmx_md_buf != NULL) {
++				rmx_md_open = VNOP_OPEN(devvp, FREAD, rmx_md_ctx);
++				(void)VNOP_IOCTL(devvp, DKIOCGETBLOCKSIZE,
++				    (caddr_t)&rmx_md_bs, 0, rmx_md_ctx);
++				(void)VNOP_IOCTL(devvp, DKIOCGETBLOCKCOUNT,
++				    (caddr_t)&rmx_md_bc, 0, rmx_md_ctx);
++				for (rmx_md_off = 0; rmx_md_off < (int)rmx_md_size;
++				    rmx_md_off += 0x100000) {
++					rmx_md_resid = 0;
++					rmx_md_err = vn_rdwr(UIO_READ, devvp,
++					    (caddr_t)(rmx_md_buf + rmx_md_off), 0x100000,
++					    (off_t)rmx_md_off, UIO_SYSSPACE, 0,
++					    vfs_context_ucred(rmx_md_ctx), &rmx_md_resid,
++					    vfs_context_proc(rmx_md_ctx));
++					if (rmx_md_err != 0) {
++						break;
++					}
++				}
++				if (rmx_md_open == 0) {
++					(void)VNOP_CLOSE(devvp, FREAD, rmx_md_ctx);
++				}
++				if (rmx_md_err == 0) {
++					rmx_md = mdevadd(0,
++					    (uint64_t)(uintptr_t)rmx_md_buf >> 12,
++					    (unsigned int)(rmx_md_size >> 12), 0);
++				}
++			}
++			if (rmx_md != (dev_t)-1 && bdevvp(rmx_md, &rmx_md_vp) == 0) {
++				uint64_t rmx_md_spec = (uint64_t)(uintptr_t)rmx_md_path;
++				memcpy(rmx1901_args + 0x08, &rmx_md_spec, sizeof(rmx_md_spec));
++				devvp = rmx_md_vp;
++				printf("RMXMD md=%x bs=%u bc=%llu rd=%d nxsb=%02x%02x%02x%02x\n",
++				    (unsigned)rmx_md, rmx_md_bs, (unsigned long long)rmx_md_bc,
++				    rmx_md_err, (unsigned char)rmx_md_buf[0x20],
++				    (unsigned char)rmx_md_buf[0x21],
++				    (unsigned char)rmx_md_buf[0x22],
++				    (unsigned char)rmx_md_buf[0x23]);
++			} else {
++				printf("RMXMD md=%d rd=%d op=%d\n", (int)rmx_md,
++				    rmx_md_err, rmx_md_open);
++			}
++		}
++	}
+ 	rmx1901_set_mount_devvp(devvp);
+ 	rmx1901_data_mount_stage = 3;

@@ -113,3 +113,5 @@ zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m35-p1-sysctl-walk.patch
 # count what pid 1 actually asks the VFS for: every user-space lookup it makes, and the newest
 # three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
 zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# m120: the m119 file below was never listed here, so no kernel ever carried its four-group sweep -- the m119 panel matched m118 word for word. This entry is the sweep plus the 0xABCD entry stamp and the four errno nibbles, so one boot proves both whether the loop runs and what each attempt answers.
+zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m120-sweep-proof.patch

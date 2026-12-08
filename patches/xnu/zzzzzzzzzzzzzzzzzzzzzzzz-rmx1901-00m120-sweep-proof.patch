@@ -2,7 +2,7 @@ diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
 index ccfb765..27c915c 100644
 --- a/bsd/kern/bsd_init.c
 +++ b/bsd/kern/bsd_init.c
-@@ -1048,10 +1048,50 @@ bsd_init(void)
+@@ -1048,10 +1048,49 @@ bsd_init(void)
  			vnode_put(rmx_dv);
  		}
  		if (rmx_data_mount && &rmx1901_mount_named_at) {
@@ -10,52 +10,51 @@ index ccfb765..27c915c 100644
 -			    "/private/var", 0);
 -			if (&rmx1901_mount_note) {
 -				rmx1901_mount_note("/private/var", "apfsdata", rmx_data_err);
-+			/* m120: mount_common() eats the first 8 bytes of the block as the
-+			 * device path and passes apfs the block starting at +8, so apfs's
-+			 * 0x10 mode word is our 0x18 and its 0x08 flag word is our 0x10;
-+			 * m90 wrote the mode at our 0x10, which apfs read as its flag word
-+			 * and saw mode 0 - "give me a boot root" - on every run since.
-+			 * m119 swept four (flag,mode) pairs, but patches/xnu/series never
-+			 * listed it, so no kernel ever carried that loop and the m119
-+			 * panel matched m118 word for word.  This patch is the sweep plus
-+			 * the evidence that says whether it ran: 0xABCD is stamped into
-+			 * the code word on entry, every attempt ORs its errno into its
-+			 * own nibble, and the loop writes the packed word back, so
-+			 * DM=4/0x2222 means four attempts all answered ENOENT, DM=5..8
-+			 * names the group that mounted, and anything else means this
-+			 * code never ran at all. */
+-			}
++			/* m121: m120's sweep answered with a packed word, but all four attempts
++			 * re-used the same mount point and the same device, and a failed
++			 * mount_common leaves both marked, so attempts 2..4 almost certainly
++			 * answered EBUSY (16) - whose low nibble is 0, i.e. invisible in a
++			 * 4-bit packing.  This version mounts on four distinct paths, keeps a
++			 * (flag, mode) pair per path, and packs each attempt as one byte of the
++			 * code word: errno in the low 7 bits, bit 7 set when the attempt got as
++			 * far as mount_common (stage >= 3).  Readings: DM=4/abcd means this
++			 * code never ran; DM=4/82828282 means four clean attempts that apfs
++			 * answered ENOENT; a byte of 0x90 means EBUSY; DM=5..8 names the
++			 * attempt that mounted. */
++			static const char *const rmx_m121_paths[4] = {
++				"/private/var", "/private/etc", "/private/tmp",
++				"/private/preboot"
++			};
 +			static const int rmx_word_a[4] = { 0, 0, 1, 1 };
 +			static const int rmx_word_b[4] = { 1, 0, 0, 1 };
 +			extern int rmx1901_data_word_a, rmx1901_data_word_b,
-+			    rmx1901_data_mount_stage, rmx1901_data_mount_code;
-+			int rmx_i, rmx_first_err = 0, rmx_codes = 0;
++				    rmx1901_data_mount_stage, rmx1901_data_mount_code;
++			int rmx_i, rmx_codes = 0, rmx_stage_i = 0;
 +
 +			rmx1901_data_mount_code = 0xABCD;
 +			for (rmx_i = 0; rmx_i < 4; rmx_i++) {
 +				rmx1901_data_word_a = rmx_word_a[rmx_i];
 +				rmx1901_data_word_b = rmx_word_b[rmx_i];
++				rmx1901_data_mount_stage = 0;
 +				rmx_data_err = rmx1901_mount_named_at("apfs",
-+				    "/dev/ufsdata0", "/private/var", 0);
++					    "/dev/ufsdata0", rmx_m121_paths[rmx_i], 0);
++				rmx_stage_i = rmx1901_data_mount_stage;
 +				if (&rmx1901_mount_note) {
-+					rmx1901_mount_note("/private/var", "apfsdata",
++					rmx1901_mount_note(rmx_m121_paths[rmx_i], "apfsdata",
 +					    rmx_data_err);
 +				}
-+				rmx_codes |= (rmx_data_err & 0xf) << (4 * rmx_i);
++				rmx_codes |= ((rmx_data_err & 0x7f) |
++					    (rmx_stage_i >= 3 ? 0x80 : 0)) << (8 * rmx_i);
 +				if (rmx_data_err == 0) {
 +					rmx1901_data_mount_stage = 4 + (rmx_i + 1);
 +					break;
-+				}
-+				if (rmx_first_err == 0 && rmx_data_err != 2) {
-+					/* keep the first error that is not plain ENOENT */
-+					rmx_first_err = rmx_data_err;
 +				}
 +			}
 +			if (rmx_data_err != 0) {
 +				rmx1901_data_mount_stage = 4;
 +			}
-+			/* m120: this word is the whole reason this build exists */
 +			rmx1901_data_mount_code = rmx_codes;
--			}
  		}
  	}
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c

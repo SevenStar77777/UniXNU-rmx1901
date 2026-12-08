@@ -1,9 +1,7 @@
-name: m130 read the kernel build log of run 48133556151
+name: m130 read the kernel build log of run 48138793004
 
-# The m130 build failed in the Build kernel step after the patch series applied cleanly,
-# so the question is a compiler one.  Artifact downloads need a token; this workflow has
-# one, pulls the text logs of that run, and commits the failing excerpt into the tree so
-# it can be read like any other file.
+# Build 288 got past the vfs_syscalls.c:565/566 error of build 287 and died later,
+# so pull its text logs, print the failing excerpt, and commit it into the tree.
 
 on:
   push:
@@ -19,7 +17,7 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
-  TARGET: 48133556151
+  TARGET: 48138793004
 
 defaults:
   run:
@@ -63,5 +61,5 @@ jobs:
           git config user.name doubao-agent
           git config user.email agent@local
           git add -f .github/m130log/out.txt
-          git commit -m "m130 log: failing excerpt of kernel run 48133556151" || echo nothing-to-commit
+          git commit -m "m130 log: failing excerpt of kernel run 48138793004" || echo nothing-to-commit
           git push

@@ -1,0 +1,162 @@
+name: m123b land the fixed patch, build the kernel, publish it
+
+# 2026-12-08.  Run 281 died in 36 seconds with
+#   unixnu: git failed (128): error: corrupt patch at .../00m120-sweep-proof.patch:161
+# which is the fourth hunk header, and the header, not the code, was wrong: three
+# hunks carried +19/+25 while their bodies hold 18 and 26 new lines.  The generator
+# bumped those counts by one where it did not insert a line and missed where it did.
+# The patched bytes (m123b, sha256 78605046...) fix exactly two header lines and
+# nothing else.
+#
+# This file does the whole round in one run so a re-push of it is the only trigger:
+#
+#   1. fetch the fixed patch from the CDN, verify its sha256, write it into
+#      patches/xnu/zzzz...-rmx1901-00m120-sweep-proof.patch, re-verify that every
+#      hunk's declared counts equal its body counts, commit and push;
+#   2. dispatch unixnu-kernel.yml with the same body tools/dispatch28.py always
+#      produced, wait for it;
+#   3. republish that run's kernel.macho as release kernel-<kid>, because artifact
+#      downloads need a token and release assets do not.
+#
+# The landing push comes from this repository's own GITHUB_TOKEN, so no other
+# workflow starts from it; the dispatch in step 2 is explicit for that reason.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-m123c.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  PATCH_URL: https://aka.doubaocdn.com/s/WGLY2DqERa
+  PATCH_NAME: zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m120-sweep-proof.patch
+  PATCH_SHA: 78605046f0dba6f25a438d1c16ca48b172e89a91c68cd055a09a5e451b0b9ef6
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Land the fixed patch
+        run: |
+          set -u
+          D="patches/xnu/$PATCH_NAME"
+          got=""
+          for try in 1 2 3 4 5; do
+            rm -f /tmp/p
+            curl -fsSL --max-time 300 "$PATCH_URL" -o /tmp/p || true
+            got="$(sha256sum /tmp/p 2>/dev/null | cut -d' ' -f1)"
+            echo "try=$try sha=[$got] bytes=$(wc -c < /tmp/p 2>/dev/null)"
+            if [ "$got" = "$PATCH_SHA" ]; then break; fi
+            sleep 5
+          done
+          if [ "$got" != "$PATCH_SHA" ]; then
+            echo "CDN copy does not match: got [$got] want [$PATCH_SHA]"
+            exit 1
+          fi
+          cp /tmp/p "$D"
+          echo "landed bytes=$(wc -c < "$D") sha=$(sha256sum "$D" | cut -d' ' -f1)"
+          python3 - "$D" <<'PY'
+          import re, sys
+          p = sys.argv[1]
+          L = open(p).read().split('\n')
+          bad = 0
+          i = 0
+          while i < len(L):
+              m = re.match(r'^@@ -(\d+),(\d+) \+(\d+),(\d+) @@', L[i])
+              if not m:
+                  i += 1
+                  continue
+              a, na, b, nb = m.groups()
+              old = new = 0
+              j = i + 1
+              while j < len(L):
+                  x = L[j]
+                  if re.match(r'^@@ ', x) or x.startswith('diff --git') or x == '':
+                      break
+                  c = x[0]
+                  if c == ' ':
+                      old += 1; new += 1
+                  elif c == '-':
+                      old += 1
+                  elif c == '+':
+                      new += 1
+                  j += 1
+              ok = (int(na), int(nb)) == (old, new)
+              print('hunk -%s,%s +%s,%s actual %d/%d %s' % (a, na, b, nb, old, new, 'OK' if ok else 'BAD'))
+              if not ok:
+                  bad += 1
+              i = j
+          if bad:
+              print('hunk counts inconsistent: %d' % bad)
+              sys.exit(1)
+          PY
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git commit -m "m123b: fix the two hunk counts (19->18, 25->26) that made git call the patch corrupt" || echo "nothing to commit"
+          git push
+          git fetch -q origin main
+          echo "remote sha=$(git show "origin/main:$D" | sha256sum | cut -d' ' -f1)"
+          git log --oneline -2
+
+      - name: Dispatch and watch
+        run: |
+          set -u
+          python3 tools/dispatch28.py > body.json
+          echo "body=$(head -c 120 body.json)"
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "newest kernel run before dispatch: $before"
+          gh api -X POST "repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json
+          kid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then kid="$now"; break; fi
+          done
+          if [ -z "$kid" ]; then echo "no new kernel run appeared"; exit 1; fi
+          echo "KID=$kid" >> "$GITHUB_ENV"
+          echo "kernel run: $kid"
+          for i in $(seq 1 400); do
+            s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 15
+          done
+          gh run view "$kid" --repo "$REPO" --json status,conclusion --jq '"kernel run \(.status) \(.conclusion)"'
+
+      - name: Publish the kernel
+        if: always()
+        run: |
+          set -u
+          kid="${KID:-}"
+          if [ -z "$kid" ]; then echo "kernel never started"; exit 0; fi
+          st=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "conclusion=$st"
+          if [ "$st" != "success" ]; then gh run view "$kid" --repo "$REPO" --log-failed || true; fi
+          art=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '.artifacts[0].name' 2>/dev/null)
+          echo "artifact=[${art:-none}]"
+          if [ -z "${art:-}" ]; then echo "no artifact to publish"; exit 0; fi
+          rm -rf /tmp/k && mkdir -p /tmp/k
+          gh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k || echo "artifact download failed"
+          find /tmp/k -type f -printf '%s %p\n'
+          sha256sum /tmp/k/kernel/kernel.macho 2>/dev/null || true
+          tar -C /tmp/k -czf /tmp/k.tgz .
+          tag="kernel-$kid"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" \
+            --title "kernel of run $kid (m123b device probe)" \
+            --notes "m123b: hunk counts 19->18 and 25->26 (run 281 died at patch:161 with corrupt patch). The code is the m123 device probe: rmx1901_dev_probe_once() looks up /dev/ufsdata0, opens it, asks DKIOCGETBLOCKSIZE and DKIOCGETBLOCKCOUNT, reads 8192 bytes with vn_rdwr, prints RMXDEV op/cl/bs/bc/rd/resid/m0/m1 and fills the row 24 fields. Patch sha256 78605046f0dba6f25a438d1c16ca48b172e89a91c68cd055a09a5e451b0b9ef6." \
+            /tmp/k.tgz

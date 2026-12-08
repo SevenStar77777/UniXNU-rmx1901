@@ -137,7 +137,7 @@ index b51f8d4..93c1af1 100644
  /* m89: mount_common() hands the device to the file system as a vnode.  Getting that
   * vnode by path needs a devfs node, and this board's devfs has no "ufsdata0" entry
   * yet when bsd_init() mounts the Data volume.  bdevvp() builds the vnode straight
-@@ -379,10 +453,19 @@ rmx1901_mount_named_at(const char *fstype, __unused const char *devpath,
+@@ -379,10 +453,18 @@ rmx1901_mount_named_at(const char *fstype, __unused const char *devpath,
  	 * anonymous owner at +0x144/+0x148.  With no options at all apfs answered
  	 * ENOENT, which is "no volume to mount" rather than a bad container. */
  	static const char rmx1901_data_devpath[] = "/dev/ufsdata0";
@@ -158,7 +158,7 @@ index b51f8d4..93c1af1 100644
  
  	rmx1901_data_mount_stage = 1;
  	NDINIT(&nd, LOOKUP, OP_MOUNT, FOLLOW | AUDITVNPATH1 | WANTPARENT,
-@@ -408,9 +487,25 @@ rmx1901_mount_named_at(const char *fstype, __unused const char *devpath,
+@@ -408,9 +486,26 @@ rmx1901_mount_named_at(const char *fstype, __unused const char *devpath,
  	bzero(rmx1901_args, sizeof(rmx1901_args));
  	rmx1901_spec = (uint64_t)(uintptr_t)rmx1901_data_devpath;
  	memcpy(rmx1901_args, &rmx1901_spec, sizeof(rmx1901_spec));

@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 env:
-  RID: "47896214958"
+  RID: "47905876568"
 
 jobs:
   dump:
@@ -28,14 +28,16 @@ jobs:
           API="https://api.github.com/repos/${{ github.repository }}"
           AUTH="Authorization: token $GH_TOKEN"
           curl -sL -H "$AUTH" "$API/actions/runs/$RID/logs" -o runlogs.zip
+          ls -l runlogs.zip >> out.txt
           rm -rf rl && mkdir -p rl && unzip -q -o runlogs.zip -d rl 2>/dev/null
-          L=rl/0_build.txt
-          echo "======apply context======" >> out.txt
-          grep -n "git failed\|patch does not apply\|applying\|Applying\|patch:" "$L" | head -60 >> out.txt
-          echo "======window around first 'patch does not apply'======" >> out.txt
-          N=$(grep -n "patch does not apply" "$L" | head -1 | cut -d: -f1)
-          echo "n=$N" >> out.txt
-          if [ -n "$N" ]; then sed -n "$((N-60)),$((N+10))p" "$L" >> out.txt; fi
+          ls rl >> out.txt
+          L=$(ls rl/*build*.txt 2>/dev/null | head -1)
+          [ -n "$L" ] || L=rl/$(ls rl | head -1)
+          echo "log=$L lines=$(wc -l < "$L")" >> out.txt
+          echo "======build errors=====" >> out.txt
+          grep -n "error:\|Undefined symbols\|ld: \|Build kernel rc\|kernel rc=\|** BUILD FAILED**\|command not found\|No rule to make" "$L" | head -80 >> out.txt
+          echo "======tail of the build step=====" >> out.txt
+          tail -120 "$L" >> out.txt
       - name: push to the logs branch
         run: |
           set +e
@@ -43,6 +45,6 @@ jobs:
           git config user.email "ci@users.noreply.github.com"
           git checkout -q -B logs
           git add -f out.txt
-          git commit -q -m "log of run $RID m119 apply"
+          git commit -q -m "log of run $RID build failure"
           git push -f origin logs
           echo rc=$?

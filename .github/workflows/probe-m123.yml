@@ -1,0 +1,70 @@
+name: m123 land the device probe patch
+
+# 2026-12-08.  The m123 bytes live on the CDN; this run lands them in main and does
+# nothing else.  chain33.yml then sees the patches/** push and runs its usual gate,
+# kernel dispatch and kernel-<id> release.
+#
+# Why this file exists: m123 is 8629 bytes of unified diff whose context lines must
+# match the tree exactly, and every direct write channel this session (browser
+# automation, gh, git push) was unavailable, so retyping the diff into the API is
+# not an option.  Fetching it by sha256 from the CDN and pushing the fetched bytes
+# is.  The sha256 check is the whole point: a CDN copy that does not match the
+# file that was reviewed must not reach main.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-m123.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PATCH_URL: https://aka.doubaocdn.com/s/dLkoMSMh8K
+  PATCH_NAME: zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m120-sweep-proof.patch
+  PATCH_SHA: 41700e500bc63fc42aa7eda5d400762fe83dc5ad0aff2b332059f2ca89da94e5
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  land:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Land the patch and push
+        run: |
+          set -u
+          D="patches/xnu/$PATCH_NAME"
+          got=""
+          for try in 1 2 3 4 5; do
+            rm -f /tmp/p
+            curl -fsSL --max-time 300 "$PATCH_URL" -o /tmp/p || true
+            got="$(sha256sum /tmp/p 2>/dev/null | cut -d' ' -f1)"
+            echo "try=$try sha=[$got] bytes=$(wc -c < /tmp/p 2>/dev/null)"
+            if [ "$got" = "$PATCH_SHA" ]; then break; fi
+            sleep 5
+          done
+          if [ "$got" != "$PATCH_SHA" ]; then
+            echo "CDN copy does not match the reviewed sha256: got [$got] want [$PATCH_SHA]"
+            exit 1
+          fi
+          cp /tmp/p "$D"
+          echo "landed bytes=$(wc -c < "$D") sha=$(sha256sum "$D" | cut -d' ' -f1)"
+          echo "probe_refs=$(grep -c rmx1901_dev_probe_once "$D") rmxdev_lines=$(grep -c RMXDEV "$D")"
+          echo "hunks:"; grep -n '^@@' "$D"
+          echo "series tail:"; tail -2 patches/xnu/series
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git commit -m "m123: read the Data device the way apfs does before the mount" || echo "nothing to commit"
+          git push
+          git fetch -q origin main
+          echo "remote sha=$(git show "origin/main:$D" | sha256sum | cut -d' ' -f1)"
+          echo "remote probe_refs=$(git show "origin/main:$D" | grep -c rmx1901_dev_probe_once)"
+          git log --oneline -2

@@ -1,0 +1,44 @@
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -6,5 +6,41 @@
+ 		    ((uint32_t)(unsigned char)rmx_probe_buf[0x1021] << 16) |
+ 		    ((uint32_t)(unsigned char)rmx_probe_buf[0x1022] << 8) |
+ 		    (uint32_t)(unsigned char)rmx_probe_buf[0x1023];
++		/* m125: block 1 (0x1020 in the first probe) came back empty, which is what
++		 * the image holds, so the offsets are already right for a 512-unit block
++		 * number.  These three ask the same question where apfs actually reads:
++		 * the newest checkpoint superblock (container block 6) and both copies of
++		 * the volume superblock (blocks 373 and 379).  If the magics below are
++		 * NXSB/APSB/APSB the device layer is innocent on apfs's own path and the
++		 * 79 is apfs judging the container, not misreading it. */
++		{
++			static char rmx125_buf[3][4096];
++			static const uint64_t rmx125_off[3] = { 24576, 1527808, 1552384 };
++			uint32_t rmx125_m[3] = { 0, 0, 0 };
++			int rmx125_e[3] = { -2, -2, -2 };
++			int rmx125_k;
++
++			for (rmx125_k = 0; rmx125_k < 3; rmx125_k++) {
++				int rmx125_resid = 0;
++				uint32_t rmx125_v;
++
++				bzero(rmx125_buf[rmx125_k], sizeof(rmx125_buf[rmx125_k]));
++				rmx125_e[rmx125_k] = vn_rdwr(UIO_READ, rmx_vp,
++				    (caddr_t)rmx125_buf[rmx125_k], 4096,
++				    (off_t)rmx125_off[rmx125_k], UIO_SYSSPACE, 0,
++				    vfs_context_ucred(rmx_ctx), &rmx125_resid,
++				    vfs_context_proc(rmx_ctx));
++				if (rmx125_e[rmx125_k] == 0) {
++					rmx125_v = ((uint32_t)(unsigned char)rmx125_buf[rmx125_k][0x20] << 24) |
++					    ((uint32_t)(unsigned char)rmx125_buf[rmx125_k][0x21] << 16) |
++					    ((uint32_t)(unsigned char)rmx125_buf[rmx125_k][0x22] << 8) |
++					    (uint32_t)(unsigned char)rmx125_buf[rmx125_k][0x23];
++					rmx125_m[rmx125_k] = rmx125_v;
++				}
++			}
++			printf("RMXBLK b6=%08x(%d) b373=%08x(%d) b379=%08x(%d)\n",
++			    rmx125_m[0], rmx125_e[0], rmx125_m[1], rmx125_e[1],
++			    rmx125_m[2], rmx125_e[2]);
++		}
+ 		rmx1901_dev_magic = rmx_m0;
+ 		rmx_close = VNOP_CLOSE(rmx_vp, FREAD, rmx_ctx);

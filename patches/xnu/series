@@ -118,3 +118,6 @@ zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m120-sweep-proof.patch
 
 # m124: bdevsw d_psize must answer the sector size, not the sector count -- spec_read() refuses any device whose v_specsize exceeds PAGE_SIZE, which is the EINVAL(22) the m123 probe measured and the reason apfs could not read the Data container at all.
 zzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m124-dev-psize.patch
+
+# m125: the m124 fix proved the device layer reads; the DM did not move, so this samples the blocks apfs actually visits -- checkpoint superblock 6 and the volume superblocks at 373/379 -- through the same vn_rdwr path, so the panel says whether 79 is a misread or a verdict.
+zzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m125-block-probe.patch

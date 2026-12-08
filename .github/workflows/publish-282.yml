@@ -1,0 +1,64 @@
+name: republish the kernel artifact of run 48065959194
+
+# 2026-12-08.  Run 282 built fine, but the publish step of probe-m123c.yml took
+# .artifacts[0], which turned out to be the build-log archive, so release
+# kernel-48065959194 carries logs instead of a kernel.  Rather than rebuild (20 more
+# minutes) this one job just re-downloads the real artifact of that run and swaps the
+# release asset.  Artifact download needs a token; this job has one.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-282.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  RUN: "48065959194"
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  republish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch the kernel artifact
+        run: |
+          set -u
+          echo "artifacts of run $RUN:"
+          gh api "repos/$REPO/actions/runs/$RUN/artifacts" \
+            --jq '.artifacts[] | "\(.name)  \(.size_in_bytes) bytes"'
+          art=$(gh api "repos/$REPO/actions/runs/$RUN/artifacts" \
+            --jq '[.artifacts[] | select(.name|startswith("rmx1971-xnu")) | .name] | first')
+          echo "picked artifact: [$art]"
+          if [ -z "$art" ]; then echo "no kernel artifact on that run"; exit 1; fi
+          rm -rf /tmp/k && mkdir -p /tmp/k
+          gh run download "$RUN" --repo "$REPO" -n "$art" -D /tmp/k
+          find /tmp/k -type f -printf '%s %p\n' | sort -nr | head -20
+          test -f /tmp/k/kernel/kernel.macho
+          sha256sum /tmp/k/kernel/kernel.macho
+
+      - name: Swap the release asset
+        run: |
+          set -u
+          tar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho
+          ls -l /tmp/kernel.tgz
+          tag="kernel-$RUN"
+          if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
+            gh release delete-asset "$tag" k.tgz --repo "$REPO" --yes >/dev/null 2>&1 || true
+            gh release upload "$tag" /tmp/kernel.tgz --repo "$REPO" --clobber
+          else
+            gh release create "$tag" --repo "$REPO" \
+              --title "kernel of run $RUN (m123b device probe)" \
+              --notes "m123b applied (hunk counts 19->18, 25->26). Kernel only, from artifact rmx1971-xnu of run 48065959194. The earlier k.tgz on this tag was the build-log archive." \
+              /tmp/kernel.tgz
+          fi
+          gh release view "$tag" --repo "$REPO" --json assets --jq '.assets[] | "\(.name)  \(.size) bytes"'

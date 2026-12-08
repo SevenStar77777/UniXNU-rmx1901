@@ -29,16 +29,20 @@ jobs:
           AUTH="Authorization: token $GH_TOKEN"
           curl -sL -H "$AUTH" "$API/actions/runs/$RID/logs" -o runlogs.zip
           ls -l runlogs.zip >> out.txt
-          rm -rf rl && mkdir -p rl && unzip -q -o runlogs.zip -d rl 2>/dev/null
-          ls rl >> out.txt
-          L=$(ls rl/*build*.txt 2>/dev/null | head -1)
-          [ -n "$L" ] || L=rl/$(ls rl | head -1)
-          echo "log=$L lines=$(wc -l < "$L")" >> out.txt
+          unzip -l runlogs.zip | head -40 >> out.txt
+          rm -rf rl
+          mkdir -p rl
+          unzip -q -o runlogs.zip -d rl
+          find rl -type f | head -60 >> out.txt
+          L=$(find rl -type f | head -1)
+          echo "log=$L bytes=$(wc -c < \"$L\" 2>/dev/null)" >> out.txt
           echo "======build errors=====" >> out.txt
-          grep -n "error:\|Undefined symbols\|ld: \|Build kernel rc\|kernel rc=\|** BUILD FAILED**\|command not found\|No rule to make" "$L" | head -80 >> out.txt
-          echo "======tail of the build step=====" >> out.txt
-          tail -120 "$L" >> out.txt
+          grep -n "error:" "$L" | head -80 >> out.txt
+          echo "======tail=====" >> out.txt
+          tail -150 "$L" >> out.txt
+          exit 0
       - name: push to the logs branch
+        if: always()
         run: |
           set +e
           git config user.name "rmx1901 ci"

@@ -1,0 +1,86 @@
+name: m123 build the kernel and publish it
+
+# 2026-12-08.  The patch is already on main (commit eee6f71).  chain33 did not fire
+# for it because the landing push came from this repository's own GITHUB_TOKEN, and
+# GitHub does not start workflows for those pushes.  So this file is the trigger: it
+# dispatches unixnu-kernel.yml with the same body tools/dispatch28.py has always used
+# (device_repository, device_ref, defconfig rmx1901_defconfig, steps "kernel payload",
+# xcode 26.6, pre_build), waits, then republishes the kernel.macho from that run's
+# artifact as release kernel-<kid>, because artifact downloads need a token and
+# release assets do not.
+#
+# Nothing here gates on the tree: the round is one patch and it is already in.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-m123-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dispatch and watch
+        run: |
+          set -u
+          python3 tools/dispatch28.py > body.json
+          echo "body=$(head -c 120 body.json)"
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "newest kernel run before dispatch: $before"
+          gh api -X POST "repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json
+          kid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then kid="$now"; break; fi
+          done
+          if [ -z "$kid" ]; then echo "no new kernel run appeared"; exit 1; fi
+          echo "KID=$kid" >> "$GITHUB_ENV"
+          echo "kernel run: $kid"
+          for i in $(seq 1 400); do
+            s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 15
+          done
+          gh run view "$kid" --repo "$REPO" --json status,conclusion --jq '"kernel run \(.status) \(.conclusion)"'
+
+      - name: Publish the kernel
+        if: always()
+        run: |
+          set -u
+          kid="${KID:-}"
+          if [ -z "$kid" ]; then echo "kernel never started"; exit 0; fi
+          st=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "conclusion=$st"
+          if [ "$st" != "success" ]; then gh run view "$kid" --repo "$REPO" --log-failed || true; fi
+          art=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '.artifacts[0].name' 2>/dev/null)
+          echo "artifact=[${art:-none}]"
+          if [ -z "${art:-}" ]; then echo "no artifact to publish"; exit 0; fi
+          rm -rf /tmp/k && mkdir -p /tmp/k
+          gh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k || echo "artifact download failed"
+          find /tmp/k -type f -printf '%s %p\n'
+          sha256sum /tmp/k/kernel/kernel.macho 2>/dev/null || true
+          tar -C /tmp/k -czf /tmp/k.tgz .
+          tag="kernel-$kid"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" \
+            --title "kernel of run $kid (m123 device probe)" \
+            --notes "m123: rmx1901_dev_probe_once() looks up /dev/ufsdata0, opens it, asks DKIOCGETBLOCKSIZE and DKIOCGETBLOCKCOUNT, then reads 8192 bytes with vn_rdwr and prints RMXDEV op/cl/bs/bc/rd/resid/m0/m1, filling the row 24 device fields. Patch sha256 41700e500bc63fc42aa7eda5d400762fe83dc5ad0aff2b332059f2ca89da94e5, landed as eee6f71." \
+            /tmp/k.tgz

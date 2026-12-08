@@ -2,7 +2,7 @@ diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
 index ccfb765..27c915c 100644
 --- a/bsd/kern/bsd_init.c
 +++ b/bsd/kern/bsd_init.c
-@@ -1048,10 +1048,51 @@ bsd_init(void)
+@@ -1048,10 +1048,50 @@ bsd_init(void)
  			vnode_put(rmx_dv);
  		}
  		if (rmx_data_mount && &rmx1901_mount_named_at) {

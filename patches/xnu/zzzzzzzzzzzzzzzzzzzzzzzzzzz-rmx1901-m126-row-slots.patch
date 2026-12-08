@@ -1,0 +1,16 @@
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -3,4 +3,13 @@
+ 			printf("RMXBLK b6=%08x(%d) b373=%08x(%d) b379=%08x(%d)\n",
+ 			    rmx125_m[0], rmx125_e[0], rmx125_m[1], rmx125_e[1],
+ 			    rmx125_m[2], rmx125_e[2]);
++			/* m126: the console ring drops prints made this early (m125's line never
++			 * reached the panel), so park the three answers in the row-24 slots apfs
++			 * already uses: block 6's errno in the block-size error slot, block 379's
++			 * in the block-count slot, block 373's errno and magic in the read slots.
++			 * The row must read bs=512(0) bc=524288(0) rd=0 mg=42535041. */
++			rmx1901_dev_bs_err = rmx125_e[0];
++			rmx1901_dev_bc_err = rmx125_e[2];
++			rmx1901_dev_read_err = rmx125_e[1];
++			rmx1901_dev_magic = rmx125_m[1];
+ 		}

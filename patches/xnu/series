@@ -121,3 +121,6 @@ zzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m124-dev-psize.patch
 
 # m125: the m124 fix proved the device layer reads; the DM did not move, so this samples the blocks apfs actually visits -- checkpoint superblock 6 and the volume superblocks at 373/379 -- through the same vn_rdwr path, so the panel says whether 79 is a misread or a verdict.
 zzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m125-block-probe.patch
+
+# m126: m125 read the container blocks apfs visits but its printf never reached the panel; this parks the three errnos and the block-373 magic in the row-24 DEV slots instead.
+zzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m126-row-slots.patch

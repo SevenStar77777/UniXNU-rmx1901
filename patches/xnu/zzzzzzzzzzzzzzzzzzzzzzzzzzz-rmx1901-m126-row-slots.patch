@@ -17,7 +17,7 @@
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -1,3 +1,70 @@
+@@ -486,3 +486,70 @@
  	memcpy(rmx1901_args + 0x150, &rmx1901_owner, sizeof(rmx1901_owner));
 +	/* m130: upstream mounts the Data volume from a memory disk, never from the
 +	 * partition node, so seed /dev/md0 with the container this device holds and

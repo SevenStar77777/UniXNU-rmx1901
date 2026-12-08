@@ -1,0 +1,36 @@
+diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
+--- a/bsd/dev/sweet_ufs.c
++++ b/bsd/dev/sweet_ufs.c
+@@ -628,10 +628,16 @@
+ 	return sweet_ufs_ioctl(dev, cmd, data, flag, p, 1);
+ }
+ 
++/* m124: d_psize() answers the *sector size*, not the sector count.
++ * spec_open() feeds this straight into vp->v_specsize (spec_vnops.c
++ * set_blocksize), and spec_read() then refuses the whole device with EINVAL
++ * whenever v_specsize > PAGE_SIZE.  Returning the block count (524288) here is
++ * why every file system that opened this node got EINVAL(22) on its first
++ * read -- and why apfs reported EFTYPE(79) instead of a mount. */
+ static int
+ sweet_ufs_psize(__unused dev_t dev)
+ {
+-	return su.ready ? (int)MIN(su.nblocks * UFS_BLOCK / su.secsize, INT_MAX) : -1;
++	return su.ready ? (int)su.secsize : -1;
+ }
+ 
+ static int
+@@ -775,11 +781,12 @@
+ 	return sweet_ufs_data_ioctl(dev, cmd, data, flag, p, 1);
+ }
+ 
++/* m124: same bug on the Data device.  This is the one apfs opens to mount
++ * /private/var, so it is the EINVAL the EFTYPE was standing in for. */
+ static int
+ sweet_ufs_data_psize(__unused dev_t dev)
+ {
+-	return su.data_ready ?
+-	       (int)MIN(su.data_nblocks * UFS_BLOCK / su.data_secsize, INT_MAX) : -1;
++	return su.data_ready ? (int)su.data_secsize : -1;
+ }
+ 
+ static int

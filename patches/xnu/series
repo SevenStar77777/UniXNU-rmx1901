@@ -115,3 +115,6 @@ zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m35-p1-sysctl-walk.patch
 zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
 # m120: the m119 file below was never listed here, so no kernel ever carried its four-group sweep -- the m119 panel matched m118 word for word. This entry is the sweep plus the 0xABCD entry stamp and the four errno nibbles, so one boot proves both whether the loop runs and what each attempt answers.
 zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m120-sweep-proof.patch
+
+# m124: bdevsw d_psize must answer the sector size, not the sector count -- spec_read() refuses any device whose v_specsize exceeds PAGE_SIZE, which is the EINVAL(22) the m123 probe measured and the reason apfs could not read the Data container at all.
+zzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m124-dev-psize.patch

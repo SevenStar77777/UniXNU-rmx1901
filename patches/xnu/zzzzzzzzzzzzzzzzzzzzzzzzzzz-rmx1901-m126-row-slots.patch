@@ -17,18 +17,19 @@
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -486,3 +486,70 @@
+@@ -486,3 +486,71 @@
  	memcpy(rmx1901_args + 0x150, &rmx1901_owner, sizeof(rmx1901_owner));
 +	/* m130: upstream never hands apfs a partition node.  native_owner_data_prepare()
 +	 * seeds /dev/md0 with the container and mounts that, so do the same here: read
 +	 * the Data container into kernel memory, mdevadd() it as /dev/md0, rewrite the
-+	 * spec string to /dev/md0 and hand mount_common the md vnode.  malloc, not
-+	 * kmem_alloc: vfs_syscalls.c has no vm_kern.h, that is what build 287 said. */
++	 * spec string to /dev/md0 and hand mount_common the md vnode.  a static 10 MiB
++	 * bss buffer, because this unit sees neither vm_kern.h nor bsd malloc (287, 288). */
 +	{
 +		extern dev_t mdevadd(int, uint64_t, unsigned int, int);
 +
 +		static const char rmx_md_path[] = "/dev/md0";
 +		static char *rmx_md_buf;
++		static char rmx_md_mem[0xA00000] __attribute__((aligned(0x1000)));
 +		static vnode_t rmx_md_vp;
 +		static int rmx_md_once;
 +		vfs_context_t rmx_md_ctx = vfs_context_current();
@@ -40,7 +41,7 @@ diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
 +			int rmx_md_err = 0, rmx_md_open = -1, rmx_md_off, rmx_md_resid;
 +
 +			rmx_md_once = 1;
-+			rmx_md_buf = (char *)malloc(0xA00000, M_TEMP, M_WAITOK);
++			rmx_md_buf = rmx_md_mem;
 +			if (rmx_md_buf != NULL) {
 +				rmx_md_open = VNOP_OPEN(devvp, FREAD, rmx_md_ctx);
 +				(void)VNOP_IOCTL(devvp, DKIOCGETBLOCKSIZE,

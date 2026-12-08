@@ -56,6 +56,7 @@ diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
 index b51f8d4..93c1af1 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
+@@ -352,6 +352,14 @@ kernel_mount(const char *fstype, vnode_t pvp, vnode_t vp, const char *path,
  int rmx1901_data_mount_stage;
  int rmx1901_data_mount_code;
  

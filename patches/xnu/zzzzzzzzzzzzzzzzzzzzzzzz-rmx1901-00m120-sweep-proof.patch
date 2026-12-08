@@ -55,7 +55,7 @@ index ccfb765..27c915c 100644
 +			}
 +			/* m120: this word is the whole reason this build exists */
 +			rmx1901_data_mount_code = rmx_codes;
- 			}
+-			}
  		}
  	}
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c

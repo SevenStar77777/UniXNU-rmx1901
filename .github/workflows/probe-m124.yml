@@ -1,0 +1,165 @@
+name: m124 land the psize fix, build the kernel, publish it
+
+# 2026-12-08.  The m123 panel answered the question: on /dev/ufsdata0 open,
+# DKIOCGETBLOCKSIZE and DKIOCGETBLOCKCOUNT both return 0, but vn_rdwr on 8192 bytes
+# at offset 0 returns 22 (EINVAL) and nothing is ever read -- so apfs's first read of
+# the container through the device node fails with EINVAL, which is the EFTYPE(79) it
+# was reporting.
+#
+# Root cause is in our own driver, not in apfs: bdevsw d_psize answered the sector
+# COUNT (524288) instead of the sector SIZE.  spec_open() stores that in
+# vp->v_specsize (spec_vnops.c set_blocksize), and spec_read() returns EINVAL for the
+# whole device whenever v_specsize > PAGE_SIZE.  memdev's d_psize returns mdSecsize,
+# which is the convention; ours returned the count.  Two return statements.
+#
+# Sequence, one run, re-push of this file restarts it:
+#   1. fetch the patch from the CDN, verify sha256, drop it in patches/xnu/, append it
+#      to patches/xnu/series (must be last: it edits bsd/dev/sweet_ufs.c which
+#      sweet-ufs-root.patch creates), commit and push;
+#   2. dispatch unixnu-kernel.yml with tools/dispatch28.py's body and wait for it;
+#   3. publish that run's kernel as release kernel-<kid>, picking the artifact by name
+#      (rmx1971-xnu*) -- the last publish took .artifacts[0] and shipped the build logs.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/probe-m124.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  PATCH_URL: https://aka.doubaocdn.com/s/pOmu9WDvcV
+  PATCH_NAME: zzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m124-dev-psize.patch
+  PATCH_SHA: 55c3e71bb0b5a59b495c6c4c66971f1ada9b7809c38261e2d86a956fe9ffa848
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Land the psize patch
+        run: |
+          set -u
+          got=""
+          for try in 1 2 3 4 5; do
+            rm -f /tmp/p
+            curl -fsSL --max-time 300 "$PATCH_URL" -o /tmp/p || true
+            got="$(sha256sum /tmp/p 2>/dev/null | cut -d' ' -f1)"
+            echo "try=$try sha=[$got] bytes=$(wc -c < /tmp/p 2>/dev/null)"
+            if [ "$got" = "$PATCH_SHA" ]; then break; fi
+            sleep 5
+          done
+          if [ "$got" != "$PATCH_SHA" ]; then
+            echo "CDN copy does not match: got [$got] want [$PATCH_SHA]"
+            exit 1
+          fi
+          D="patches/xnu/$PATCH_NAME"
+          cp /tmp/p "$D"
+          echo "patch bytes=$(wc -c < "$D") sha=$(sha256sum "$D" | cut -d' ' -f1)"
+          if ! grep -qxF "$PATCH_NAME" patches/xnu/series; then
+            printf '\n# m124: bdevsw d_psize must answer the sector size, not the sector count -- spec_read() refuses any device whose v_specsize exceeds PAGE_SIZE, which is the EINVAL(22) the m123 probe measured and the reason apfs could not read the Data container at all.\n%s\n' "$PATCH_NAME" >> patches/xnu/series
+          fi
+          tail -4 patches/xnu/series
+          python3 - "$D" <<'PY'
+          import re, sys
+          p = sys.argv[1]
+          L = open(p).read().split('\n')
+          bad = 0
+          i = 0
+          while i < len(L):
+              m = re.match(r'^@@ -(\d+),(\d+) \+(\d+),(\d+) @@', L[i])
+              if not m:
+                  i += 1
+                  continue
+              a, na, b, nb = m.groups()
+              old = new = 0
+              j = i + 1
+              while j < len(L):
+                  x = L[j]
+                  if re.match(r'^@@ ', x) or x.startswith('diff --git'):
+                      break
+                  c = x[0]
+                  if c == ' ':
+                      old += 1; new += 1
+                  elif c == '-':
+                      old += 1
+                  elif c == '+':
+                      new += 1
+                  j += 1
+              ok = (int(na), int(nb)) == (old, new)
+              print('hunk -%s,%s +%s,%s actual %d/%d %s' % (a, na, b, nb, old, new, 'OK' if ok else 'BAD'))
+              if not ok:
+                  bad += 1
+              i = j
+          if bad:
+              print('hunk counts inconsistent: %d' % bad)
+              sys.exit(1)
+          PY
+          git config user.name doubao-agent
+          git config user.email agent@local
+          git add -A
+          git commit -m "m124: bdevsw d_psize returns the sector size instead of the sector count (spec_read refused v_specsize > PAGE_SIZE with EINVAL, which apfs surfaced as EFTYPE)" || echo nothing to commit
+          git push
+          git fetch -q origin main
+          echo "remote patch sha=$(git show "origin/main:$D" | sha256sum | cut -d' ' -f1)"
+
+      - name: Dispatch and watch
+        run: |
+          set -u
+          python3 tools/dispatch28.py > body.json
+          echo "body=$(head -c 120 body.json)"
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "newest kernel run before dispatch: $before"
+          gh api -X POST "repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json
+          kid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then kid="$now"; break; fi
+          done
+          if [ -z "$kid" ]; then echo no new kernel run; exit 1; fi
+          echo "KID=$kid" >> "$GITHUB_ENV"
+          echo "kernel run: $kid"
+          for i in $(seq 1 400); do
+            s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 15
+          done
+          gh run view "$kid" --repo "$REPO" --json status,conclusion --jq '"kernel run \(.status) \(.conclusion)"'
+
+      - name: Publish the kernel
+        if: always()
+        run: |
+          set -u
+          kid="${KID:-}"
+          if [ -z "$kid" ]; then echo kernel never started; exit 0; fi
+          st=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "conclusion=$st"
+          if [ "$st" != "success" ]; then gh run view "$kid" --repo "$REPO" --log-failed || true; fi
+          art=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '[.artifacts[] | select(.name|startswith("rmx1971-xnu")) | .name] | first')
+          echo "artifact=[${art:-none}]"
+          if [ -z "${art:-}" ]; then echo no kernel artifact; exit 0; fi
+          rm -rf /tmp/k && mkdir -p /tmp/k
+          gh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k || echo artifact download failed
+          test -f /tmp/k/kernel/kernel.macho || { echo no kernel in artifact; exit 0; }
+          sha256sum /tmp/k/kernel/kernel.macho
+          tar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho
+          tag="kernel-$kid"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" \
+            --title "kernel of run $kid (m124 psize fix)" \
+            --notes "m124: bdevsw d_psize now returns the sector size. The m123 probe read /dev/ufsdata0 and got bs=512, bc=524288 from the ioctls but EINVAL(22) from vn_rdwr, because spec_open() puts that count into vp->v_specsize and spec_read() rejects any v_specsize > PAGE_SIZE. apfs's EFTYPE(79) was that EINVAL. Panel must now show DEV rd=0 and mg=4253584e (NXSB)." \
+            /tmp/kernel.tgz
+          gh release view "$tag" --repo "$REPO" --json assets --jq '.assets[] | "\(.name)  \(.size) bytes"'

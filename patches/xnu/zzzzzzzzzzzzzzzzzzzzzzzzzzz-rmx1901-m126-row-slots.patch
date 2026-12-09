@@ -74,16 +74,16 @@ diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
 +
 +				memcpy(rmx1901_args + 0x08, &rmx_md_spec, sizeof(rmx_md_spec));
 +				devvp = rmx_md_vp;
-+				printf("RMXMD md=%x bs=%u bc=%llu rd=%d nxsb=%02x%02x%02x%02x\n",
-+				    (unsigned)rmx_md, rmx_md_bs,
-+				    (unsigned long long)rmx_md_bc, rmx_md_err,
-+				    (unsigned char)rmx_md_buf[0x20],
-+				    (unsigned char)rmx_md_buf[0x21],
-+				    (unsigned char)rmx_md_buf[0x22],
-+				    (unsigned char)rmx_md_buf[0x23]);
++				/* m131: m130's printf never reaches the ring either, so park the answers
++				 * in m126's row-24 slots. a good seed must read bs=512(0) bc=524288(2560) rd=0 mg=4e585342. */
++				rmx1901_dev_bs_err = (int)rmx_md;
++				rmx1901_dev_bc_err = (int)rmx_md_bc;
++				rmx1901_dev_read_err = rmx_md_err;
++				rmx1901_dev_magic = ((unsigned)rmx_md_buf[0x20] << 24) |
++				    ((unsigned)rmx_md_buf[0x21] << 16) | ((unsigned)rmx_md_buf[0x22] << 8) | (unsigned)rmx_md_buf[0x23];
 +			} else {
-+				printf("RMXMD md=%d rd=%d op=%d\n", (int)rmx_md,
-+				    rmx_md_err, rmx_md_open);
++				rmx1901_dev_bs_err = (int)rmx_md, rmx1901_dev_read_err = rmx_md_err,
++				    rmx1901_dev_magic = 0x0bad0000 | (rmx_md_open & 0xfff);
 +			}
 +		}
 +	}

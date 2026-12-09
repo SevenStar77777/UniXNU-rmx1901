@@ -12,6 +12,7 @@ permissions:
 
 env:
   RID: "48305703567"
+  RID2: "48143883716"
 
 jobs:
   dump:
@@ -21,28 +22,25 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: pull the run log
+      - name: pull both run logs and compare inputs
         run: |
           set +e
           : > out.txt
           API="https://api.github.com/repos/${{ github.repository }}"
           AUTH="Authorization: token $GH_TOKEN"
-          curl -sL -H "$AUTH" "$API/actions/runs/$RID/logs" -o runlogs.zip
-          ls -l runlogs.zip >> out.txt
-          rm -rf rl
-          mkdir -p rl
-          unzip -q -o runlogs.zip -d rl
-          echo "======files=====" >> out.txt
-          find rl -type f >> out.txt
-          L=$(find rl -type f -name '*Build kernel*' | head -1)
-          if [ -z "$L" ]; then L=$(find rl -type f -printf '%s %p\n' | sort -rn | head -1 | cut -d' ' -f2-); fi
-          echo "log=$L bytes=$(wc -c < \"$L\" 2>/dev/null)" >> out.txt
-          echo "======rc line=====" >> out.txt
-          grep -n 'build kernel rc=' "$L" | tail -5 >> out.txt
-          echo "======undefined / ld errors=====" >> out.txt
-          grep -n -E 'Undefined symbols|symbol\(s\) not found|linker command failed|make.*Error|error:' "$L" | tail -60 >> out.txt
-          echo "======tail=====" >> out.txt
-          tail -180 "$L" >> out.txt
+          for R in "$RID" "$RID2"; do
+            echo "########## run $R ##########" >> out.txt
+            curl -sL -H "$AUTH" "$API/actions/runs/$R/logs" -o "rl-$R.zip"
+            rm -rf "d-$R"
+            mkdir -p "d-$R"
+            unzip -q -o "rl-$R.zip" -d "d-$R"
+            echo "---- Check the inputs ----" >> out.txt
+            cat "d-$R/build/5_Check the inputs.txt" >> out.txt
+            echo "---- Build kernel: first lines ----" >> out.txt
+            head -40 "d-$R/build/10_Build kernel.txt" >> out.txt
+            echo "---- Build kernel: rc and errors ----" >> out.txt
+            grep -n -E 'build kernel rc=|Undefined symbols|symbol\(s\) not found|prepare-xnu-source|bootstrap pass|archive-0[6-9]' "d-$R/build/10_Build kernel.txt" | tail -40 >> out.txt
+          done
           exit 0
       - name: push to the logs branch
         if: always()
@@ -52,6 +50,6 @@ jobs:
           git config user.email "ci@users.noreply.github.com"
           git checkout -q -B logs
           git add -f out.txt
-          git commit -q -m "log of run $RID build failure"
+          git commit -q -m "compare inputs of runs $RID and $RID2"
           git push -f origin logs
           echo rc=$?

@@ -124,3 +124,6 @@ zzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m125-block-probe.patch
 
 # m126: m125 read the container blocks apfs visits but its printf never reached the panel; this parks the three errnos and the block-373 magic in the row-24 DEV slots instead.
 zzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m126-row-slots.patch
+
+# m135: the mount flags word, written where mount_common leaves it. See the patch header.
+zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m135-flags-word.patch

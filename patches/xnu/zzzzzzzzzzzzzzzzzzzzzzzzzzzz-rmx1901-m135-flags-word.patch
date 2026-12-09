@@ -1,0 +1,21 @@
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -580,2 +580,18 @@
++	/* m135: the one request that did work, rmx1901_cryptex_mount(), put its flags word at
++	 * data+8, and mount_common() advances fsmountargs by sizeof(devpath) before it calls
++	 * VFS_MOUNT, so apfs reads our +8 as the first word of its own argument block.  Every
++	 * attempt since m119 left that word at zero -- and since m126 it holds the /dev/md0
++	 * path pointer -- so apfs saw mount_flags 0 and answered 79/EFTYPE.  Write the working
++	 * shape here, last, so no earlier hunk can put a pointer back into +8. */
++	{
++		uint64_t rmx135_flags = MNT_RDONLY | MNT_UNION;
++		uint16_t rmx135_mode = 1;
++		uint32_t rmx135_owner = 99;
++
++		memcpy(rmx1901_args + 0x08, &rmx135_flags, sizeof(rmx135_flags));
++		memcpy(rmx1901_args + 0x10, &rmx135_mode, sizeof(rmx135_mode));
++		memcpy(rmx1901_args + 0x144, &rmx135_owner, sizeof(rmx135_owner));
++		memcpy(rmx1901_args + 0x148, &rmx135_owner, sizeof(rmx135_owner));
++	}
+ 	rmx1901_set_mount_devvp(devvp);
+ 	rmx1901_data_mount_stage = 3;

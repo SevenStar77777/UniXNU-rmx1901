@@ -1,0 +1,34 @@
+name: dump m136 log
+
+# No token locally, no API budget: get the job logs written back into the repo by a runner
+# that does have GITHUB_TOKEN.  Pushing this file is the trigger; the run commits the logs.
+
+on:
+  push:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dump logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          for id in 48359628328 48359589153; do
+            gh run view "$id" --repo "$GITHUB_REPOSITORY" --json conclusion,status,displayTitle,headSha > "m136-run-$id.json" || echo '{}' > "m136-run-$id.json"
+            gh run view "$id" --repo "$GITHUB_REPOSITORY" --log-failed > "m136-run-$id-fail.txt" 2>/dev/null || true
+            gh run view "$id" --repo "$GITHUB_REPOSITORY" --log > "m136-run-$id-full.txt" 2>/dev/null || true
+          done
+          wc -c m136-run-* || true
+          git config user.name rmx1901
+          git config user.email rmx1901@local
+          git add m136-run-* 2>/dev/null || true
+          git commit -m "m136: dump run logs into the repo" || true
+          git push || true

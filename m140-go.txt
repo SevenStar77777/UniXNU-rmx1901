@@ -1,2 +1,2 @@
-go m140 2026-12-10 03:52 CST
-the log page is inserted by tools/apply-m140-logpage.py now (the patch could not apply: draw()'s two entry lines stopped being adjacent)
+go m141 2026-12-10 04:36 CST
+log page v2: rmx1901-logpage picks the glyph size (3 = all 184 lines at 10x12, default; 2 = last 93 lines at 10x24), whole-frame repaint, heartbeat dot

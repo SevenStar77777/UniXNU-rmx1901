@@ -1,0 +1,1 @@
+{"conclusion":"failure","jobs":[{"completedAt":"2026-12-09T16:11:27Z","conclusion":"cancelled","databaseId":148441058570,"name":"build","startedAt":"2026-12-09T15:56:27Z","status":"completed","steps":[],"url":"https://github.com/SevenStar77777/UniXNU-rmx1901/actions/runs/48342643683/job/148441058570"}],"status":"completed"}

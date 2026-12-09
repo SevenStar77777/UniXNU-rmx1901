@@ -1,7 +1,7 @@
 name: dump m136 log
 
-# No token locally, no API budget: get the job logs written back into the repo by a runner
-# that does have GITHUB_TOKEN.  Pushing this file is the trigger; the run commits the logs.
+# gh run view --log writes nothing here; the logs endpoint does.  Download the zip, unzip it,
+# and commit only a digest: the tail of every job file plus every error-looking line.
 
 on:
   push:
@@ -21,14 +21,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -u
+          R="$GITHUB_REPOSITORY"
           for id in 48359628328 48359589153; do
-            gh run view "$id" --repo "$GITHUB_REPOSITORY" --json conclusion,status,displayTitle,headSha > "m136-run-$id.json" || echo '{}' > "m136-run-$id.json"
-            gh run view "$id" --repo "$GITHUB_REPOSITORY" --log-failed > "m136-run-$id-fail.txt" 2>/dev/null || true
-            gh run view "$id" --repo "$GITHUB_REPOSITORY" --log > "m136-run-$id-full.txt" 2>/dev/null || true
+            gh run view "$id" --repo "$R" --json conclusion,status,displayTitle,headSha > "m136-run-$id.json" || echo '{}' > "m136-run-$id.json"
+            rm -rf "/tmp/l$id" && mkdir -p "/tmp/l$id"
+            gh api "repos/$R/actions/runs/$id/logs" > "/tmp/l$id.zip" || echo "api failed for $id" > "/tmp/l$id.zip"
+            echo "zip bytes for $id: $(wc -c < /tmp/l$id.zip)"
+            unzip -o -q "/tmp/l$id.zip" -d "/tmp/l$id" 2>/dev/null || true
+            echo "files: $(ls -1 /tmp/l$id 2>/dev/null | wc -l)"
+            : > "m136-tail-$id.txt"
+            for f in /tmp/l$id/*; do
+              [ -f "$f" ] || continue
+              printf '\n===== %s (%s bytes)\n' "$(basename "$f")" "$(wc -c < "$f")" >> "m136-tail-$id.txt"
+              tail -c 6000 "$f" >> "m136-tail-$id.txt"
+            done
+            grep -i -n -E 'error:|reject|hunk|fatal|undefined|not found|cannot|FAILED|No such' /tmp/l$id/* 2>/dev/null | tail -c 8000 > "m136-grep-$id.txt" || true
           done
-          wc -c m136-run-* || true
+          wc -c m136-* || true
           git config user.name rmx1901
           git config user.email rmx1901@local
-          git add m136-run-* 2>/dev/null || true
-          git commit -m "m136: dump run logs into the repo" || true
+          git add m136-* 2>/dev/null || true
+          git commit -m "m136: dump the failed run logs (digest)" || true
           git push || true

@@ -1,0 +1,2 @@
+go m140 2026-12-10 03:05 CST
+panel: full ring, 184 lines, 5x12 glyphs, one photograph

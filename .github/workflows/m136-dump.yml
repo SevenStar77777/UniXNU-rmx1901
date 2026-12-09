@@ -1,10 +1,10 @@
 name: dump m136 log
 
-# gh api leaves the logs redirect unresolved; curl -L with the token follows it to the signed zip.
-# Commit only a digest: the tail of every job file plus every error-looking line.
+# Manual only: a push no longer spawns it.  Downloads the run's log zip with curl -L
+# (gh api leaves the redirect unresolved) and commits a digest.
 
 on:
-  push:
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,22 +24,21 @@ jobs:
           R="$GITHUB_REPOSITORY"
           for id in 48359628328 48359589153; do
             rm -rf "/tmp/l$id" && mkdir -p "/tmp/l$id"
-            code=$(curl -sL -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            code=$(curl -sL -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
               "https://api.github.com/repos/$R/actions/runs/$id/logs" -o "/tmp/l$id.zip")
             echo "id=$id http=$code zip=$(wc -c < /tmp/l$id.zip)"
             unzip -o -q "/tmp/l$id.zip" -d "/tmp/l$id" 2>/dev/null || true
-            echo "files=$(ls -1 /tmp/l$id 2>/dev/null | wc -l)"
             : > "m136-tail-$id.txt"
             for f in /tmp/l$id/*; do
               [ -f "$f" ] || continue
               printf '\n===== %s (%s bytes)\n' "$(basename "$f")" "$(wc -c < "$f")" >> "m136-tail-$id.txt"
-              tail -c 6000 "$f" >> "m136-tail-$id.txt"
+              tail -c 8000 "$f" >> "m136-tail-$id.txt"
             done
-            grep -i -n -E 'error:|reject|hunk|fatal|undefined|not found|cannot|FAILED|No such|clang' /tmp/l$id/* 2>/dev/null | tail -c 9000 > "m136-grep-$id.txt" || true
+            grep -i -n -E 'error|reject|hunk|fatal|undefined|not found|FAILED|cannot' "/tmp/l$id"/* 2>/dev/null | tail -c 9000 > "m136-grep-$id.txt" || true
           done
           wc -c m136-* || true
           git config user.name rmx1901
           git config user.email rmx1901@local
           git add m136-* 2>/dev/null || true
-          git commit -m "m136: dump the failed run logs (curl digest)" || true
+          git commit -m "m136: dump the failed run logs (digest)" || true
           git push || true

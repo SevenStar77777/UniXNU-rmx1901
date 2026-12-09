@@ -1,5 +1,11 @@
 name: m130 seed /dev/md0 with the Data container, build, publish
 
+# trigger 4 (2026-12-09): the kernel build moved to the arm64 macos-26 image. On
+# macos-26-intel, Homebrew has no x86_64 macOS bottles any more, so Install host
+# tools compiled cmake/openssl/llvm from source and ran 49m40s before the run was
+# cancelled (48319418168). m131 (row-24 slots instead of the RMXMD printf) has
+# never built; this push rebuilds it there.
+
 # trigger 3 (commit 368866e): build 288 got past the type errors and died at vfs_syscalls.c:579
 # on an undeclared malloc; the md backing is now a static 10 MiB bss buffer.
 

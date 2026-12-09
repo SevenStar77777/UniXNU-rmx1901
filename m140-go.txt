@@ -1,2 +1,2 @@
-go m141 2026-12-10 04:36 CST
-log page v2: rmx1901-logpage picks the glyph size (3 = all 184 lines at 10x12, default; 2 = last 93 lines at 10x24), whole-frame repaint, heartbeat dot
+go m141 2026-12-10 04:41 CST
+log page v2: rmx1901-logpage=3 draws all 184 lines at 10x12 (default, twice as wide), =1 the old 5x12, =2 the last 93 lines at 10x24; whole-frame repaint kills the stale right strip; a 6px dot in the top-right corner toggles every second

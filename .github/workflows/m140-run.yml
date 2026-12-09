@@ -4,6 +4,10 @@ name: m140 log page keeper
 # 7 lines at a time. m140 draws it directly: 5x12 glyphs on a 6x12 pitch fill a
 # 1080x2340 frame with 184 rows, so one photograph is the entire console.
 #
+# m141 keeps that and adds rmx1901-logpage: 3 (default) draws the same 184 lines at
+# 10x12, 1 keeps the smallest glyphs, 2 draws the last 93 lines at 10x24. Same script,
+# same chain, so the gate greps bp_rawlog_paint, the name m141 actually uses.
+#
 # The edit is made by tools/apply-m140-logpage.py instead of by a patch: run #305 died
 # in pre_build because `git apply` could not find draw()'s two entry lines next to each
 # other after the earlier patches had run over the file (patch failed at :281). The
@@ -40,7 +44,8 @@ jobs:
         run: |
           set -euo pipefail
           ls -l "$M140TOOL"
-          grep -c bp_rawlog_page "$M140TOOL"
+          grep -c bp_rawlog_paint "$M140TOOL"
+          grep -c bp_rawlog_tick "$M140TOOL"
           python3 -c "import ast,sys; ast.parse(open('$M140TOOL').read()); print('syntax ok')"
 
       - name: Keep dispatching until a runner takes the job
@@ -52,7 +57,7 @@ jobs:
           tool = sys.argv[1]
           body = json.load(open('body.json'))
           extra = (" && python3 %s"
-                   " && grep -c bp_rawlog_page package/BootProgress.c" % tool)
+                   " && grep -c bp_rawlog_paint package/BootProgress.c" % tool)
           body['inputs']['pre_build'] = body['inputs']['pre_build'] + extra
           json.dump(body, open('body.json', 'w'))
           print('pre_build tail:', body['inputs']['pre_build'][-160:])
@@ -88,7 +93,7 @@ jobs:
               tar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho
               tag="kernel-$kid"
               gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
-              gh release create "$tag" --repo "$REPO" --title "kernel of run $kid (m140 log page)" --notes "$(cat /tmp/sha.txt)" /tmp/kernel.tgz
+              gh release create "$tag" --repo "$REPO" --title "kernel of run $kid (m141 log page)" --notes "$(cat /tmp/sha.txt)" /tmp/kernel.tgz
               echo "PUBLISHED $tag"
               exit 0
             fi

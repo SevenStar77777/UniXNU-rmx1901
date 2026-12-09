@@ -2,8 +2,12 @@ name: m140 log page keeper
 
 # The ring already holds the whole console; the panel just refused to show more than
 # 7 lines at a time.  m140 draws it directly: 5x12 glyphs on a 6x12 pitch fill a
-# 1080x2340 frame with 184 rows, so one photograph is the entire console.  This
-# keeper only needs a runner; the patch is already committed under patches/package.
+# 1080x2340 frame with 184 rows, so one photograph is the entire console.
+#
+# The patch is appended to pre_build here rather than in dispatch28.py: pre_build is
+# where the package patches are applied, and the earlier round proved the panel only
+# changes when its patch is named in that chain (git apply of an unlisted file is
+# never attempted).
 
 on:
   push:
@@ -17,6 +21,7 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
+  M140: patches/package/zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m140-logpage.patch
 
 defaults:
   run:
@@ -32,14 +37,24 @@ jobs:
       - name: Confirm the log-page patch sits in patches/package
         run: |
           set -euo pipefail
-          ls -l patches/package/zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m140-logpage.patch
-          head -3 patches/package/zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m140-logpage.patch
+          ls -l "$M140"
+          head -3 "$M140"
+          grep -c bp_rawlog_page "$M140" || true
 
       - name: Keep dispatching until a runner takes the job
         run: |
           set -u
           python3 tools/dispatch28.py > body.json
-          echo "body=$(head -c 100 body.json)"
+          python3 - "$M140" <<'PY'
+          import json, sys
+          patch = sys.argv[1]
+          body = json.load(open('body.json'))
+          extra = (" && git apply -v %s"
+                   " && grep -c bp_rawlog_page package/BootProgress.c" % patch)
+          body['inputs']['pre_build'] = body['inputs']['pre_build'] + extra
+          json.dump(body, open('body.json', 'w'))
+          print('pre_build tail:', body['inputs']['pre_build'][-160:])
+          PY
           deadline=$(( $(date +%s) + 19000 ))
           n=0
           while [ "$(date +%s)" -lt "$deadline" ]; do

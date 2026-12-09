@@ -1,10 +1,13 @@
 name: m136 run
 
-# A push made with the connector token does trigger workflows; a push made with GITHUB_TOKEN does not.
-# The kernel build re-pushes with GITHUB_TOKEN, so it cannot loop this file.
+# Quiet trigger.  Only a change to m136-go.txt dispatches the pointer build, so editing any
+# workflow or log file no longer spawns a run.  Connector pushes do trigger workflows;
+# GITHUB_TOKEN pushes do not, so the build cannot loop this file.
 
 on:
   push:
+    paths:
+      - m136-go.txt
 
 permissions:
   actions: write

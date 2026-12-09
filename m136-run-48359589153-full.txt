@@ -1,0 +1,221 @@
+build	Set up job	﻿2026-12-09T17:16:33.6988702Z Current runner version: '2.338.2'
+build	Set up job	2026-12-09T17:16:33.7013213Z ##[group]Runner Image Provisioner
+build	Set up job	2026-12-09T17:16:33.7013984Z Hosted Compute Agent
+build	Set up job	2026-12-09T17:16:33.7014479Z Version: 20261111.635
+build	Set up job	2026-12-09T17:16:33.7014983Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+build	Set up job	2026-12-09T17:16:33.7015646Z Build Date: 2026-11-11T01:49:01Z
+build	Set up job	2026-12-09T17:16:33.7016266Z Worker ID: {4ae68ed9-f1b0-4979-a0eb-5e1430ad77a0}
+build	Set up job	2026-12-09T17:16:33.7016878Z Region: eastus
+build	Set up job	2026-12-09T17:16:33.7017333Z Cloud: Azure
+build	Set up job	2026-12-09T17:16:33.7017764Z ##[endgroup]
+build	Set up job	2026-12-09T17:16:33.7018897Z ##[group]Operating System
+build	Set up job	2026-12-09T17:16:33.7019438Z Ubuntu
+build	Set up job	2026-12-09T17:16:33.7020137Z 26.04.1
+build	Set up job	2026-12-09T17:16:33.7020763Z LTS
+build	Set up job	2026-12-09T17:16:33.7021332Z ##[endgroup]
+build	Set up job	2026-12-09T17:16:33.7021832Z ##[group]Runner Image
+build	Set up job	2026-12-09T17:16:33.7022385Z Image: ubuntu-26.04
+build	Set up job	2026-12-09T17:16:33.7022872Z Version: 20261129.15.1
+build	Set up job	2026-12-09T17:16:33.7023741Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+build	Set up job	2026-12-09T17:16:33.7025166Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+build	Set up job	2026-12-09T17:16:33.7026010Z ##[endgroup]
+build	Set up job	2026-12-09T17:16:33.7027001Z ##[group]GITHUB_TOKEN Permissions
+build	Set up job	2026-12-09T17:16:33.7029072Z Actions: write
+build	Set up job	2026-12-09T17:16:33.7030027Z Contents: write
+build	Set up job	2026-12-09T17:16:33.7030799Z Metadata: read
+build	Set up job	2026-12-09T17:16:33.7031456Z ##[endgroup]
+build	Set up job	2026-12-09T17:16:33.7034190Z Secret source: Actions
+build	Set up job	2026-12-09T17:16:33.7035325Z Cache mode: write
+build	Set up job	2026-12-09T17:16:33.7036502Z Prepare workflow directory
+build	Set up job	2026-12-09T17:16:33.7646342Z Prepare all required actions
+build	Set up job	2026-12-09T17:16:33.7730799Z Getting action download info
+build	Set up job	2026-12-09T17:16:34.0679621Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+build	Set up job	2026-12-09T17:16:34.2330800Z Complete job name: build
+build	Run actions/checkout@v4	﻿2026-12-09T17:16:34.3102429Z ##[group]Run actions/checkout@v4
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3103179Z with:
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3103611Z   repository: SevenStar77777/UniXNU-rmx1901
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3107407Z   token: ***
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3107808Z   ssh-strict: true
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3108207Z   ssh-user: git
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3108617Z   persist-credentials: true
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3109059Z   clean: true
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3109460Z   sparse-checkout-cone-mode: true
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3110060Z   fetch-depth: 1
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3110461Z   fetch-tags: false
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3110859Z   show-progress: true
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3111261Z   lfs: false
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3111651Z   submodules: false
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3112056Z   set-safe-directory: true
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3112497Z   allow-unsafe-pr-checkout: false
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3113126Z env:
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3116560Z   GH_TOKEN: ***
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3116977Z   REPO: SevenStar77777/UniXNU-rmx1901
+build	Run actions/checkout@v4	2026-12-09T17:16:34.3117474Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5599053Z Syncing repository: SevenStar77777/UniXNU-rmx1901
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5602102Z ##[group]Getting Git version info
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5603216Z Working directory is '/home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901'
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5605035Z [command]/usr/bin/git version
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5605837Z git version 2.56.1
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5615435Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5628090Z Temporarily overriding HOME='/home/runner/work/_temp/a6caa6f6-973b-47a0-b3b4-a0cfb94ecf83' before making global git config changes
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5631446Z Adding repository directory to the temporary git global config as a safe directory
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5634319Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5690490Z Deleting the contents of '/home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901'
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5704563Z ##[group]Initializing the repository
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5706790Z [command]/usr/bin/git init /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5780644Z hint: Using 'master' as the name for the initial branch. This default branch name
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5830133Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5832486Z hint: to use in all of your new repositories, which will suppress this warning,
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5834515Z hint: call:
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5835685Z hint:
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5837067Z hint: 	git config --global init.defaultBranch <name>
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5838753Z hint:
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5840552Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5843238Z hint: 'development'. The just-created branch can be renamed via this command:
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5845347Z hint:
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5846617Z hint: 	git branch -m <name>
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5848104Z hint:
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5850215Z hint: Disable this message with "git config set advice.defaultBranchName false"
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5853216Z Initialized empty Git repository in /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/.git/
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5859453Z [command]/usr/bin/git remote add origin https://github.com/SevenStar77777/UniXNU-rmx1901
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5905287Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5906996Z ##[group]Disabling automatic garbage collection
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5908722Z [command]/usr/bin/git config --local gc.auto 0
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5947359Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5949026Z ##[group]Setting up auth
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5953818Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+build	Run actions/checkout@v4	2026-12-09T17:16:34.5988586Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+build	Run actions/checkout@v4	2026-12-09T17:16:34.6389159Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+build	Run actions/checkout@v4	2026-12-09T17:16:34.6425721Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+build	Run actions/checkout@v4	2026-12-09T17:16:34.6674474Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+build	Run actions/checkout@v4	2026-12-09T17:16:34.6710000Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+build	Run actions/checkout@v4	2026-12-09T17:16:34.6959534Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+build	Run actions/checkout@v4	2026-12-09T17:16:34.8649380Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-09T17:16:34.8651655Z ##[group]Fetching the repository
+build	Run actions/checkout@v4	2026-12-09T17:16:34.8661646Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +00382c87f1debece1b35c374a877f6224341559d:refs/remotes/origin/main
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1425482Z From https://github.com/SevenStar77777/UniXNU-rmx1901
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1427876Z  * [new ref]         00382c87f1debece1b35c374a877f6224341559d -> origin/main
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1434320Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1436194Z ##[group]Determining the checkout info
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1438362Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1440793Z [command]/usr/bin/git sparse-checkout disable
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1488863Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1517246Z ##[group]Checking out the ref
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1519575Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1815128Z Switched to a new branch 'main'
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1820441Z branch 'main' set up to track 'origin/main'.
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1826423Z ##[endgroup]
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1866175Z [command]/usr/bin/git log -1 --format=%H
+build	Run actions/checkout@v4	2026-12-09T17:16:35.1887334Z 00382c87f1debece1b35c374a877f6224341559d
+build	Install the m136 patch	﻿2026-12-09T17:16:35.2113445Z ##[group]Run set -euo pipefail
+build	Install the m136 patch	2026-12-09T17:16:35.2114519Z ^[[36;1mset -euo pipefail^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2115948Z ^[[36;1mNAME=zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2117679Z ^[[36;1mcurl -fsSL --retry 3 "$PATCH_URL" -o "/tmp/$NAME"^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2119131Z ^[[36;1mecho "bytes=$(wc -c < "/tmp/$NAME")"^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2120411Z ^[[36;1mhead -4 "/tmp/$NAME"^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2121354Z ^[[36;1mcp "/tmp/$NAME" "patches/xnu/$NAME"^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2122637Z ^[[36;1mif grep -q m136-vfsops-pointer patches/xnu/series; then^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2123919Z ^[[36;1m  echo "series already lists it"^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2124902Z ^[[36;1melse^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2126694Z ^[[36;1m  printf '\n# m136: print the apfs vfsops the mount actually goes through. See the patch header.\n%s\n' "$NAME" >> patches/xnu/series^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2128718Z ^[[36;1mfi^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2129476Z ^[[36;1mtail -4 patches/xnu/series^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2130868Z ^[[36;1mgit config user.name rmx1901^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2131897Z ^[[36;1mgit config user.email rmx1901@local^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2133070Z ^[[36;1mgit add patches/xnu/series "patches/xnu/$NAME"^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2134691Z ^[[36;1mgit commit -m "m136: print the apfs vfsops pointer instead of guessing parameters"^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2136190Z ^[[36;1mgit push^[[0m
+build	Install the m136 patch	2026-12-09T17:16:35.2171414Z shell: /usr/bin/bash --noprofile --norc {0}
+build	Install the m136 patch	2026-12-09T17:16:35.2172432Z env:
+build	Install the m136 patch	2026-12-09T17:16:35.2181240Z   GH_TOKEN: ***
+build	Install the m136 patch	2026-12-09T17:16:35.2182044Z   REPO: SevenStar77777/UniXNU-rmx1901
+build	Install the m136 patch	2026-12-09T17:16:35.2183150Z   PATCH_URL: https://aka.doubaocdn.com/s/m6rbdGqiTa
+build	Install the m136 patch	2026-12-09T17:16:35.2184232Z ##[endgroup]
+build	Install the m136 patch	2026-12-09T17:16:38.1264399Z bytes=659
+build	Install the m136 patch	2026-12-09T17:16:38.1288982Z --- a/bsd/vfs/vfs_syscalls.c
+build	Install the m136 patch	2026-12-09T17:16:38.1289548Z +++ b/bsd/vfs/vfs_syscalls.c
+build	Install the m136 patch	2026-12-09T17:16:38.1290025Z @@ -581,1 +581,16 @@
+build	Install the m136 patch	2026-12-09T17:16:38.1290389Z +	{
+build	Install the m136 patch	2026-12-09T17:16:38.1343197Z zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m135-flags-word.patch
+build	Install the m136 patch	2026-12-09T17:16:38.1343666Z 
+build	Install the m136 patch	2026-12-09T17:16:38.1343895Z # m136: print the apfs vfsops the mount actually goes through. See the patch header.
+build	Install the m136 patch	2026-12-09T17:16:38.1344330Z zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch
+build	Install the m136 patch	2026-12-09T17:16:38.1676417Z [main 37708e2] m136: print the apfs vfsops pointer instead of guessing parameters
+build	Install the m136 patch	2026-12-09T17:16:38.1676906Z  2 files changed, 22 insertions(+)
+build	Install the m136 patch	2026-12-09T17:16:38.1677318Z  create mode 100644 patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch
+build	Install the m136 patch	2026-12-09T17:16:39.6100652Z To https://github.com/SevenStar77777/UniXNU-rmx1901
+build	Install the m136 patch	2026-12-09T17:16:39.6101287Z    00382c8..37708e2  main -> main
+build	Dispatch and watch	﻿2026-12-09T17:16:39.6178767Z ##[group]Run set -u
+build	Dispatch and watch	2026-12-09T17:16:39.6179116Z ^[[36;1mset -u^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6179337Z ^[[36;1mpython3 tools/dispatch28.py > body.json^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6179622Z ^[[36;1mecho "body=$(head -c 120 body.json)"^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6180412Z ^[[36;1mbefore=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6180915Z ^[[36;1mecho "newest kernel run before dispatch: $before"^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6181349Z ^[[36;1mgh api -X POST "repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6181739Z ^[[36;1mkid=""^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6181929Z ^[[36;1mfor i in $(seq 1 40); do^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6182150Z ^[[36;1m  sleep 10^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6182536Z ^[[36;1m  now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6182987Z ^[[36;1m  if [ "$now" != "$before" ]; then kid="$now"; break; fi^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6183274Z ^[[36;1mdone^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6183518Z ^[[36;1mif [ -z "$kid" ]; then echo "no new kernel run"; exit 1; fi^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6183801Z ^[[36;1mecho "KID=$kid" >> "$GITHUB_ENV"^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6184071Z ^[[36;1mecho "kernel run: $kid"^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6184294Z ^[[36;1mfor i in $(seq 1 400); do^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6184604Z ^[[36;1m  s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6184922Z ^[[36;1m  if [ "$s" = "completed" ]; then break; fi^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6185327Z ^[[36;1m  sleep 15^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6185505Z ^[[36;1mdone^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6185813Z ^[[36;1mgh run view "$kid" --repo "$REPO" --json status,conclusion --jq '.status + " " + .conclusion'^[[0m
+build	Dispatch and watch	2026-12-09T17:16:39.6214821Z shell: /usr/bin/bash --noprofile --norc {0}
+build	Dispatch and watch	2026-12-09T17:16:39.6215091Z env:
+build	Dispatch and watch	2026-12-09T17:16:39.6217284Z   GH_TOKEN: ***
+build	Dispatch and watch	2026-12-09T17:16:39.6217497Z   REPO: SevenStar77777/UniXNU-rmx1901
+build	Dispatch and watch	2026-12-09T17:16:39.6217740Z ##[endgroup]
+build	Dispatch and watch	2026-12-09T17:16:39.6464448Z body={"ref": "main", "inputs": {"device_repository": "SevenStar77777/UniXNU-rmx1901", "device_ref": "main", "unixnu_ref": "ma
+build	Dispatch and watch	2026-12-09T17:16:40.4277272Z newest kernel run before dispatch: 48346896828
+build	Dispatch and watch	2026-12-09T17:16:52.4446384Z kernel run: 48359628328
+build	Dispatch and watch	2026-12-09T17:31:54.5195398Z completed failure
+build	Publish the kernel	﻿2026-12-09T17:31:54.5259832Z ##[group]Run set -u
+build	Publish the kernel	2026-12-09T17:31:54.5260287Z ^[[36;1mset -u^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5260474Z ^[[36;1mkid="${KID:-}"^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5260745Z ^[[36;1mif [ -z "$kid" ]; then echo "kernel never started"; exit 0; fi^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5261149Z ^[[36;1mst=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion')^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5261507Z ^[[36;1mecho "conclusion=$st"^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5261839Z ^[[36;1mif [ "$st" != "success" ]; then gh run view "$kid" --repo "$REPO" --log-failed || true; fi^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5262434Z ^[[36;1mart=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '[.artifacts[] | select(.name|startswith("rmx1971-xnu")) | .name] | first' 2>/dev/null)^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5262942Z ^[[36;1mecho "artifact=[${art:-none}]"^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5263239Z ^[[36;1mif [ -z "${art:-}" ]; then echo "no kernel artifact"; exit 0; fi^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5263546Z ^[[36;1mrm -rf /tmp/k && mkdir -p /tmp/k^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5263908Z ^[[36;1mgh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k || echo "artifact download failed"^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5264460Z ^[[36;1mtest -f /tmp/k/kernel/kernel.macho || { echo "no kernel in artifact"; find /tmp/k -type f | head; exit 0; }^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5264864Z ^[[36;1msha256sum /tmp/k/kernel/kernel.macho^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5265158Z ^[[36;1mtar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5265431Z ^[[36;1mtag="kernel-$kid"^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5265711Z ^[[36;1mgh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5266722Z ^[[36;1mgh release create "$tag" --repo "$REPO" --title "kernel of run $kid (m136 vfsops pointer)" --notes "m136: DEV row now carries the apfs vfs_mount address (vops[0]) and vfs_start (vops[1]), read from rootvnode's live apfs mount. The address is an entry point in the prelinked text, so the 79 site can be disassembled instead of inferred." /tmp/kernel.tgz^[[0m
+build	Publish the kernel	2026-12-09T17:31:54.5295851Z shell: /usr/bin/bash --noprofile --norc {0}
+build	Publish the kernel	2026-12-09T17:31:54.5296109Z env:
+build	Publish the kernel	2026-12-09T17:31:54.5298390Z   GH_TOKEN: ***
+build	Publish the kernel	2026-12-09T17:31:54.5298599Z   REPO: SevenStar77777/UniXNU-rmx1901
+build	Publish the kernel	2026-12-09T17:31:54.5298830Z   KID: 48359628328
+build	Publish the kernel	2026-12-09T17:31:54.5299019Z ##[endgroup]
+build	Publish the kernel	2026-12-09T17:31:55.0271647Z conclusion=failure
+build	Publish the kernel	2026-12-09T17:31:56.7875003Z artifact=[none]
+build	Publish the kernel	2026-12-09T17:31:56.7875629Z no kernel artifact
+build	Post Run actions/checkout@v4	﻿2026-12-09T17:31:56.7969671Z Post job cleanup.
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.8703919Z [command]/usr/bin/git version
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.8743017Z git version 2.56.1
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.8776296Z Temporarily overriding HOME='/home/runner/work/_temp/5eef6c99-0b1c-41d5-9c9d-a979d6d040d5' before making global git config changes
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.8777186Z Adding repository directory to the temporary git global config as a safe directory
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.8780979Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.8822993Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.8864324Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.9130324Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.9154172Z http.https://github.com/.extraheader
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.9163760Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.9231658Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.9507525Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Run actions/checkout@v4	2026-12-09T17:31:56.9547980Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+build	Complete job	﻿2026-12-09T17:31:56.9925760Z Cleaning up orphan processes
+build	Complete job	2026-12-09T17:31:57.0266010Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

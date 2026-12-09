@@ -1,2 +1,2 @@
-go m140 2026-12-10 03:05 CST
-panel: full ring, 184 lines, 5x12 glyphs, one photograph
+go m140 2026-12-10 03:44 CST
+the patch is now in the pre_build chain; the panel should come back as the whole ring

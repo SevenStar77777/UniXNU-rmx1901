@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 env:
-  RID: "47905876568"
+  RID: "48305703567"
 
 jobs:
   dump:
@@ -29,17 +29,20 @@ jobs:
           AUTH="Authorization: token $GH_TOKEN"
           curl -sL -H "$AUTH" "$API/actions/runs/$RID/logs" -o runlogs.zip
           ls -l runlogs.zip >> out.txt
-          unzip -l runlogs.zip | head -40 >> out.txt
           rm -rf rl
           mkdir -p rl
           unzip -q -o runlogs.zip -d rl
-          find rl -type f | head -60 >> out.txt
-          L=$(find rl -type f | head -1)
+          echo "======files=====" >> out.txt
+          find rl -type f >> out.txt
+          L=$(find rl -type f -name '*Build kernel*' | head -1)
+          if [ -z "$L" ]; then L=$(find rl -type f -printf '%s %p\n' | sort -rn | head -1 | cut -d' ' -f2-); fi
           echo "log=$L bytes=$(wc -c < \"$L\" 2>/dev/null)" >> out.txt
-          echo "======build errors=====" >> out.txt
-          grep -n "error:" "$L" | head -80 >> out.txt
+          echo "======rc line=====" >> out.txt
+          grep -n 'build kernel rc=' "$L" | tail -5 >> out.txt
+          echo "======undefined / ld errors=====" >> out.txt
+          grep -n -E 'Undefined symbols|symbol\(s\) not found|linker command failed|make.*Error|error:' "$L" | tail -60 >> out.txt
           echo "======tail=====" >> out.txt
-          tail -150 "$L" >> out.txt
+          tail -180 "$L" >> out.txt
           exit 0
       - name: push to the logs branch
         if: always()

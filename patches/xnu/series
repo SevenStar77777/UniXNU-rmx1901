@@ -127,3 +127,6 @@ zzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m126-row-slots.patch
 
 # m135: the mount flags word, written where mount_common leaves it. See the patch header.
 zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m135-flags-word.patch
+
+# m136: print the apfs vfsops the mount actually goes through. See the patch header.
+zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch

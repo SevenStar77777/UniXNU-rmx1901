@@ -1,0 +1,19 @@
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -581,1 +581,16 @@
++	{
++		extern vnode_t rootvnode;
++		uintptr_t *rmx_vo = NULL;
++		struct mount *rmx_rmp = NULL;
++		if (rootvnode != NULL) {
++			rmx_rmp = rootvnode->v_mount;
++		}
++		if (rmx_rmp != NULL && rmx_rmp->mnt_op != NULL) {
++			rmx_vo = (uintptr_t *)rmx_rmp->mnt_op;
++		}
++		rmx1901_dev_bs_err = rmx_vo ? (int)(uint32_t)rmx_vo[0] : -1;
++		rmx1901_dev_bc_err = rmx_vo ? (int)(((rmx_vo[0] >> 32)) & 0xFFFFU) : -2;
++		rmx1901_dev_read_err = rmx_vo ? (int)(uint32_t)rmx_vo[1] : -3;
++		rmx1901_dev_magic = rmx_vo ? (int)(((rmx_vo[1] >> 32)) & 0xFFFFU) : -4;
++	}
+ 	rmx1901_data_mount_stage = 3;

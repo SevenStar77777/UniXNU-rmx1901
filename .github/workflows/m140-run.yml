@@ -1,0 +1,82 @@
+name: m140 log page keeper
+
+# The ring already holds the whole console; the panel just refused to show more than
+# 7 lines at a time.  m140 draws it directly: 5x12 glyphs on a 6x12 pitch fill a
+# 1080x2340 frame with 184 rows, so one photograph is the entire console.  This
+# keeper only needs a runner; the patch is already committed under patches/package.
+
+on:
+  push:
+    paths:
+      - m140-go.txt
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Confirm the log-page patch sits in patches/package
+        run: |
+          set -euo pipefail
+          ls -l patches/package/zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m140-logpage.patch
+          head -3 patches/package/zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m140-logpage.patch
+
+      - name: Keep dispatching until a runner takes the job
+        run: |
+          set -u
+          python3 tools/dispatch28.py > body.json
+          echo "body=$(head -c 100 body.json)"
+          deadline=$(( $(date +%s) + 19000 ))
+          n=0
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            n=$((n+1))
+            echo "=== attempt $n at $(date -u +%H:%M:%S)"
+            before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId' || echo 0)
+            gh api -X POST "repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json || true
+            kid=""
+            for i in $(seq 1 30); do
+              sleep 10
+              now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+              if [ "$now" != "$before" ]; then kid="$now"; break; fi
+            done
+            if [ -z "$kid" ]; then echo "dispatch never showed up"; sleep 60; continue; fi
+            echo "kernel run: $kid"
+            for i in $(seq 1 90); do
+              s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+              if [ "$s" = "completed" ]; then break; fi
+              sleep 20
+            done
+            st=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion // ""')
+            art=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '[.artifacts[]|select(.name|startswith("rmx1971-xnu"))|.name]|first' 2>/dev/null || echo "")
+            echo "attempt $n: conclusion=$st artifact=${art:-none}"
+            if [ -n "${art:-}" ] && [ "$st" = "success" ]; then
+              rm -rf /tmp/k && mkdir -p /tmp/k
+              gh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k
+              if [ ! -f /tmp/k/kernel/kernel.macho ]; then echo "no kernel inside the artifact"; continue; fi
+              sha256sum /tmp/k/kernel/kernel.macho | tee /tmp/sha.txt
+              tar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho
+              tag="kernel-$kid"
+              gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+              gh release create "$tag" --repo "$REPO" --title "kernel of run $kid (m140 log page)" --notes "$(cat /tmp/sha.txt)" /tmp/kernel.tgz
+              echo "PUBLISHED $tag"
+              exit 0
+            fi
+            echo "no kernel from this attempt; dispatching again in 60s"
+            sleep 60
+          done
+          echo "budget exhausted without ever getting a runner"
+          exit 1

@@ -1,0 +1,66 @@
+
+===== 0_build.txt (17656 bytes)
+')[0m
+2026-12-09T17:16:39.6183017Z [36;1m  if [ "$now" != "$before" ]; then kid="$now"; break; fi[0m
+2026-12-09T17:16:39.6183285Z [36;1mdone[0m
+2026-12-09T17:16:39.6183521Z [36;1mif [ -z "$kid" ]; then echo "no new kernel run"; exit 1; fi[0m
+2026-12-09T17:16:39.6183803Z [36;1mecho "KID=$kid" >> "$GITHUB_ENV"[0m
+2026-12-09T17:16:39.6184074Z [36;1mecho "kernel run: $kid"[0m
+2026-12-09T17:16:39.6184296Z [36;1mfor i in $(seq 1 400); do[0m
+2026-12-09T17:16:39.6184607Z [36;1m  s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')[0m
+2026-12-09T17:16:39.6184925Z [36;1m  if [ "$s" = "completed" ]; then break; fi[0m
+2026-12-09T17:16:39.6185330Z [36;1m  sleep 15[0m
+2026-12-09T17:16:39.6185507Z [36;1mdone[0m
+2026-12-09T17:16:39.6185821Z [36;1mgh run view "$kid" --repo "$REPO" --json status,conclusion --jq '.status + " " + .conclusion'[0m
+2026-12-09T17:16:39.6214828Z shell: /usr/bin/bash --noprofile --norc {0}
+2026-12-09T17:16:39.6215094Z env:
+2026-12-09T17:16:39.6217287Z   GH_TOKEN: ***
+2026-12-09T17:16:39.6217500Z   REPO: SevenStar77777/UniXNU-rmx1901
+2026-12-09T17:16:39.6217751Z ##[endgroup]
+2026-12-09T17:16:39.6464505Z body={"ref": "main", "inputs": {"device_repository": "SevenStar77777/UniXNU-rmx1901", "device_ref": "main", "unixnu_ref": "ma
+2026-12-09T17:16:40.4277312Z newest kernel run before dispatch: 48346896828
+2026-12-09T17:16:52.4446432Z kernel run: 48359628328
+2026-12-09T17:31:54.5195461Z completed failure
+2026-12-09T17:31:54.5260031Z ##[group]Run set -u
+2026-12-09T17:31:54.5260289Z [36;1mset -u[0m
+2026-12-09T17:31:54.5260475Z [36;1mkid="${KID:-}"[0m
+2026-12-09T17:31:54.5260748Z [36;1mif [ -z "$kid" ]; then echo "kernel never started"; exit 0; fi[0m
+2026-12-09T17:31:54.5261151Z [36;1mst=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion')[0m
+2026-12-09T17:31:54.5261509Z [36;1mecho "conclusion=$st"[0m
+2026-12-09T17:31:54.5261841Z [36;1mif [ "$st" != "success" ]; then gh run view "$kid" --repo "$REPO" --log-failed || true; fi[0m
+2026-12-09T17:31:54.5262437Z [36;1mart=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '[.artifacts[] | select(.name|startswith("rmx1971-xnu")) | .name] | first' 2>/dev/null)[0m
+2026-12-09T17:31:54.5262944Z [36;1mecho "artifact=[${art:-none}]"[0m
+2026-12-09T17:31:54.5263241Z [36;1mif [ -z "${art:-}" ]; then echo "no kernel artifact"; exit 0; fi[0m
+2026-12-09T17:31:54.5263548Z [36;1mrm -rf /tmp/k && mkdir -p /tmp/k[0m
+2026-12-09T17:31:54.5263944Z [36;1mgh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k || echo "artifact download failed"[0m
+2026-12-09T17:31:54.5264462Z [36;1mtest -f /tmp/k/kernel/kernel.macho || { echo "no kernel in artifact"; find /tmp/k -type f | head; exit 0; }[0m
+2026-12-09T17:31:54.5264866Z [36;1msha256sum /tmp/k/kernel/kernel.macho[0m
+2026-12-09T17:31:54.5265160Z [36;1mtar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho[0m
+2026-12-09T17:31:54.5265433Z [36;1mtag="kernel-$kid"[0m
+2026-12-09T17:31:54.5265713Z [36;1mgh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true[0m
+2026-12-09T17:31:54.5266726Z [36;1mgh release create "$tag" --repo "$REPO" --title "kernel of run $kid (m136 vfsops pointer)" --notes "m136: DEV row now carries the apfs vfs_mount address (vops[0]) and vfs_start (vops[1]), read from rootvnode's live apfs mount. The address is an entry point in the prelinked text, so the 79 site can be disassembled instead of inferred." /tmp/kernel.tgz[0m
+2026-12-09T17:31:54.5295870Z shell: /usr/bin/bash --noprofile --norc {0}
+2026-12-09T17:31:54.5296112Z env:
+2026-12-09T17:31:54.5298393Z   GH_TOKEN: ***
+2026-12-09T17:31:54.5298601Z   REPO: SevenStar77777/UniXNU-rmx1901
+2026-12-09T17:31:54.5298832Z   KID: 48359628328
+2026-12-09T17:31:54.5299021Z ##[endgroup]
+2026-12-09T17:31:55.0271688Z conclusion=failure
+2026-12-09T17:31:56.7875052Z artifact=[none]
+2026-12-09T17:31:56.7875633Z no kernel artifact
+2026-12-09T17:31:56.7969679Z Post job cleanup.
+2026-12-09T17:31:56.8703959Z [command]/usr/bin/git version
+2026-12-09T17:31:56.8743042Z git version 2.56.1
+2026-12-09T17:31:56.8776310Z Temporarily overriding HOME='/home/runner/work/_temp/5eef6c99-0b1c-41d5-9c9d-a979d6d040d5' before making global git config changes
+2026-12-09T17:31:56.8777192Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-09T17:31:56.8780984Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901
+2026-12-09T17:31:56.8823010Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-09T17:31:56.8864339Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-09T17:31:56.9130364Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-09T17:31:56.9154290Z http.https://github.com/.extraheader
+2026-12-09T17:31:56.9163769Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-09T17:31:56.9231675Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-09T17:31:56.9507566Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-09T17:31:56.9548031Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-09T17:31:56.9925773Z Cleaning up orphan processes
+2026-12-09T17:31:57.0266026Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

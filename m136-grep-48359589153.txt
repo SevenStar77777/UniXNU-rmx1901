@@ -1,0 +1,2 @@
+/tmp/l48359589153/0_build.txt:185:2026-12-09T17:31:54.5261841Z [36;1mif [ "$st" != "success" ]; then gh run view "$kid" --repo "$REPO" --log-failed || true; fi[0m
+/tmp/l48359589153/0_build.txt:190:2026-12-09T17:31:54.5263944Z [36;1mgh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k || echo "artifact download failed"[0m

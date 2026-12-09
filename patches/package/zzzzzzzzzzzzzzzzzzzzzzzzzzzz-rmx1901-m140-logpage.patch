@@ -1,0 +1,47 @@
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -281,2 +281,44 @@
++// m140: log page. The paged ring shows 7 of its 184 lines and changes every 6 s, so
++// reading a full console costs 27 photographs. Here the ring is the screen: a 5x12
++// glyph on a 6x12 pitch is 180 columns and 186 rows on a 1080x2340 frame, which holds
++// all 184 lines with nothing cropped, oldest at the top.
++static unsigned rmx_logp_lines, rmx_logp_at;
++static void bp_rawlog_page(const struct bp_core *v, unsigned now) {
++  struct bp_display *d=&display;
++  if(!d->bound) return;
++  if(v->log_lines==rmx_logp_lines && now>=rmx_logp_at && now-rmx_logp_at<4) return;
++  rmx_logp_lines=v->log_lines; rmx_logp_at=now;
++  const unsigned advance=6, pitch=12;
++  const unsigned inset=bp_top_inset(d);
++  unsigned cols=d->width/advance;
++  unsigned rows=d->height>inset?(d->height-inset)/pitch:0;
++  const unsigned newest=v->log_lines;
++  const unsigned have=newest+1<BP_LOGS?newest+1:(unsigned)BP_LOGS;
++  if(rows>have) rows=have;
++  const unsigned oldest=newest-(rows?rows-1:0);
++  for(unsigned r=0;r<rows;++r) {
++    if(__atomic_load_n(&d->yield_requested,__ATOMIC_ACQUIRE)) return;
++    const char *s=v->logs[(oldest+r)%BP_LOGS];
++    unsigned len=0; while(len<BP_COLS-1 && s[len]) ++len;
++    for(unsigned x=0;x<cols;++x) {
++      unsigned c=x<len?(unsigned char)s[x]:' ';
++      if(c<32||c>126) c='?';
++      uint64_t glyph=font[c-32];
++      for(unsigned y=0;y<pitch;++y) {
++        unsigned bits=y<6?(unsigned)(glyph>>(32+y*5)):y<12?(unsigned)(glyph>>((y-6)*5)):0;
++        for(unsigned dx=0;dx<5;++dx)
++          *(volatile uint32_t *)(d->frame+(uintptr_t)(inset+r*pitch+y)*d->stride+
++                                 (uintptr_t)(x*advance+dx)*4)
++            =((bits>>dx)&1)?0xffffffffu:0u;
++      }
++    }
++  }
++}
+ static void draw(unsigned now) {
+   const struct bp_core *visible=started ? &render_snapshot : &state;
++  // m140: after the ring has told the whole story the panel stops paging. The top six
++  // rows keep the build tag and the clock; everything below is the console, oldest first.
++  if(now>=12 && visible->log_lines>=24) {
++    bp_rawlog_page(visible,now);
++    __asm__ volatile("dsb sy" ::: "memory"); last_draw=now; return;
++  }

@@ -1,0 +1,81 @@
+name: m136 rebuild
+
+# Run 48342643683 started at 15:56:27 and was cancelled at 16:11:27, i.e. 15 minutes into a
+# job that takes ~12 at the best of times. The m135 patch is still in patches/xnu/series on
+# main; this file only dispatches the same kernel build again, watches it, publishes
+# kernel.macho as release kernel-<id>, and on a failure parks the tail of the log in the
+# repository so the next round starts from the real error.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/m136-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dispatch and watch
+        run: |
+          set -u
+          python3 tools/dispatch28.py > body.json
+          echo "body=$(head -c 120 body.json)"
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh api -X POST "repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json
+          kid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then kid="$now"; break; fi
+          done
+          test -n "$kid" || { echo "no new kernel run"; exit 1; }
+          echo "KID=$kid" >> "$GITHUB_ENV"
+          echo "kernel run: $kid"
+          for i in $(seq 1 480); do
+            s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = completed ]; then break; fi
+            sleep 15
+          done
+          gh run view "$kid" --repo "$REPO" --json status,conclusion --jq '.status + " " + .conclusion'
+
+      - name: Publish
+        if: always()
+        run: |
+          set -u
+          kid="${KID:-}"
+          test -n "$kid" || { echo "kernel never started"; exit 0; }
+          st=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "conclusion=$st"
+          art=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '[.artifacts[] | select(.name|startswith("rmx1971-xnu")) | .name] | first' 2>/dev/null)
+          echo "artifact=[${art:-none}]"
+          if [ "$st" != success ] || [ -z "${art:-}" ]; then
+            gh run view "$kid" --repo "$REPO" --log > full.txt 2>&1 || true
+            tail -n 600 full.txt > m136-log-tail.txt
+            git config user.name rmx1901
+            git config user.email rmx1901@local
+            git add m136-log-tail.txt && git commit -m "m136: log tail of run $kid" && git push || true
+            echo "no kernel artifact"; exit 0
+          fi
+          rm -rf /tmp/k && mkdir -p /tmp/k
+          gh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k || echo "download failed"
+          test -f /tmp/k/kernel/kernel.macho || { echo "no kernel in artifact"; find /tmp/k -type f | head; exit 0; }
+          sha256sum /tmp/k/kernel/kernel.macho
+          tar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho
+          gh release create "kernel-$kid" --repo "$REPO" --title "kernel of run $kid (m135 flags word)" --notes "m135: mount_flags at data+8, the shape rmx1901_cryptex_mount uses. DM still 79/9002bbcf => the word was not the variable." /tmp/kernel.tgz

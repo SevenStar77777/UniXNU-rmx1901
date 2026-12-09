@@ -1,0 +1,22 @@
+name: m136 run
+
+# A push made with the connector token does trigger workflows; a push made with GITHUB_TOKEN does not.
+# The kernel build re-pushes with GITHUB_TOKEN, so it cannot loop this file.
+
+on:
+  push:
+
+permissions:
+  actions: write
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch m136
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run m136-pointer.yml --repo "$GITHUB_REPOSITORY"
+          sleep 5
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow m136-pointer.yml --limit 2

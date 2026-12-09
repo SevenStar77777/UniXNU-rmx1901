@@ -1,13 +1,15 @@
 name: m140 log page keeper
 
 # The ring already holds the whole console; the panel just refused to show more than
-# 7 lines at a time.  m140 draws it directly: 5x12 glyphs on a 6x12 pitch fill a
+# 7 lines at a time. m140 draws it directly: 5x12 glyphs on a 6x12 pitch fill a
 # 1080x2340 frame with 184 rows, so one photograph is the entire console.
 #
-# The patch is appended to pre_build here rather than in dispatch28.py: pre_build is
-# where the package patches are applied, and the earlier round proved the panel only
-# changes when its patch is named in that chain (git apply of an unlisted file is
-# never attempted).
+# The edit is made by tools/apply-m140-logpage.py instead of by a patch: run #305 died
+# in pre_build because `git apply` could not find draw()'s two entry lines next to each
+# other after the earlier patches had run over the file (patch failed at :281). The
+# script finds each anchor on its own and fails fast if one is gone, so a mismatch costs
+# seconds instead of a whole build. The call is appended to pre_build here, because that
+# is the chain where the package edits land; an unnamed patch is never applied at all.
 
 on:
   push:
@@ -21,7 +23,7 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
-  M140: patches/package/zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m140-logpage.patch
+  M140TOOL: tools/apply-m140-logpage.py
 
 defaults:
   run:
@@ -34,23 +36,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Confirm the log-page patch sits in patches/package
+      - name: Confirm the log-page tool sits in tools
         run: |
           set -euo pipefail
-          ls -l "$M140"
-          head -3 "$M140"
-          grep -c bp_rawlog_page "$M140" || true
+          ls -l "$M140TOOL"
+          grep -c bp_rawlog_page "$M140TOOL"
+          python3 -c "import ast,sys; ast.parse(open('$M140TOOL').read()); print('syntax ok')"
 
       - name: Keep dispatching until a runner takes the job
         run: |
           set -u
           python3 tools/dispatch28.py > body.json
-          python3 - "$M140" <<'PY'
+          python3 - "$M140TOOL" <<'PY'
           import json, sys
-          patch = sys.argv[1]
+          tool = sys.argv[1]
           body = json.load(open('body.json'))
-          extra = (" && git apply -v %s"
-                   " && grep -c bp_rawlog_page package/BootProgress.c" % patch)
+          extra = (" && python3 %s"
+                   " && grep -c bp_rawlog_page package/BootProgress.c" % tool)
           body['inputs']['pre_build'] = body['inputs']['pre_build'] + extra
           json.dump(body, open('body.json', 'w'))
           print('pre_build tail:', body['inputs']['pre_build'][-160:])
@@ -65,8 +67,8 @@ jobs:
             kid=""
             for i in $(seq 1 30); do
               sleep 10
-              now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
-              if [ "$now" != "$before" ]; then kid="$now"; break; fi
+              cur=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+              if [ "$cur" != "$before" ]; then kid="$cur"; break; fi
             done
             if [ -z "$kid" ]; then echo "dispatch never showed up"; sleep 60; continue; fi
             echo "kernel run: $kid"

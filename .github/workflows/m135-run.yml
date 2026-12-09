@@ -1,0 +1,24 @@
+name: run m135
+
+# Trigger for m135-flags-word.yml: a push made with the user token starts workflows, so this
+# one file exists only to dispatch the real round and let that file stay untouched.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/m135-run.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch m135
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run m135-flags-word.yml --repo SevenStar77777/UniXNU-rmx1901 --ref main

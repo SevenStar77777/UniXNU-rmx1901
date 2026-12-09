@@ -67,8 +67,7 @@ permissions:
 # One build per device configuration and ref. A dispatch for another device or defconfig runs next to it,
 # and a running build is never cancelled by a later dispatch.
 concurrency:
-  group: macos-build-${{
- github.ref }}-${{ inputs.device_repository }}-${{ inputs.device_ref }}-${{ inputs.defconfig }}
+  group: macos-build-${{ github.ref }}-${{ inputs.device_repository }}-${{ inputs.device_ref }}-${{ inputs.defconfig }}
   cancel-in-progress: false
 
 env:

@@ -48,7 +48,7 @@ static void bp_rawlog_paint(const struct bp_core *v, unsigned now) {
   unsigned mode = rmx_logp_mode_get();
   unsigned adv = mode == 1 ? 6 : 11, pit = mode == 2 ? 24 : 12;
   unsigned sx = mode == 1 ? 1 : 2, sy = mode == 2 ? 2 : 1;
-  unsigned inset = bp_top_inset(d);
+  unsigned inset = d->height / 24;   // the panel's own top inset
   unsigned cols = d->width / adv;
   if (cols > BP_COLS - 1) cols = BP_COLS - 1;
   unsigned rows = d->height > inset ? (d->height - inset) / pit : 0;

@@ -1,0 +1,101 @@
+name: m135 flags word, build, publish
+
+# m135: mount_common() advances fsmountargs by sizeof(devpath) before VFS_MOUNT, so apfs
+# reads our +8 as the first word of its argument block.  Every Data mount since m119 left
+# that word at zero, and since m126 it holds the /dev/md0 path pointer -- mount_flags 0,
+# which is the shape that answered 79/EFTYPE.  The one apfs mount on this board that
+# returns 0 (rmx1901_cryptex_mount) puts its flags word at data+8.  This round puts that
+# same shape into rmx1901_mount_named_at, last, so nothing above can put a pointer back.
+#
+# This file is the whole round: install the patch and its series entry, dispatch
+# unixnu-kernel.yml with the usual body, wait for it, then republish kernel/kernel.macho
+# from that run's artifact as release kernel-<id> (artifact downloads need a token).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the m135 patch
+        env:
+          PATCH_URL: https://aka.doubaocdn.com/s/ccGZX35P6U
+        run: |
+          set -euo pipefail
+          NAME=zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m135-flags-word.patch
+          curl -fsSL --retry 3 "$PATCH_URL" -o "/tmp/$NAME"
+          echo "bytes=$(wc -c < "/tmp/$NAME")"
+          head -4 "/tmp/$NAME"
+          cp "/tmp/$NAME" "patches/xnu/$NAME"
+          if grep -q m135-flags-word patches/xnu/series; then
+            echo "series already lists it"
+          else
+            printf '\n# m135: the mount flags word, written where mount_common leaves it. See the patch header.\n%s\n' "$NAME" >> patches/xnu/series
+          fi
+          tail -4 patches/xnu/series
+          git config user.name rmx1901
+          git config user.email rmx1901@local
+          git add patches/xnu/series "patches/xnu/$NAME"
+          git commit -m "m135: put the mount flags word where mount_common leaves it"
+          git push
+
+      - name: Dispatch and watch
+        run: |
+          set -u
+          python3 tools/dispatch28.py > body.json
+          echo "body=$(head -c 120 body.json)"
+          before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "newest kernel run before dispatch: $before"
+          gh api -X POST "repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json
+          kid=""
+          for i in $(seq 1 40); do
+            sleep 10
+            now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$now" != "$before" ]; then kid="$now"; break; fi
+          done
+          if [ -z "$kid" ]; then echo "no new kernel run"; exit 1; fi
+          echo "KID=$kid" >> "$GITHUB_ENV"
+          echo "kernel run: $kid"
+          for i in $(seq 1 400); do
+            s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+            if [ "$s" = "completed" ]; then break; fi
+            sleep 15
+          done
+          gh run view "$kid" --repo "$REPO" --json status,conclusion --jq '.status + " " + .conclusion'
+
+      - name: Publish the kernel
+        if: always()
+        run: |
+          set -u
+          kid="${KID:-}"
+          if [ -z "$kid" ]; then echo "kernel never started"; exit 0; fi
+          st=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion')
+          echo "conclusion=$st"
+          if [ "$st" != "success" ]; then gh run view "$kid" --repo "$REPO" --log-failed || true; fi
+          art=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '[.artifacts[] | select(.name|startswith("rmx1971-xnu")) | .name] | first' 2>/dev/null)
+          echo "artifact=[${art:-none}]"
+          if [ -z "${art:-}" ]; then echo "no kernel artifact"; exit 0; fi
+          rm -rf /tmp/k && mkdir -p /tmp/k
+          gh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k || echo "artifact download failed"
+          test -f /tmp/k/kernel/kernel.macho || { echo "no kernel in artifact"; find /tmp/k -type f | head; exit 0; }
+          sha256sum /tmp/k/kernel/kernel.macho
+          tar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho
+          tag="kernel-$kid"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" --title "kernel of run $kid (m135 flags word)" --notes "m135: mount_flags written at data+8, the shape rmx1901_cryptex_mount uses. DM=79/9002bbcf again means the word was not the variable." /tmp/kernel.tgz

@@ -1,0 +1,49 @@
+name: dump m135 log
+
+# One file, one job: pull the failed steps of kernel run 48342643683 into the repository so
+# they can be read without a token. Expected conclusion: the m135 patch either failed to
+# apply (git apply --check shape) or the kernel build broke on it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/m135-dump.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  RUNID: "48342643683"
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dump
+        run: |
+          set -u
+          gh run view "$RUNID" --repo "$REPO" --json status,conclusion,jobs > jobs.json 2>&1 || true
+          gh run view "$RUNID" --repo "$REPO" --log-failed > fail.txt 2>&1 || true
+          gh run view "$RUNID" --repo "$REPO" --log > full.txt 2>&1 || true
+          wc -l fail.txt full.txt
+          echo "== fail tail =="
+          tail -n 40 fail.txt
+          git config user.name rmx1901
+          git config user.email rmx1901@local
+          cp fail.txt m135-run299-fail.txt
+          cp jobs.json m135-run299-jobs.json
+          tail -n 500 full.txt > m135-run299-tail.txt
+          git add m135-run299-fail.txt m135-run299-jobs.json m135-run299-tail.txt
+          git commit -m "dump m135 run $RUNID"
+          git push

@@ -1,0 +1,97 @@
+name: m137 queue keeper
+
+# m136 proved the probe writes reach the panel, but the value it read
+# (0xFFFFFFF0_1D8D8AC) is outside every kernel segment, so it was not an apfs
+# code address.  m137 stops guessing at pointers and prints, from the same call
+# site: the fstype name of the root mount (magic slot, %08x, reads as ASCII),
+# then mnt_op[0..2] low halves.  If the name comes back "apfs" the table is
+# the right one and the words tell us whether it holds function pointers.
+
+on:
+  push:
+    paths:
+      - m137-go.txt
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: SevenStar77777/UniXNU-rmx1901
+  PATCH_URL: https://aka.doubaocdn.com/s/GlN93sYxHQ
+  PATCH_NAME: zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m137-ops-words.patch
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the m137 patch if the series lacks it
+        run: |
+          set -euo pipefail
+          if grep -q m137-ops-words patches/xnu/series; then
+            echo "series already lists it"
+          else
+            curl -fsSL --retry 3 "$PATCH_URL" -o "patches/xnu/$PATCH_NAME"
+            echo "bytes=$(wc -c < patches/xnu/$PATCH_NAME)"
+            printf '\n# m137: name the root mount's fstype and dump mnt_op words.\n%s\n' "$PATCH_NAME" >> patches/xnu/series
+            git config user.name rmx1901
+            git config user.email rmx1901@local
+            git add patches/xnu/series "patches/xnu/$PATCH_NAME"
+            git commit -m "m137: install the ops-words probe"
+            git push
+          fi
+          tail -3 patches/xnu/series
+
+      - name: Keep dispatching until a runner takes the job
+        run: |
+          set -u
+          python3 tools/dispatch28.py > body.json
+          echo "body=$(head -c 100 body.json)"
+          deadline=$(( $(date +%s) + 19000 ))
+          n=0
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            n=$((n+1))
+            echo "=== attempt $n at $(date -u +%H:%M:%S)"
+            before=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId' || echo 0)
+            gh api -X POST "repos/$REPO/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json || true
+            kid=""
+            for i in $(seq 1 30); do
+              sleep 10
+              now=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+              if [ "$now" != "$before" ]; then kid="$now"; break; fi
+            done
+            if [ -z "$kid" ]; then echo "dispatch never showed up"; sleep 60; continue; fi
+            echo "kernel run: $kid"
+            for i in $(seq 1 90); do
+              s=$(gh run view "$kid" --repo "$REPO" --json status --jq '.status')
+              if [ "$s" = "completed" ]; then break; fi
+              sleep 20
+            done
+            st=$(gh run view "$kid" --repo "$REPO" --json conclusion --jq '.conclusion // ""')
+            art=$(gh api "repos/$REPO/actions/runs/$kid/artifacts" --jq '[.artifacts[]|select(.name|startswith("rmx1971-xnu"))|.name]|first' 2>/dev/null || echo "")
+            echo "attempt $n: conclusion=$st artifact=${art:-none}"
+            if [ -n "${art:-}" ] && [ "$st" = "success" ]; then
+              rm -rf /tmp/k && mkdir -p /tmp/k
+              gh run download "$kid" --repo "$REPO" -n "$art" -D /tmp/k
+              if [ ! -f /tmp/k/kernel/kernel.macho ]; then echo "no kernel inside the artifact"; continue; fi
+              sha256sum /tmp/k/kernel/kernel.macho | tee /tmp/sha.txt
+              tar -C /tmp/k -czf /tmp/kernel.tgz ./kernel/kernel.macho
+              tag="kernel-$kid"
+              gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+              gh release create "$tag" --repo "$REPO" --title "kernel of run $kid (m137 ops words)" --notes "$(cat /tmp/sha.txt)" /tmp/kernel.tgz
+              echo "PUBLISHED $tag"
+              exit 0
+            fi
+            echo "no kernel from this attempt; dispatching again in 60s"
+            sleep 60
+          done
+          echo "budget exhausted without ever getting a runner"
+          exit 1

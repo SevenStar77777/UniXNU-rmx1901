@@ -96,6 +96,16 @@ static void rmx_logp_str(struct bp_display *d, unsigned top, unsigned adv, unsig
   for (unsigned i = 0; s[i] && col + i < cols; ++i)
     rmx_logp_cell(d, top, adv, pit, sx, sy, col + i, row, (unsigned char)s[i]);
 }
+// Wipe the whole grid, so a repaint that has fewer lines than the last one leaves nothing behind.
+static void rmx_logp_clear(struct bp_display *d, unsigned top, unsigned pit, unsigned rows) {
+  unsigned y1 = top + rows * pit;
+  if (y1 > d->height) y1 = d->height;
+  for (unsigned y = top; y < y1; ++y) {
+    if (__atomic_load_n(&d->yield_requested, __ATOMIC_ACQUIRE)) return;
+    volatile uint32_t *p = (volatile uint32_t *)(d->frame + (uintptr_t)y * d->stride);
+    for (unsigned x = 0; x < d->width; ++x) p[x] = 0;
+  }
+}
 static void bp_rawlog_paint(const struct bp_core *v, unsigned now) {
   struct bp_display *d = &display;
   if (!d->bound || !d->frame) return;
@@ -122,6 +132,8 @@ static void bp_rawlog_paint(const struct bp_core *v, unsigned now) {
       if (rmx_logp_hit(v->logs[idx]) && n < BP_LOGS) rmx_logp_sel[n++] = (unsigned char)idx;
     }
     rmx_logp_sel_n = n;
+    // Two matches on a 97-row page would leave 95 stale rows from the status screen: clear first.
+    rmx_logp_clear(d, inset, pit, rows);
     char head[48];
     unsigned h = 0;
     head[h++] = 'F'; head[h++] = ' ';
@@ -221,7 +233,7 @@ def main():
     if "if (now >= 12 && visible->log_lines >= 24)" not in check:
         print("m142: FAIL, the hook is missing")
         return 1
-    if "rmx_logp_sel" not in check or "rmx_logp_hit" not in check:
+    if "rmx_logp_sel" not in check or "rmx_logp_hit" not in check or "rmx_logp_clear" not in check:
         print("m142: FAIL, the filter symbols are missing")
         return 1
     print("m142: verified, file is now %d bytes" % len(check))

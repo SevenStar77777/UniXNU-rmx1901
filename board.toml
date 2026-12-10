@@ -123,6 +123,10 @@ kernel_args = [
   "armcpu-self-ipi=1",
   "armcpu-timer-intid=19",
   "sheng-pmgr=2",
+  # payload.check_native_root: a board with native-ufs-root=1 must carry exactly one
+  # pmgr=2, or the unchanged target AMFI panics with "No PMGR". This is the ApplePMGR
+  # boot argument; sheng-pmgr is our own stand-in and does not satisfy the check.
+  "pmgr=2",
   "amfi_get_out_of_my_way=1",
   "ufsroot=userdata",
   "rmx1901-root-windows=1",

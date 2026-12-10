@@ -1,0 +1,4 @@
+go seed uuid 2026-10-10 15:06 CST
+
+The packed seed is 1,073,280 B (release data-seed-21H461). Read the APFS volume
+UUID out of it so the kernel can bind XNU_OWNER_DATA_VOLUME_UUID to this install.

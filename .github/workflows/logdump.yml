@@ -1,8 +1,9 @@
-name: dump failed log into a release
+name: dump a job log into a release
 
-# Run logs are only readable while signed in.  A release asset is readable
-# anonymously, so this job uploads the whole job log as a file and we read it
-# locally.  Bump `dump_version` to re-run for the newest kernel run.
+# Run logs are only readable while signed in. A release asset is readable anonymously, so this
+# job uploads the whole job log as a file and we read it locally. The run ids come from
+# logdump-target.txt (one per line), or from the dispatch input, or the newest kernel run.
+# Push this file (or commit logdump-target.txt and bump dump_version) to run it.
 
 on:
   push:
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: run id to dump (blank = newest unixnu-kernel run)
+        description: run id to dump (blank = logdump-target.txt, else newest kernel run)
         required: false
 
 permissions:
@@ -22,7 +23,6 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: SevenStar77777/UniXNU-rmx1901
-  dump_version: "4"
 
 defaults:
   run:
@@ -33,24 +33,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - uses: actions/checkout@v4
+
       - name: dump
+        env:
+          INPUT_ID: ${{ github.event.inputs.run_id }}
         run: |
           set -u
-          rid="${{ github.event.inputs.run_id }}"
-          if [ -z "${rid:-}" ]; then
-            rid=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          ids="${INPUT_ID:-}"
+          if [ -z "$ids" ] && [ -f logdump-target.txt ]; then
+            ids=$(tr ', \t' '\n\n\n' < logdump-target.txt | sed '/^$/d')
           fi
-          echo "run $rid"
-          gh run view "$rid" --repo "$REPO" --json status,conclusion --jq '"\(.status) \(.conclusion)"'
-          gh run view "$rid" --repo "$REPO" --json jobs \
-            --jq '.jobs[] | "JOB \(.name) \(.conclusion) :: " + ([.steps[] | select(.conclusion == "failure") | .name] | join(", "))' || true
-          gh run view "$rid" --repo "$REPO" --log > /tmp/all.log 2> /tmp/err.log || true
-          wc -l /tmp/all.log || true
-          head -5 /tmp/err.log || true
-          gzip -9 -k /tmp/all.log
-          ls -l /tmp/all.log.gz
-          tag="log-$rid"
-          gh release delete "$tag" --repo "$REPO" --yes > /dev/null 2>&1 || true
-          gh release create "$tag" --repo "$REPO" --title "job log $rid" --notes "full job log for run $rid (dump v4)" || true
-          gh release upload "$tag" /tmp/all.log.gz --repo "$REPO" --clobber || true
+          if [ -z "$ids" ]; then
+            ids=$(gh run list --repo "$REPO" --workflow unixnu-kernel.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "targets: $ids"
+          for rid in $ids; do
+            echo "== run $rid"
+            gh run view "$rid" --repo "$REPO" --json status,conclusion --jq '"\(.status) \(.conclusion)"'
+            gh run view "$rid" --repo "$REPO" --json jobs --jq '.jobs[] | "JOB \(.name) \(.conclusion) :: " + ([.steps[] | select(.conclusion == "failure") | .name] | join(", "))' || true
+            gh run view "$rid" --repo "$REPO" --log > "/tmp/all-$rid.log" 2> "/tmp/err-$rid.log" || true
+            wc -l "/tmp/all-$rid.log" || true
+            head -5 "/tmp/err-$rid.log" || true
+            gzip -9 -k "/tmp/all-$rid.log"
+            tag="log-$rid"
+            gh release delete "$tag" --repo "$REPO" --yes > /dev/null 2>&1 || true
+            gh release create "$tag" --repo "$REPO" --title "job log $rid" --notes "full job log for run $rid" || true
+            gh release upload "$tag" "/tmp/all-$rid.log.gz" --repo "$REPO" --clobber || true
+          done
           echo done

@@ -37,8 +37,11 @@ zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
 # without that argument ran on to the bsd_init mountroot verdict at t=50..62s.  The
 # device-local read driver and its SHNGROOT window publisher are therefore back, in
 # this order (the publisher needs the primitives the driver exports).
-sweet-ufs-root.patch
-zzz-rmx1901-window-personality.patch
+# chain37: the official storage chain replaces the device-local read driver and
+# the SHNGROOT window publisher; NativeUfs publishes the root window now.
+# sweet-ufs-root.patch
+# chain37: depends on the device-local driver removed above.
+# zzz-rmx1901-window-personality.patch
 # Fine-grained boot_progress_stage probes around bsd_init()'s VFS_ROOT path.
 zzza-rmx1901-vfsroot-probes.patch
 # Trust-cache runtime bring-up, ported from 57UU/UniXNU-sirius (same SDM710).
@@ -114,22 +117,28 @@ zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m35-p1-sysctl-walk.patch
 # three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
 zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
 # m120: the m119 file below was never listed here, so no kernel ever carried its four-group sweep -- the m119 panel matched m118 word for word. This entry is the sweep plus the 0xABCD entry stamp and the four errno nibbles, so one boot proves both whether the loop runs and what each attempt answers.
-zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m120-sweep-proof.patch
+# chain37: depends on the device-local driver removed above.
+# zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m120-sweep-proof.patch
 
 # m124: bdevsw d_psize must answer the sector size, not the sector count -- spec_read() refuses any device whose v_specsize exceeds PAGE_SIZE, which is the EINVAL(22) the m123 probe measured and the reason apfs could not read the Data container at all.
-zzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m124-dev-psize.patch
+# chain37: depends on the device-local driver removed above.
+# zzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m124-dev-psize.patch
 
 # m125: the m124 fix proved the device layer reads; the DM did not move, so this samples the blocks apfs actually visits -- checkpoint superblock 6 and the volume superblocks at 373/379 -- through the same vn_rdwr path, so the panel says whether 79 is a misread or a verdict.
-zzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m125-block-probe.patch
+# chain37: depends on the device-local driver removed above.
+# zzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m125-block-probe.patch
 
 # m126: m125 read the container blocks apfs visits but its printf never reached the panel; this parks the three errnos and the block-373 magic in the row-24 DEV slots instead.
-zzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m126-row-slots.patch
+# chain37: depends on the device-local driver removed above.
+# zzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m126-row-slots.patch
 
 # m135: the mount flags word, written where mount_common leaves it. See the patch header.
-zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m135-flags-word.patch
+# chain37: depends on the device-local driver removed above.
+# zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m135-flags-word.patch
 
 # m136: print the apfs vfsops the mount actually goes through. See the patch header.
-zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch
+# chain37: depends on the device-local driver removed above.
+# zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch
 
 # chain35: the ShengUfs archive defines the same native_ufs_* counters as bsd/dev/sweet_ufs.c,
 # and the link died with "9 duplicate symbols". The weak-counter patch is written but not yet

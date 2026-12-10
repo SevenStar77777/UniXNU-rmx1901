@@ -1,1 +1,1 @@
-go gate probe: what does the effective config become, and do the owner gates pass?
+go gate probe v2: archive plan is reported, gates are evaluated.

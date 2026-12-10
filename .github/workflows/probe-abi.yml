@@ -1,9 +1,14 @@
 name: probe usb abi
 
+# Runs on macOS (the kernelcache needs /usr/bin/compression_tool). Everything important is
+# written to the step summary as well, because run logs for this workflow come back as an
+# empty zip through the API and then there is nothing to read.
+
 on:
   push:
     paths:
       - ".github/workflows/probe-abi.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -21,25 +26,41 @@ jobs:
           git clone -q --depth 1 https://github.com/UniXNU/UniXNU.git ux
           ( cd ux && git submodule update -q --init --depth 1 )
           git clone -q --depth 1 "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" device
+          echo 'fetched both repositories' >> "$GITHUB_STEP_SUMMARY"
+
       - name: fetch the module sources
         run: |
           set -euo pipefail
           cd ux
-          ./unixnu fetch -D ../device --os ipados-17.7.11-21H461 || ./unixnu fetch -D ../device
+          ./unixnu fetch -D ../device --os ipados-17.7.11-21H461
+          echo 'device modules fetched' >> "$GITHUB_STEP_SUMMARY"
+
       - name: extract the 21H461 kernelcache
+        id: kc
         run: |
-          set -euo pipefail
+          set +e
           cd ux
-          ./unixnu ipsw fetch KernelCache -D ../device --os ipados-17.7.11-21H461
-          ls -l out/ipsw/21H461/kernelcache.decompressed
+          ./unixnu ipsw fetch KernelCache -D ../device --os ipados-17.7.11-21H461 > /tmp/kc.log 2>&1
+          rc=$?
+          {
+            echo '### kernelcache step'
+            echo "exit=$rc"
+            tail -20 /tmp/kc.log
+            ls -l out/ipsw/21H461/ 2>&1 || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          test -s out/ipsw/21H461/kernelcache.decompressed && echo 'kc=yes' >> "$GITHUB_OUTPUT" || echo 'kc=no' >> "$GITHUB_OUTPUT"
+
       - name: scan the class tables
+        if: steps.kc.outputs.kc == 'yes'
         run: |
-          set -euo pipefail
-          python3 - <<'PY' > scan.txt 2>&1 || true
+          set +e
+          python3 - <<'PY' > scan.txt 2>&1
           import sys, json
           sys.path.insert(0, 'ux/kits/XnuPrelink')
           from kc_image import Image
-          raw = open('ux/out/ipsw/21H461/kernelcache.decompressed', 'rb').read()
+          p = 'ux/out/ipsw/21H461/kernelcache.decompressed'
+          raw = open(p, 'rb').read()
+          print('size', len(raw), 'first8', raw[:8])
           im = Image(raw)
           print('base', hex(im.base))
           print('segments', [(s['name'], hex(s['va']), hex(s['size'])) for s in im.segments][:12])
@@ -72,14 +93,17 @@ jobs:
           print(json.dumps(rows[:40], indent=1))
           print('AppleUSBXDCI string', 'AppleUSBXDCI' in raw)
           PY
-          cat scan.txt
+          { echo '### scan'; echo '```'; cat scan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: publish the scan
         if: always()
         run: |
           set +e
-          mkdir -p pub && cp scan.txt pub/scan.txt
+          mkdir -p pub
+          if [ ! -f scan.txt ]; then echo "kernelcache step did not produce a file" > scan.txt; fi
+          cp scan.txt pub/scan.txt
           git -C device checkout -q -B abi
           git -C device add -f pub/scan.txt
           git -C device -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "probe: 21H461 usb abi scan"
           git -C device push -f origin abi
-          echo rc=$?
+          echo "rc=$?" | tee -a "$GITHUB_STEP_SUMMARY"

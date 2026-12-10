@@ -1,0 +1,63 @@
+# Download the artifacts of one unixnu-kernel run and publish the payload volume.
+# workflow_dispatch artifacts belong to the run, not the release, so this bridge is how a
+# payload image built by the kernel workflow reaches the board.
+name: fetch run artifacts
+
+on:
+  push:
+    paths: ["fetch-target.txt"]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          ID=$(head -1 fetch-target.txt | tr -d '\r\n ')
+          echo "fetch=$ID" > fetch-report.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/artifacts" --jq '.artifacts[] | "\(.id) \(.name) \(.size_in_bytes)"' | tee -a fetch-report.txt
+          rm -rf out; mkdir out
+          gh run download "$ID" --repo "$GITHUB_REPOSITORY" -D out 2>>fetch-report.txt
+          find out -type f | tee -a fetch-report.txt
+          find out -type f | xargs -r ls -l | tee -a fetch-report.txt
+          if find out -type f -name '*.img' | grep -q .; then
+            gh release create "payload-$ID" $(find out -type f -name '*.img') --repo "$GITHUB_REPOSITORY" \
+              -t "payload $ID" -n "payload volume from kernel run $ID" >> fetch-report.txt 2>&1
+            echo "payload=released" >> fetch-report.txt
+          else
+            echo "payload=no_img" >> fetch-report.txt
+          fi
+          if find out -type f -name '*.macho' | grep -q .; then
+            gh release create "kernel-$ID" $(find out -type f -name '*.macho') --repo "$GITHUB_REPOSITORY" \
+              -t "kernel $ID" -n "kernel from run $ID" >> fetch-report.txt 2>&1 || true
+          fi
+          true
+      - name: commit the report
+        if: always()
+        run: |
+          set +e
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A fetch-report.txt
+          git commit -m "fetch report $(date -u +%H:%MZ)" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done
+          true

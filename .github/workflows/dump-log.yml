@@ -36,14 +36,9 @@ jobs:
           echo "---- files ----" >> out.txt
           find d -type f -printf '%f\n' | sort >> out.txt
           F=$(ls d/*/*Build*kernel*.txt 2>/dev/null | head -1)
-          echo "---- build kernel: first 60 ----" >> out.txt
-          head -60 "$F" | cut -c1-260 >> out.txt
-          echo "---- undefined blocks (verbatim) ----" >> out.txt
-          awk '/Undefined symbols for architecture/ {p=1} p {print} /symbol\\(s\\) not found/ {p=0}' "$F" | cut -c1-220 >> out.txt
-          echo "---- undefined mangled names ----" >> out.txt
-          grep -oE '"[A-Za-z_][A-Za-z0-9_]*", referenced' "$F" | sed 's/", referenced//' | sort -u >> out.txt
-          echo "---- build kernel: last 60 ----" >> out.txt
-          tail -60 "$F" | cut -c1-260 >> out.txt
+          echo "---- undefined blocks ----" >> out.txt
+          awk '/Undefined symbols for architecture/ {p=1} p {print} /not found for architecture/ {p=0}' "$F" | cut -c1-220 >> out.txt
+          echo "---- end ----" >> out.txt
           exit 0
       - name: push to the logs branch
         if: always()

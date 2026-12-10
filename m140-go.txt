@@ -1,2 +1,2 @@
-go m142 2026-12-10 05:05 CST
-log page v3: rmx1901-logpage=4 keeps only signal lines (9002bbcf / mounting / mount_named / cannot / fail / error / deny / abort / panic / timeout / ret=79) at 10x24, with header "F matched/total t=NNs"; =1/3/2 unchanged (all lines 5x12 / all lines 10x12 / last 93 lines 10x24)
+go m143 2026-12-10 05:41 CST
+log page v4: mode 4 now wipes the whole grid first, so two matches no longer leave the old status screen under them; filter keys unchanged

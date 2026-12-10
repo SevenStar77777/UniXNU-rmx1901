@@ -1,4 +1,5 @@
 name: dump a failed run log
+
 on:
   push:
     branches: [main]
@@ -11,8 +12,7 @@ permissions:
   actions: read
 
 env:
-  RID: "48305703567"
-  RID2: "48143883716"
+  RID: "48594982556"
 
 jobs:
   dump:
@@ -22,27 +22,26 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: toolchain and archives side by side
+      - name: fetch the run log
         run: |
           set +e
           : > out.txt
           API="https://api.github.com/repos/${{ github.repository }}"
           AUTH="Authorization: token $GH_TOKEN"
-          for R in "$RID" "$RID2"; do
-            echo "########## run $R ##########" >> out.txt
-            curl -sL -H "$AUTH" "$API/actions/runs/$R/logs" -o "rl-$R.zip"
-            ls -l "rl-$R.zip" >> out.txt
-            rm -rf "d-$R"; mkdir -p "d-$R"
-            unzip -q -o "rl-$R.zip" -d "d-$R"
-            echo "---- files ----" >> out.txt
-            find "d-$R" -type f -printf '%f\n' | sort >> out.txt
-            echo "---- toolchain ----" >> out.txt
-            cat "d-$R"/*/*Report*the*runner*toolchain*.txt 2>/dev/null | tail -25 >> out.txt
-            echo "---- kernel step: first 30 ----" >> out.txt
-            cat "d-$R"/*/*Build*kernel*.txt 2>/dev/null | head -30 | cut -c1-260 >> out.txt
-            echo "---- kernel step: bootstrap/archives/Restored ----" >> out.txt
-            grep -n -E 'Restored|bootstrap pass|archive-0|build kernel rc=|Xcode|swift|macOS' "d-$R"/*/*Build*kernel*.txt 2>/dev/null | tail -30 | cut -c1-260 >> out.txt
-          done
+          echo "########## run $RID ##########" >> out.txt
+          curl -sL -H "$AUTH" "$API/actions/runs/$RID/logs" -o rl.zip
+          ls -l rl.zip >> out.txt
+          rm -rf d; mkdir -p d
+          unzip -q -o rl.zip -d d
+          echo "---- files ----" >> out.txt
+          find d -type f -printf '%f\n' | sort >> out.txt
+          F=$(ls d/*/*Build*kernel*.txt 2>/dev/null | head -1)
+          echo "---- build kernel: first 100 ----" >> out.txt
+          head -100 "$F" | cut -c1-320 >> out.txt
+          echo "---- build kernel: last 220 ----" >> out.txt
+          tail -220 "$F" | cut -c1-320 >> out.txt
+          echo "---- error lines ----" >> out.txt
+          grep -n -E 'error|Error|failed|fatal|ERROR|panic' "$F" | tail -50 | cut -c1-320 >> out.txt
           exit 0
       - name: push to the logs branch
         if: always()
@@ -52,6 +51,6 @@ jobs:
           git config user.email "ci@users.noreply.github.com"
           git checkout -q -B logs
           git add -f out.txt
-          git commit -q -m "toolchain compare run $RID vs $RID2"
+          git commit -q -m "dump run $RID"
           git push -f origin logs
           echo rc=$?

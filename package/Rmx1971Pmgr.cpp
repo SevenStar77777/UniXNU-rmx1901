@@ -16,6 +16,10 @@
 // the same power/clock gating, but it reports through IOLog and the boot-progress stage list
 // instead of panic: a panic screen is disabled on this board, so a panicking probe resets the
 // device and leaves the photographed boot with nothing but the one-second frame.
+//
+// And the read-only USB peek (usb-peek, runs with sheng-pmgr>=2): whether the chain that hands
+// over from fastboot leaves the DWC3 core and its QUSB2 PHY alive. That single answer decides if
+// this board still needs an RPM power vote before any USB driver work is worth writing.
 #include <IOKit/IOLib.h>
 #include <IOKit/IOPlatformExpert.h>
 #include <IOKit/IOService.h>
@@ -40,9 +44,15 @@ volatile uint64_t rmx1971_pmgr_nub;
 // 9 host read, 10 cap, 11 ver, 12 is, 13 hcs, 14 hce, 15 utrlba.
 volatile unsigned int rmx1901_ufs_peek[16];
 
-static uintptr_t rmxPeekMap(uint64_t phys, IOMemoryMap **keep)
+// Read-only USB peek evidence, index by meaning:
+// 0 gcc read, 1 USB30_PRIM_GDSCR, 2 master CBCR, 3 mock-UTMI CBCR, 4 sleep CBCR,
+// 5 CFG_NOC CBCR, 6 AGGRE CBCR, 7 AHB2PHY CBCR, 8 DWC3 GSNPSID, 9 GCTL, 10 GSTS,
+// 11 DCFG, 12 DSTS, 13 QUSB2 PLL_STATUS, 14 QUSB2 POWERDOWN, 15 core read.
+volatile unsigned int rmx1901_usb_peek[16];
+
+static uintptr_t rmxPeekMapSize(uint64_t phys, uint64_t size, IOMemoryMap **keep)
 {
-  IODeviceMemory *memory = IODeviceMemory::withRange(phys, 0x1000);
+  IODeviceMemory *memory = IODeviceMemory::withRange(phys, size);
   if (memory == nullptr) {
     return 0;
   }
@@ -53,6 +63,11 @@ static uintptr_t rmxPeekMap(uint64_t phys, IOMemoryMap **keep)
   }
   *keep = mapped;
   return static_cast<uintptr_t>(mapped->getVirtualAddress());
+}
+
+static uintptr_t rmxPeekMap(uint64_t phys, IOMemoryMap **keep)
+{
+  return rmxPeekMapSize(phys, 0x1000, keep);
 }
 
 static uint32_t rmxPeekRead32(uintptr_t base, uint32_t offset)
@@ -154,6 +169,93 @@ static void rmx1901_ufs_peek_run(void)
   }
 }
 
+// Read-only USB peek. Addresses, each with the place it comes from:
+//   GCC_BASE 0x100000 and the USB30_PRIM block at 0xf000 -- Linux gcc-sdm845.c enable_reg offsets
+//   recorded in the board notes (gdscr 0xf004, master 0xf00c, sleep 0xf010, mock-UTMI 0xf014,
+//   CFG_NOC 0x502c, AGGRE 0x8201c, USB_PHY_CFG_AHB2PHY 0x6a004).
+//   DWC3 core 0xa600000 -- sdm845-670-usb-common.dtsi dwc3@a600000 reg <0x0a600000 0xcd00>.
+//   QUSB2 PHY v2 0x88e2000 -- qusb@88e2000 reg <0x088e2000 0x400>, PLL_STATUS 0x1a0,
+//   POWERDOWN 0x210 (phy-qcom-qusb2.c, and the qusb-phy-reg-offset list in the same dtsi).
+// Nothing is written and no reset is touched, so a wrong guess here cannot change the boot; the
+// only untested address is the CFG_NOC/AGGRE pair, which sits inside the one GCC window.
+static void rmx1901_usb_peek_run(void)
+{
+  IOMemoryMap *gccMap = nullptr;
+  IOMemoryMap *coreMap = nullptr;
+  IOMemoryMap *phyMap = nullptr;
+  // 0x83000 covers 0x100000+0x6a004 (ahb2phy) and 0x100000+0x8201c (aggre) in one window.
+  uintptr_t gcc = rmxPeekMapSize(0x100000ULL, 0x83000ULL, &gccMap);
+  if (gcc == 0) {
+    boot_progress_stage("usb-peek: GCC window map failed");
+    return;
+  }
+
+  uint32_t gdscr = rmxPeekRead32(gcc, 0xf004);
+  uint32_t master = rmxPeekRead32(gcc, 0xf00c);
+  uint32_t sleep = rmxPeekRead32(gcc, 0xf010);
+  uint32_t utmi = rmxPeekRead32(gcc, 0xf014);
+  uint32_t noc = rmxPeekRead32(gcc, 0x502c);
+  uint32_t aggre = rmxPeekRead32(gcc, 0x8201c);
+  uint32_t ahb2 = rmxPeekRead32(gcc, 0x6a004);
+
+  uintptr_t core = rmxPeekMapSize(0xa600000ULL, 0xcd00ULL, &coreMap);
+  uint32_t id = 0xffffffffu, gctl = 0xffffffffu, gsts = 0xffffffffu;
+  uint32_t dcfg = 0xffffffffu, dsts = 0xffffffffu;
+  if (core != 0) {
+    id = rmxPeekRead32(core, 0xc100);    // DWC3_GSNPSID
+    gctl = rmxPeekRead32(core, 0xc110);  // DWC3_GCTL
+    gsts = rmxPeekRead32(core, 0xc118);  // DWC3_GSTS
+    dcfg = rmxPeekRead32(core, 0xc700);  // DWC3_DCFG
+    dsts = rmxPeekRead32(core, 0xc70c);  // DWC3_DSTS
+  }
+
+  uintptr_t phy = rmxPeekMapSize(0x88e2000ULL, 0x400ULL, &phyMap);
+  uint32_t pll = 0xffffffffu, pwd = 0xffffffffu;
+  if (phy != 0) {
+    pll = rmxPeekRead32(phy, 0x1a0);  // QUSB2PHY_PLL_COMMON_STATUS_ONE, bit0 PLL_LOCK
+    pwd = rmxPeekRead32(phy, 0x210);  // QUSB2PHY_PWR_CTRL1
+  }
+
+  rmx1901_usb_peek[0] = 1;
+  rmx1901_usb_peek[1] = gdscr;
+  rmx1901_usb_peek[2] = master;
+  rmx1901_usb_peek[3] = utmi;
+  rmx1901_usb_peek[4] = sleep;
+  rmx1901_usb_peek[5] = noc;
+  rmx1901_usb_peek[6] = aggre;
+  rmx1901_usb_peek[7] = ahb2;
+  rmx1901_usb_peek[8] = id;
+  rmx1901_usb_peek[9] = gctl;
+  rmx1901_usb_peek[10] = gsts;
+  rmx1901_usb_peek[11] = dcfg;
+  rmx1901_usb_peek[12] = dsts;
+  rmx1901_usb_peek[13] = pll;
+  rmx1901_usb_peek[14] = pwd;
+  rmx1901_usb_peek[15] = (core != 0) ? 1u : 0u;
+
+  char first[128];
+  char second[128];
+  snprintf(first, sizeof first, "usb-peek g=%08x m=%08x u=%08x s=%08x",
+           gdscr, master, utmi, sleep);
+  snprintf(second, sizeof second, "usb-peek2 id=%08x gs=%08x dc=%08x p=%08x/%08x",
+           id, gsts, dcfg, pll, pwd);
+  IOLog("rmx1901-usb-peek: %s noc=%08x aggre=%08x ahb2=%08x\n", first, noc, aggre, ahb2);
+  IOLog("rmx1901-usb-peek: %s gctl=%08x dsts=%08x core=%u\n", second, gctl, dsts,
+        rmx1901_usb_peek[15]);
+  boot_progress_stage(first);
+  boot_progress_stage(second);
+
+  if (gccMap != nullptr) {
+    gccMap->release();
+  }
+  if (coreMap != nullptr) {
+    coreMap->release();
+  }
+  if (phyMap != nullptr) {
+    phyMap->release();
+  }
+}
+
 static const OSMetaClass *nubMetaClass(void)
 {
   const OSSymbol *name = OSSymbol::withCString("ApplePMGRNub");
@@ -173,6 +275,9 @@ extern "C" void sheng_pmgr_run(void)
   if (!PE_parse_boot_argn("sheng-pmgr", &mode, sizeof(mode)) || (mode == 0)) {
     return;
   }
+  // The USB peek rides on the same switch: sheng-pmgr=2 is already in the payload arguments, and
+  // the read is 11 registers on three windows that the rest of the boot already touches.
+  rmx1901_usb_peek_run();
   rmx1971_pmgr_step = 1;
   const OSMetaClass *meta = nubMetaClass();
   if (meta == nullptr) {

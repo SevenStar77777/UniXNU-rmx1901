@@ -1755,3 +1755,13 @@ glob_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch
 p16_is_last=0
 changed=tools/seed-uuid.py 
 relevant=1
+guard p16_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch relevant=1
+build_skipped=p16_not_last_patch
+chain33 m18 decmpfs dispatch counters
+head=f966462
+pan=1
+p16_bytes=1199 p16_sha=ad46870bcca633613b7037014420fe45d8ef8225702d0d83dd835a363839e016
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch
+p16_is_last=0
+changed=tools/seed-uuid.py 
+relevant=1

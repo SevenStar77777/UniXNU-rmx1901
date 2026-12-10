@@ -1,45 +1,34 @@
 name: probe usb abi
 
-# Runs on macOS (the kernelcache needs /usr/bin/compression_tool). Everything important is
-# written to the step summary as well, because run logs for this workflow come back as an
-# empty zip through the API and then there is nothing to read.
+# Retired as a push trigger on 2026-12-11: a 21H461 release kernelcache has no chained fixups, no
+# fileset entries and no C++ kext symbols, so the scan below can only ever report success while
+# finding nothing. Use `tools/probe-usb-abi.py` on the machine that holds the IPSW instead; this
+# workflow stays only as a manual smoke test that the macOS kernelcache fetch still works.
 
 on:
-  push:
-    paths:
-      - ".github/workflows/probe-abi.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  probe:
+  fetch:
     runs-on: macos-26
-    timeout-minutes: 90
-    env:
-      GH_TOKEN: ${{ github.token }}
+    timeout-minutes: 45
     steps:
       - name: fetch UniXNU and the device board
         run: |
           set -euo pipefail
           git clone -q --depth 1 https://github.com/UniXNU/UniXNU.git ux
           ( cd ux && git submodule update -q --init --depth 1 )
-          git clone -q --depth 1 "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" device
+          git clone -q --depth 1 "https://github.com/${{ github.repository }}.git" device
           echo 'fetched both repositories' >> "$GITHUB_STEP_SUMMARY"
 
-      - name: fetch the module sources
-        run: |
-          set -euo pipefail
-          cd ux
-          ./unixnu fetch -D ../device --os ipados-17.7.11-21H461
-          echo 'device modules fetched' >> "$GITHUB_STEP_SUMMARY"
-
       - name: extract the 21H461 kernelcache
-        id: kc
         run: |
           set +e
           cd ux
+          ./unixnu fetch -D ../device --os ipados-17.7.11-21H461
           ./unixnu ipsw fetch KernelCache -D ../device --os ipados-17.7.11-21H461 > /tmp/kc.log 2>&1
           rc=$?
           {
@@ -48,86 +37,3 @@ jobs:
             tail -20 /tmp/kc.log
             ls -l out/ipsw/21H461/ 2>&1 || true
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          test -s out/ipsw/21H461/kernelcache.decompressed && echo 'kc=yes' >> "$GITHUB_OUTPUT" || echo 'kc=no' >> "$GITHUB_OUTPUT"
-
-      - name: scan the class tables
-        if: steps.kc.outputs.kc == 'yes'
-        run: |
-          set +e
-          python3 - <<'PY' > scan.txt 2>&1
-          import sys, json
-          sys.path.insert(0, 'ux/kits/XnuPrelink')
-          from kc_image import Image
-          p = 'ux/out/ipsw/21H461/kernelcache.decompressed'
-          raw = open(p, 'rb').read()
-          print('size', len(raw), 'first8', raw[:8])
-          im = Image(raw)
-          print('base', hex(im.base))
-          print('segments', [(s['name'], hex(s['va']), hex(s['size'])) for s in im.segments][:12])
-          try:
-              names = sorted(im.entries)
-              print('entries', len(names))
-              print([n for n in names if 'USB' in n][:20])
-          except Exception as e:
-              print('entries unavailable', e)
-          fix = im.fixups()
-          sites = sorted(fix)
-          print('fixup sites', len(sites))
-          runs, i = [], 0
-          while i < len(sites):
-              j = i
-              while j + 1 < len(sites) and sites[j+1] - sites[j] == 8:
-                  j += 1
-              n = j - i + 1
-              if n >= 100:
-                  runs.append((sites[i], n))
-              i = j + 1
-          print('runs >=100', len(runs))
-          rows = []
-          for start, n in runs:
-              tg = [fix[s][0] for s in range(start, start + 8*n, 8)]
-              rows.append({'va': hex(start), 'n': n,
-                           'auth': sum(1 for s in range(start, start + 8*n, 8) if fix[s][1]),
-                           'tmin': hex(min(tg)), 'tmax': hex(max(tg))})
-          rows.sort(key=lambda d: -d['n'])
-          print(json.dumps(rows[:40], indent=1))
-          print('AppleUSBXDCI string', 'AppleUSBXDCI' in raw)
-          PY
-          { echo '### scan'; echo '```'; cat scan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: publish the scan
-        if: always()
-        run: |
-          set +e
-          [ -f scan.txt ] || echo "kernelcache step did not produce a file" > scan.txt
-          python3 - <<'PY'
-          import base64, json, os, urllib.request as u
-          tok = os.environ['GH_TOKEN']
-          repo = os.environ['GITHUB_REPOSITORY']
-          path = 'pub/scan.txt'
-          api = f'https://api.github.com/repos/{repo}/contents/{path}'
-          body = base64.b64encode(open('scan.txt', 'rb').read()).decode()
-          def call(method, url, payload=None):
-              req = u.Request(url, method=method)
-              req.add_header('Authorization', f'Bearer {tok}')
-              req.add_header('Accept', 'application/vnd.github+json')
-              data = json.dumps(payload).encode() if payload else None
-              if data:
-                  req.add_header('Content-Type', 'application/json')
-              try:
-                  with u.urlopen(req, data) as r:
-                      return r.status, json.loads(r.read() or b'{}')
-              except Exception as e:
-                  return getattr(e, 'code', 0), {'error': str(e)}
-          st, cur = call('GET', api)
-          sha = cur.get('sha') if st == 200 else None
-          print('get', st, sha)
-          payload = {'message': 'probe: 21H461 usb abi scan', 'content': body, 'branch': 'main'}
-          if sha:
-              payload['sha'] = sha
-          st2, res = call('PUT', api, payload)
-          print('put', st2, res.get('commit', {}).get('sha') if isinstance(res, dict) else res)
-          if st2 not in (200, 201):
-              print(json.dumps(res)[:500])
-          PY
-          { echo "### publish exit=$?"; } >> "$GITHUB_STEP_SUMMARY"

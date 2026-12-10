@@ -1,8 +1,8 @@
 name: publish the payload image
 
 # Artifacts on a public repository still need a signed-in download, and the machine that
-# flashes the phone has no token. This republishes one run's rmx1971-payload artifact as a
-# release asset, which is downloadable anonymously.
+# flashes the phone has no token. This republishes one payload artifact as a release asset,
+# which is downloadable anonymously.
 
 on:
   push:
@@ -15,8 +15,8 @@ permissions:
   actions: read
 
 env:
-  RUN_ID: "48647286188"
-  TAG: "payload-48647286188"
+  RUN_ID: "48650737608"
+  TAG: "payload-48650737608"
 
 jobs:
   publish:

@@ -1,5 +1,4 @@
 {
   "steps": "kernel payload",
-  "data_seed_url": "https://github.com/SevenStar77777/UniXNU-rmx1901/releases/download/data-seed-21H461/data.dbr",
-  "trigger": "m9-official-data-model"
+  "data_seed_url": "https://github.com/SevenStar77777/UniXNU-rmx1901/releases/download/data-seed-21H461/data.dbr"
 }

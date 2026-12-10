@@ -61,11 +61,16 @@ if deployment != (2, 0x110000):
 # kernel without ShengUfs is meant to run with *no* persistent store: mode 0 skips
 # attachStore's open entirely and the Data volume then lives only in the RAM seed.
 # ld still refuses to leave those weak imports unresolved in this kernel link, so they
-# are defined here as weak fallbacks -- strong ShengUfs definitions would replace them --
-# and they report exactly that state: no store mode, no open, unsupported reads and
-# writes, no GPT check. bsd_init's root probe is the same situation: without the UFS
-# root device it verifies nothing and says so (kIOReturnUnsupported), it never claims
-# that a root was verified.
+# are defined here as weak fallbacks -- strong ShengUfs definitions would replace them.
+#
+# rmx1901-m9 (run 48513626048 boot, "LIVE" for 196 s, DM stayed 0/0) showed that the
+# address-only `&symbol` guard is what matters, not the mode value: defined fallbacks give
+# the guard non-null addresses, so the window opened over a store that does not exist and
+# the Data mount never ran. The fallbacks therefore fail *closed* now: `open` and
+# `gpt_check` report kIOReturnUnsupported instead of pretending to succeed, which keeps
+# attachStore's window shut and leaves the Data volume on the RAM seed path alone.
+# bsd_init's root probe is the same situation: without the UFS root device it verifies
+# nothing and says so, it never claims that a root was verified.
 STUBS = (
     '/* rmx1901: weak fallbacks for the window counters and the optional ShengUfs hooks. */\n'
     '#include <stdint.h>\n'
@@ -86,7 +91,7 @@ STUBS = (
     '   volume comes from the RAM seed alone. */\n'
     '__attribute__((weak)) unsigned native_ufs_store_mode(void) { return 0; }\n'
     '__attribute__((weak)) int native_ufs_store_open(uint64_t blocks, uint64_t *first, const char **why)\n'
-    '{ (void)blocks; (void)first; if (why) *why = "rmx1901: no UFS store without ShengUfs"; return 0; }\n'
+    '{ (void)blocks; (void)first; if (why) *why = "rmx1901: no UFS store without ShengUfs"; return 0xe00002c7; }\n'
     '__attribute__((weak)) int native_ufs_store_read(uint64_t lba, uint32_t count, void *data)\n'
     '{ (void)lba; (void)count; (void)data; return 0xe00002c7; }\n'
     '__attribute__((weak)) int native_ufs_store_write(uint64_t lba, uint32_t count, const void *data)\n'
@@ -94,7 +99,7 @@ STUBS = (
     '__attribute__((weak)) int native_ufs_store_write_cached(uint64_t lba, uint32_t count, const void *data)\n'
     '{ (void)lba; (void)count; (void)data; return 0xe00002c7; }\n'
     '__attribute__((weak)) int native_ufs_store_sync(void) { return 0xe00002c7; }\n'
-    '__attribute__((weak)) unsigned native_ufs_store_gpt_check(void) { return 0; }\n'
+    '__attribute__((weak)) int native_ufs_store_gpt_check(void) { return 0xe00002c7; }\n'
     '\n'
     '/* The root verifier needs the UFS root device to read; report unsupported rather\n'
     '   than claim that a root was verified. */\n'

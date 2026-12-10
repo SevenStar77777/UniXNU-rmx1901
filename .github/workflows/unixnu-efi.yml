@@ -248,6 +248,16 @@ jobs:
           python3 scripts/bundle-ipsw-trust.py "$RUNNER_TEMP/original-static-system.bundle" "$static" "$system"
           sha256sum "$RUNNER_TEMP/original-static-system.bundle"
 
+      # An owner-Data kernel always needs its original seed: the payload step publishes the
+      # Data volume from it, and CONFIG_XNU_OWNER_DATA_MOUNT refuses to run without one.
+      - name: Fetch the Data seed
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-all-errors \
+            "https://github.com/${{ github.repository }}/releases/download/data-seed-21H461/data.dbr" \
+            -o "$RUNNER_TEMP/data.dbr"
+          ls -l "$RUNNER_TEMP/data.dbr"
+
       # Everything below is the platform independent half of "unixnu build payload": the
       # driver needs the device repository, the SoC feed and a prelinked kernel.
       - name: Build the payload volume
@@ -261,6 +271,7 @@ jobs:
           ./unixnu defconfig rmx1901_defconfig
           ./unixnu build payload --kernel "$RUNNER_TEMP/kernel.macho" \
             --trust-cache "$RUNNER_TEMP/original-static-system.bundle" \
+            --data-ramdisk "$RUNNER_TEMP/data.dbr" \
             --edk2 "${{ github.workspace }}/Mu_Basecore" \
             --uefi "${{ github.workspace }}/uefi-font"
           echo '--- payload report'

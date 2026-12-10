@@ -37,7 +37,7 @@ jobs:
           find d -type f -printf '%f\n' | sort >> out.txt
           F=$(ls d/*/*Build*kernel*.txt 2>/dev/null | head -1)
           echo "---- undefined blocks ----" >> out.txt
-          awk '/Undefined symbols for architecture/ {p=1} p {print} /not found for architecture/ {p=0}' "$F" | cut -c1-220 >> out.txt
+          grep -n -A40 "Undefined symbols for architecture" "$F" | cut -c1-200 >> out.txt
           echo "---- end ----" >> out.txt
           exit 0
       - name: push to the logs branch

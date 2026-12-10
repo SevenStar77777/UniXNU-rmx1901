@@ -1,1 +1,1 @@
-go gate probe v2: archive plan is reported, gates are evaluated.
+go gate probe v3: does the official chain close with the new defconfig and board?

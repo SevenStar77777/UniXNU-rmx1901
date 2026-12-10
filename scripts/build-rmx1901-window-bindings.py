@@ -14,6 +14,13 @@ chain28 rewrote that path into the generic --component recipe for
 VirtioMmioBlock/RamBlock and dropped this mode, so the SHNGROOT publisher went
 back to the link with no bindings and died on
 the IOBlockStorageDevice vtable.
+
+chain34: the transport archives are built from the same recorded file, so when
+the VirtioMmioBlock archive already defines every symbol this publisher needs
+the bindings object is left out; two force-loaded copies of the same absolute
+symbol are 11 duplicate symbols in the kernel link (run 48510722165). The
+archive is inspected rather than assumed, so the bindings object stays whenever
+the transport does not actually cover the set.
 """
 import hashlib
 import json
@@ -60,6 +67,15 @@ missing = set(imports) - set(values)
 if missing:
     raise SystemExit('The recorded bindings do not cover: ' + ', '.join(sorted(missing)))
 bindings = {name: values[name] for name in imports}
+
+transport = ROOT / 'build/virtio-mmio-block/libVirtioMmioBlock.a'
+supplied = set()
+if transport.is_file():
+    probe = subprocess.run(['xcrun', 'llvm-nm', '-g', str(transport)],
+                           capture_output=True, text=True)
+    supplied = {line.split()[-1] for line in probe.stdout.splitlines() if line.split()}
+uncovered = [name for name in bindings if name not in supplied]
+
 source = out / 'original-bindings.S'
 source.write_text(''.join(f'.globl {name}\n.set {name}, {value:#x}\n'
                           for name, value in sorted(bindings.items())))
@@ -67,16 +83,20 @@ subprocess.run(['xcrun', 'clang', '-target', 'arm64-apple-ios17.0', '-Werror',
                 '-Wno-incompatible-sysroot', '-c', source, '-o', out / 'original-bindings.o'],
                check=True)
 archive.unlink(missing_ok=True)
-subprocess.run(['xcrun', 'ar', 'rcs', archive, obj_path, out / 'original-bindings.o'], check=True)
+members = [obj_path] if not uncovered else [obj_path, out / 'original-bindings.o']
+subprocess.run(['xcrun', 'ar', 'rcs', archive, *map(str, members)], check=True)
 nm = subprocess.run(['xcrun', 'llvm-nm', '-g', str(archive)], capture_output=True, text=True, check=True)
-missing_after = [name for name in bindings if name not in nm.stdout]
+linked = set(line.split()[-1] for line in nm.stdout.splitlines() if line.split())
+missing_after = [name for name in bindings if name not in linked and name not in supplied]
 if missing_after:
-    raise SystemExit('binding symbols missing from the archive: ' + ', '.join(sorted(missing_after)))
+    raise SystemExit('binding symbols missing from the link: ' + ', '.join(sorted(missing_after)))
 print('bound absolute symbols:', ', '.join(sorted(bindings)))
+print('bindings object local to this archive:', bool(uncovered))
 (out / 'bindings.json').write_text(json.dumps(dict(
     component='Rmx1901WindowPublisher', archive=archive.name,
     provenance='scripts/data/native-storage-original-bindings.S',
     compiled_object_sha256=hashlib.sha256(data).hexdigest(),
     bindings={name: hex(value) for name, value in sorted(bindings.items())},
+    bindings_object_local=bool(uncovered),
     original_code_modified=False, actual_io_qualified=False), indent=2) + '\n')
 print(f'PASS: Rmx1901WindowPublisher bound to {len(bindings)} original IOStorageFamily symbols')

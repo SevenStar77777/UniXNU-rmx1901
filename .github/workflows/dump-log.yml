@@ -13,7 +13,7 @@ permissions:
 
 env:
   # space separated run ids; "latest" = newest kernel run
-  RIDS: "48625748133 48625663753"
+  RIDS: "48622240915 48621560254"
 
 jobs:
   dump:
@@ -49,7 +49,7 @@ jobs:
             echo "---- payload tail ----" >> out.txt
             tail -80 "$P" | cut -c1-250 >> out.txt
             echo "---- errors ----" >> out.txt
-            grep -rn -E "##\[error\]|unixnu: |Traceback|FAILED" d | cut -c1-400 | head -40 >> out.txt
+            grep -rn -E "##\[error\]|unixnu: |Traceback|FAILED|not found|No such file" d | cut -c1-400 | head -40 >> out.txt
             echo "---- each log tail ----" >> out.txt
             find d -type f -name '*.txt' | sort | while IFS= read -r G; do
               echo "== $G ==" >> out.txt

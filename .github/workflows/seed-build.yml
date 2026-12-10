@@ -1,0 +1,102 @@
+name: rmx1901 data seed
+
+# Official Data model (concepts/userdata + guide/userdata):
+#   the writable Data volume is a *first-install packed APFS seed* carried in the
+#   payload beside the kernel (--data-ramdisk), plus a persistent store window at
+#   the tail of userdata with log-reserve. Nothing mounts a container that was
+#   written by hand into the partition.
+#
+# scripts/make-data-seed.py needs a mounted IPSW OS volume and macOS hdiutil, so
+# this job runs on the arm64 macOS runner and publishes the resulting .dbr as a
+# release asset. The UniXNU kernel workflow then takes it as data_seed_url.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - seed-go.txt
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  seed:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: device
+
+      - uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          path: core
+
+      - name: Check the seed tool exists
+        run: |
+          set -euo pipefail
+          ls -l core/scripts/make-data-seed.py core/scripts/seed-data-grow.py
+          ls -d core/drivers/DarwinBoot/Test
+          python3 -c "import tomllib;d=tomllib.load(open('device/board.toml','rb'));print(d['ipsw']['url'])"
+
+      - name: Download the 21H461 restore image
+        run: |
+          set -euo pipefail
+          URL=$(python3 -c "import tomllib;d=tomllib.load(open('device/board.toml','rb'));print(d['ipsw']['url'])")
+          mkdir -p "$RUNNER_TEMP/ipsw"
+          curl -fL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/ipsw/restore.ipsw" "$URL"
+          ls -l "$RUNNER_TEMP/ipsw/restore.ipsw"
+          df -h "$RUNNER_TEMP"
+
+      - name: Extract the OS disk image and attach it
+        run: |
+          set -euo pipefail
+          IPSW="$RUNNER_TEMP/ipsw/restore.ipsw"
+          DMG=$(unzip -l "$IPSW" | awk '$NF ~ /\.dmg$/ {print $1, $NF}' | sort -rn | head -1 | awk '{print $2}')
+          echo "largest dmg: $DMG"
+          cd "$RUNNER_TEMP/ipsw"
+          unzip -o "$IPSW" "$DMG"
+          rm -f "$IPSW"
+          df -h "$RUNNER_TEMP"
+          hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/osvol" "$RUNNER_TEMP/ipsw/$DMG"
+          echo "--- OS volume checks"
+          ls -l "$RUNNER_TEMP/osvol/sbin/launchd"
+          ls -ld "$RUNNER_TEMP/osvol/private/var"
+          du -sh "$RUNNER_TEMP/osvol/private/var" || true
+
+      - name: Build the first-install Data seed
+        run: |
+          set -euo pipefail
+          cd core
+          python3 scripts/make-data-seed.py "$RUNNER_TEMP/osvol" "$RUNNER_TEMP/data.dbr" \
+            --gib 3 --build 21H461 --skip-setup
+          ls -l "$RUNNER_TEMP/data.dbr"
+          shasum -a 256 "$RUNNER_TEMP/data.dbr" | tee "$RUNNER_TEMP/data.sha256"
+
+      - name: Detach the OS volume
+        if: always()
+        run: hdiutil detach "$RUNNER_TEMP/osvol" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data-seed
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/data.dbr
+            ${{ runner.temp }}/data.sha256
+
+      - name: Publish the seed as a release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="data-seed-21H461"
+          gh release delete "$tag" --repo "$REPO" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" --repo "$REPO" \
+            --title "iPad7,1 21H461 Data seed (packed dbr)" \
+            --notes "$(cat "$RUNNER_TEMP/data.sha256")" \
+            "$RUNNER_TEMP/data.dbr"
+          echo "asset url: https://github.com/$REPO/releases/download/$tag/data.dbr"

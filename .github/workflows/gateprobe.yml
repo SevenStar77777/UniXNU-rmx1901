@@ -1,18 +1,16 @@
 name: gate probe
 
-# Answer one question on a cheap Linux runner before spending a macOS slot:
-# what do CONFIG_XNU_* become as XNU_* for scripts/build-xnu-4k-baseline.sh, and do the
-# owner-chain gates pass? The kernel step's own gates (root audit, root trust, owner
-# cache/startup/manifest, scratch Data, boot progress) are pure function of that env.
+# What CONFIG_XNU_* become as XNU_* for scripts/build-xnu-4k-baseline.sh, and whether the
+# owner-chain gates accept them. Seconds on a Linux runner instead of a queued macOS slot.
 
 on:
   push:
     paths:
-      - .github/workflows/gateprobe.yml
+      - gate-go.txt
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   probe:
@@ -28,79 +26,20 @@ jobs:
         with:
           path: device
 
-      - name: Effective configuration and the gates it has to pass
+      - name: Effective configuration and the gates
         env:
+          UNIXNU_CORE: ${{ github.workspace }}/core
           UNIXNU_DEVICE: ${{ github.workspace }}/device
           DEFCONFIG: rmx1901_defconfig
         run: |
           set -uo pipefail
-          cd core
-          python3 - <<'PY' 2>&1 | tee -a "$GITHUB_WORKSPACE/probe.txt"
-          import os, sys, json
-          sys.path.insert(0, 'scripts')
-          from unixnu.cli import parser, cmd_defconfig
-          from unixnu.config import Context
-          from unixnu.kernel import xnu_env, archive_plan
-          ctx = Context(parser().parse_args(['defconfig', os.environ['DEFCONFIG']]))
-          cmd_defconfig(ctx)
-          print('board:', ctx.board.get('board', {}).get('name'))
-          print('config:', ctx.config_path)
-          text = ctx.config_path.read_text()
-          print('---- .config ----')
-          print(text)
-          env = xnu_env(ctx)
-          print('---- XNU_* the kernel script sees ----')
-          for key in sorted(env):
-              if key.startswith('XNU_') and ('OWNER' in key or 'NATIVE' in key or 'BOOT' in key or 'SOURCE' in key or 'RAM' in key):
-                  print('%s=%s' % (key, env[key]))
-          print('---- archives ----')
-          for kind, entry in archive_plan(ctx):
-              print(kind, entry if isinstance(entry, str) else entry['id'])
-          def flag(name):
-              return env.get(name, '0') == '1'
-          gates = []
-          bp = flag('XNU_BOOT_PROGRESS')
-          ufs = flag('XNU_NATIVE_UFS')
-          audit = flag('XNU_OWNER_ROOT_AUDIT')
-          probe = flag('XNU_VERIFIED_ROOT_PROBE')
-          storage = flag('XNU_SOURCE_STORAGE')
-          trust = flag('XNU_OWNER_ROOT_TRUST')
-          virtio = flag('XNU_NATIVE_VIRTIO_BLOCK')
-          cache = flag('XNU_OWNER_CACHE_MOUNT')
-          startup = flag('XNU_OWNER_CACHE_STARTUP')
-          manifest = flag('XNU_OWNER_BOOT_MANIFEST')
-          data = flag('XNU_OWNER_DATA_MOUNT')
-          aes = flag('XNU_NATIVE_AES')
-          ram = flag('XNU_NATIVE_RAM_BLOCK')
-          if bp and not (ufs and audit):
-              gates.append('boot progress: needs NATIVE_UFS=1 and OWNER_ROOT_AUDIT=1 (got ufs=%s audit=%s)' % (ufs, audit))
-          if audit and not probe and not storage:
-              gates.append('root audit: needs OWNER_ROOT_PROBE=1 or SOURCE_STORAGE=1')
-          if trust and (not audit or not (virtio or storage)):
-              gates.append('root trust: needs audit and (virtio block or source storage)')
-          if cache and not trust:
-              gates.append('cache mount: needs root trust')
-          if startup and not cache:
-              gates.append('cache startup: needs cache mount')
-          if manifest and not startup:
-              gates.append('boot manifest: needs cache startup')
-          if data and not manifest:
-              gates.append('data mount: needs boot manifest')
-          if ram and not storage and not aes:
-              gates.append('ram block: needs NATIVE_AES=1 (or source storage)')
-          print('---- gates ----')
-          print('\n'.join(gates) or 'all selected gates pass')
-          print('---- verdict ----')
-          print('BUILD TODAY:', 'WOULD FAIL' if gates else 'WOULD RUN')
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
-              summary.write('```\n' + '\n'.join(gates or ['all selected gates pass']) + '\n```\n')
-          PY
+          python3 device/tools/gate-probe.py 2>&1 | tee gate-probe.txt
 
       - name: Keep the answer in the repository
         if: always()
         run: |
           set -uo pipefail
-          cp "$GITHUB_WORKSPACE/probe.txt" device/gate-probe.txt 2>/dev/null || echo 'no output' > device/gate-probe.txt
+          cp gate-probe.txt device/gate-probe.txt 2>/dev/null || echo 'no output' > device/gate-probe.txt
           cd device
           git config user.name probe-bot
           git config user.email probe-bot@users.noreply.github.com

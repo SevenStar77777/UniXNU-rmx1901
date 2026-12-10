@@ -16,19 +16,18 @@ kit = "rmx1901"
 # audit/trust gates require, RamBlock as the RAM seed carrier for the scratch Data
 # volume, VerifiedRoot for the owner root binding.
 #
-# chain35 selects ShengUfs for the first time. The realme X carries UFS 2.1 - its own
-# spec sheet says so, and the stock device tree confirms it with
-# qcom,sdm845-qmp-ufs-phy on &ufs_mem_phy and &ufs_mem_hc - so the sirius SDM710 recipe
-# (an SDCC1 eMMC driver publishing the GPT) cannot serve this board. Until a UFS host
-# publishes userdata there is no IOMedia for the seed's Data volume to match, which is
-# why every mount attempt ended in EFTYPE instead of a read: the block transport was
-# never there, and the store reads below it were stubs in scripts/build-rmx1901-probes.py.
+# The realme X carries UFS 2.1 (spec sheet and stock device tree: qcom,sdm845-qmp-ufs-phy
+# on &ufs_mem_phy), so the sirius SDM710 recipe (an SDCC1 eMMC driver) cannot serve it.
+# This board's own UFS read path is bsd/dev/sweet_ufs.c (patches/xnu/
+# sweet-ufs-root.patch): it maps ufshc@1d84000, takes the host over from the bootloader,
+# reads the GPT and resolves userdata -- native_ufs_root_step=3 on the p165 panel is set
+# only after all of that succeeded.
 #
-# The block transports bind through this board's own recipe (scripts/
-# build-rmx1901-storage-bindings.py) rather than scripts/build-virtio-mmio-bindings.py:
-# the upstream one reads build/storage-abi/interface-audit.json, which only a live
-# image4 ignition capture can produce, and this board pins the same 21H461 kernelcache in
-# scripts/data/native-storage-original-bindings.S instead.
+# ShengUfs is selected so its archive is built and measurable, but
+# CONFIG_XNU_NATIVE_UFS stays off in configs/rmx1901_defconfig: selecting it puts
+# libShengUfs.a in the link, where its native_ufs_* counters collide with the ones
+# sweet_ufs.c defines (nine duplicate symbols). Its SM8550 clock windows are also the
+# wrong ones for this SoC (SDM710 gates at 0x7700c / 0x82024, SM8550 at 0x77018 / 0x770e4).
 [components]
 include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "SoftwareAES", "VirtioMmioBlock", "RamBlock", "VerifiedRoot", "ShengUfs"]
 
@@ -61,9 +60,8 @@ archives = [
   "component:RamBlock",
   # The UFS host, catalog recipe: the component build compiles NativeUfs into
   # build/sheng-ufs, the exact directory build-xnu-4k-baseline.sh line 631 expects for
-  # XNU_NATIVE_UFS=1 (build/sheng-ufs/libShengUfs.a). The source is the public
-  # UniXNU/ShengUfs module; its SM8550 constants are the open item (see BRINGUP.md),
-  # but the archive has to exist before anything can be measured on the unit.
+  # XNU_NATIVE_UFS=1 (build/sheng-ufs/libShengUfs.a). The archive is built and not linked
+  # while the flag is off; it is the carrier for the SDM710 port, not the current path.
   "component:ShengUfs",
   "build-rmx1901-storage-bindings.py --component RamBlock --directory build/ram-block",
   "build-rmx1901-storage-bindings.py --component VirtioMmioBlock --directory build/virtio-mmio-block",
@@ -127,6 +125,13 @@ kernel_args = [
   "rmx1901-root-windows=1",
   "rmx1901-allow-unverified=1",
   "offline-apfs-load=1",
+  # kernel_mount() in vfs_subr.c only attempts the Data mount when this arg is set
+  # (PE_parse_boot_argn("rmx1901-data-volume") in the m61 namei-trace patch), and the
+  # m119 sweep then tries /dev/ufsdata0 four times and prints DM=<stage>/<code>.
+  # Without it the panel reads DM=0/0 on every boot, which is what p165 showed: no
+  # attempt at all, not a failed mount. One boot with this arg turns that zero into
+  # either an errno (79 again) or a stage 5..8 with code 0.
+  "rmx1901-data-volume=1",
   # From the sirius (SDM710) bring-up: load /sbin/launchd directly in DEVELOPMENT
   # and report its errno instead of silently falling back to the shared cache path.
   "launchdsuffix=release",

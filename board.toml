@@ -16,6 +16,12 @@ kit = "rmx1901"
 # transport the audit/trust gates require, RamBlock as the RAM seed carrier for the scratch
 # Data volume, VerifiedRoot for the owner root binding. NATIVE_UFS stays off: ShengUfs
 # wedges the bus on this board (chain31), and the Data seed is served from RAM anyway.
+#
+# The block transports bind through this board's own recipe (scripts/
+# build-rmx1901-storage-bindings.py) rather than scripts/build-virtio-mmio-bindings.py:
+# the upstream one reads build/storage-abi/interface-audit.json, which only a live
+# image4 ignition capture can produce, and this board pins the same 21H461 kernelcache in
+# scripts/data/native-storage-original-bindings.S instead.
 [components]
 include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "SoftwareAES", "VirtioMmioBlock", "RamBlock", "VerifiedRoot"]
 
@@ -40,13 +46,17 @@ archives = [
   "component:ArmCpu",
   # The official block transports, in the order sheng builds them: the AES provider
   # first (its recorded bindings resolve against the prelinked IOAESAccelerator),
-  # then the Virtio transport, then the RAM carrier it seeds from.
+  # then the Virtio transport, then the RAM carrier it seeds from, each bound to the
+  # recorded original IOStorageFamily addresses before the kernel link.
   "component:SoftwareAES",
   "build-software-aes-bindings.py",
   "component:VirtioMmioBlock",
   "component:RamBlock",
-  "build-virtio-mmio-bindings.py --component RamBlock --directory build/ram-block",
-  "build-virtio-mmio-bindings.py --component VirtioMmioBlock",
+  "build-rmx1901-storage-bindings.py --component RamBlock --directory build/ram-block",
+  "build-rmx1901-storage-bindings.py --component VirtioMmioBlock --directory build/virtio-mmio-block",
+  # libVerifiedRootProbe.a at build/verified-root-xnu, the exact path the baseline script
+  # links when CONFIG_XNU_VERIFIED_ROOT_PROBE is on.
+  "build-verified-root-probe.py",
   "build-libpthread-kernel.py",
   "build-rmx1901-probes.py",
   "build-boot-progress.py",

@@ -11,11 +11,18 @@ os_profile = "ipados-17.7.11-21H461"
 description = "realme X (RMX1901)"
 kit = "rmx1901"
 
-# The official owner storage chain, the way the sibling SDM710 board (sheng, same 21H461
-# IPSW) carries it: SoftwareAES for the qualified block crypto, VirtioMmioBlock as the
-# transport the audit/trust gates require, RamBlock as the RAM seed carrier for the scratch
-# Data volume, VerifiedRoot for the owner root binding. NATIVE_UFS stays off: ShengUfs
-# wedges the bus on this board (chain31), and the Data seed is served from RAM anyway.
+# The official owner storage chain, the way the sibling SDM710 board carries it:
+# SoftwareAES for the qualified block crypto, VirtioMmioBlock as the transport the
+# audit/trust gates require, RamBlock as the RAM seed carrier for the scratch Data
+# volume, VerifiedRoot for the owner root binding.
+#
+# chain35 selects ShengUfs for the first time. The realme X carries UFS 2.1 - its own
+# spec sheet says so, and the stock device tree confirms it with
+# qcom,sdm845-qmp-ufs-phy on &ufs_mem_phy and &ufs_mem_hc - so the sirius SDM710 recipe
+# (an SDCC1 eMMC driver publishing the GPT) cannot serve this board. Until a UFS host
+# publishes userdata there is no IOMedia for the seed's Data volume to match, which is
+# why every mount attempt ended in EFTYPE instead of a read: the block transport was
+# never there, and the store reads below it were stubs in scripts/build-rmx1901-probes.py.
 #
 # The block transports bind through this board's own recipe (scripts/
 # build-rmx1901-storage-bindings.py) rather than scripts/build-virtio-mmio-bindings.py:
@@ -23,7 +30,7 @@ kit = "rmx1901"
 # image4 ignition capture can produce, and this board pins the same 21H461 kernelcache in
 # scripts/data/native-storage-original-bindings.S instead.
 [components]
-include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "SoftwareAES", "VirtioMmioBlock", "RamBlock", "VerifiedRoot"]
+include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "SoftwareAES", "VirtioMmioBlock", "RamBlock", "VerifiedRoot", "ShengUfs"]
 
 [ipsw]
 url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
@@ -52,6 +59,12 @@ archives = [
   "build-software-aes-bindings.py",
   "component:VirtioMmioBlock",
   "component:RamBlock",
+  # The UFS host, catalog recipe: the component build compiles NativeUfs into
+  # build/sheng-ufs, the exact directory build-xnu-4k-baseline.sh line 631 expects for
+  # XNU_NATIVE_UFS=1 (build/sheng-ufs/libShengUfs.a). The source is the public
+  # UniXNU/ShengUfs module; its SM8550 constants are the open item (see BRINGUP.md),
+  # but the archive has to exist before anything can be measured on the unit.
+  "component:ShengUfs",
   "build-rmx1901-storage-bindings.py --component RamBlock --directory build/ram-block",
   "build-rmx1901-storage-bindings.py --component VirtioMmioBlock --directory build/virtio-mmio-block",
   # libVerifiedRootProbe.a at build/verified-root-xnu, the exact path the baseline script

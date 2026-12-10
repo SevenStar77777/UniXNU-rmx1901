@@ -1,0 +1,58 @@
+fetch=48513626048
+16387983919 unixnu-rmx1901-logs-1 3746554
+16387744347 rmx1971-xnu-1 22209485
+out/rmx1971-xnu-1/kernel/kernel.json
+out/rmx1971-xnu-1/kernel/kernel.macho
+out/rmx1971-xnu-1/payload/payload.img
+out/rmx1971-xnu-1/payload/payload.json
+out/unixnu-rmx1901-logs-1/archive-15-build-rmx1901-pmgr.log
+out/unixnu-rmx1901-logs-1/component-ArmCpu.log
+out/unixnu-rmx1901-logs-1/component-VirtioMmioBlock.log
+out/unixnu-rmx1901-logs-1/archive-09-build-rmx1901-storage-bindings.log
+out/unixnu-rmx1901-logs-1/component-RamBlock.log
+out/unixnu-rmx1901-logs-1/kernel-bootstrap.log
+out/unixnu-rmx1901-logs-1/archive-10-build-rmx1901-storage-bindings.log
+out/unixnu-rmx1901-logs-1/storage-headers.log
+out/unixnu-rmx1901-logs-1/kernel.log
+out/unixnu-rmx1901-logs-1/component-SoftwareAES.log
+out/unixnu-rmx1901-logs-1/archive-11-build-rmx1901-verified-root.log
+out/unixnu-rmx1901-logs-1/archive-02-build-corecrypto-14.log
+out/unixnu-rmx1901-logs-1/archive-01-build-corecrypto-14.log
+out/unixnu-rmx1901-logs-1/archive-17-build-rmx1901-window-bindings.log
+out/unixnu-rmx1901-logs-1/archive-06-build-software-aes-bindings.log
+out/unixnu-rmx1901-logs-1/device-tree.log
+out/unixnu-rmx1901-logs-1/archive-13-build-rmx1901-probes.log
+out/unixnu-rmx1901-logs-1/prelink.log
+out/unixnu-rmx1901-logs-1/archive-16-build-rmx1901-windows.log
+out/unixnu-rmx1901-logs-1/archive-14-build-boot-progress.log
+out/unixnu-rmx1901-logs-1/archive-12-build-libpthread-kernel.log
+out/unixnu-rmx1901-logs-1/component-ArmDTPlatform.log
+-rw-r--r-- 1 runner runner  16981313 Dec 10 09:36 out/rmx1971-xnu-1/kernel/kernel.json
+-rw-r--r-- 1 runner runner  52707328 Dec 10 09:36 out/rmx1971-xnu-1/kernel/kernel.macho
+-rw-r--r-- 1 runner runner 134217728 Dec 10 09:36 out/rmx1971-xnu-1/payload/payload.img
+-rw-r--r-- 1 runner runner       981 Dec 10 09:36 out/rmx1971-xnu-1/payload/payload.json
+-rw-r--r-- 1 runner runner       227 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-01-build-corecrypto-14.log
+-rw-r--r-- 1 runner runner       237 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-02-build-corecrypto-14.log
+-rw-r--r-- 1 runner runner        72 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-06-build-software-aes-bindings.log
+-rw-r--r-- 1 runner runner       109 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-09-build-rmx1901-storage-bindings.log
+-rw-r--r-- 1 runner runner       126 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-10-build-rmx1901-storage-bindings.log
+-rw-r--r-- 1 runner runner        86 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-11-build-rmx1901-verified-root.log
+-rw-r--r-- 1 runner runner       236 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-12-build-libpthread-kernel.log
+-rw-r--r-- 1 runner runner        74 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-13-build-rmx1901-probes.log
+-rw-r--r-- 1 runner runner      6049 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-14-build-boot-progress.log
+-rw-r--r-- 1 runner runner        72 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-15-build-rmx1901-pmgr.log
+-rw-r--r-- 1 runner runner        75 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-16-build-rmx1901-windows.log
+-rw-r--r-- 1 runner runner       727 Dec 10 09:36 out/unixnu-rmx1901-logs-1/archive-17-build-rmx1901-window-bindings.log
+-rw-r--r-- 1 runner runner        66 Dec 10 09:36 out/unixnu-rmx1901-logs-1/component-ArmCpu.log
+-rw-r--r-- 1 runner runner        73 Dec 10 09:36 out/unixnu-rmx1901-logs-1/component-ArmDTPlatform.log
+-rw-r--r-- 1 runner runner        68 Dec 10 09:36 out/unixnu-rmx1901-logs-1/component-RamBlock.log
+-rw-r--r-- 1 runner runner        71 Dec 10 09:36 out/unixnu-rmx1901-logs-1/component-SoftwareAES.log
+-rw-r--r-- 1 runner runner        75 Dec 10 09:36 out/unixnu-rmx1901-logs-1/component-VirtioMmioBlock.log
+-rw-r--r-- 1 runner runner         0 Dec 10 09:36 out/unixnu-rmx1901-logs-1/device-tree.log
+-rw-r--r-- 1 runner runner  40496541 Dec 10 09:36 out/unixnu-rmx1901-logs-1/kernel-bootstrap.log
+-rw-r--r-- 1 runner runner  40326552 Dec 10 09:36 out/unixnu-rmx1901-logs-1/kernel.log
+-rw-r--r-- 1 runner runner        88 Dec 10 09:36 out/unixnu-rmx1901-logs-1/prelink.log
+-rw-r--r-- 1 runner runner        93 Dec 10 09:36 out/unixnu-rmx1901-logs-1/storage-headers.log
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/payload-48513626048
+payload=released
+a release with the same tag name already exists: kernel-48513626048

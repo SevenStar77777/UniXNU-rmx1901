@@ -1,0 +1,8 @@
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch
+
+# chain35: the ShengUfs archive now defines the same dashboard counters (native_ufs_*).
+# sweet_ufs.c must keep its copies weak so the driver's strong definitions win, otherwise
+# the link dies with "9 duplicate symbols" between bsd/DEVELOPMENT/sweet_ufs.o and
+# build/sheng-ufs/libShengUfs.a[2](NativeUfs.o). Applies last: it edits the file that
+# sweet-ufs-root.patch creates.
+zzzzzzzzzzzzzzzzzzzzz-rmx1901-sweet-ufs-weak.patch

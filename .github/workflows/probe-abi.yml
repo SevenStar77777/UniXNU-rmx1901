@@ -99,11 +99,35 @@ jobs:
         if: always()
         run: |
           set +e
-          mkdir -p pub
-          if [ ! -f scan.txt ]; then echo "kernelcache step did not produce a file" > scan.txt; fi
-          cp scan.txt pub/scan.txt
-          git -C device checkout -q -B abi
-          git -C device add -f pub/scan.txt
-          git -C device -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "probe: 21H461 usb abi scan"
-          git -C device push -f origin abi
-          echo "rc=$?" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ -f scan.txt ] || echo "kernelcache step did not produce a file" > scan.txt
+          python3 - <<'PY'
+          import base64, json, os, urllib.request as u
+          tok = os.environ['GH_TOKEN']
+          repo = os.environ['GITHUB_REPOSITORY']
+          path = 'pub/scan.txt'
+          api = f'https://api.github.com/repos/{repo}/contents/{path}'
+          body = base64.b64encode(open('scan.txt', 'rb').read()).decode()
+          def call(method, url, payload=None):
+              req = u.Request(url, method=method)
+              req.add_header('Authorization', f'Bearer {tok}')
+              req.add_header('Accept', 'application/vnd.github+json')
+              data = json.dumps(payload).encode() if payload else None
+              if data:
+                  req.add_header('Content-Type', 'application/json')
+              try:
+                  with u.urlopen(req, data) as r:
+                      return r.status, json.loads(r.read() or b'{}')
+              except Exception as e:
+                  return getattr(e, 'code', 0), {'error': str(e)}
+          st, cur = call('GET', api)
+          sha = cur.get('sha') if st == 200 else None
+          print('get', st, sha)
+          payload = {'message': 'probe: 21H461 usb abi scan', 'content': body, 'branch': 'main'}
+          if sha:
+              payload['sha'] = sha
+          st2, res = call('PUT', api, payload)
+          print('put', st2, res.get('commit', {}).get('sha') if isinstance(res, dict) else res)
+          if st2 not in (200, 201):
+              print(json.dumps(res)[:500])
+          PY
+          { echo "### publish exit=$?"; } >> "$GITHUB_STEP_SUMMARY"

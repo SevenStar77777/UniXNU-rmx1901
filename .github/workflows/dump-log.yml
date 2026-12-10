@@ -1,63 +1,45 @@
-name: dump run logs
+name: dump log
 
 on:
   push:
-    branches: [main]
     paths:
       - ".github/workflows/dump-log.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
-  actions: read
-
-env:
-  # space separated run ids; "latest" = newest kernel run
-  RIDS: "48621560254"
 
 jobs:
   dump:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
+      RIDS: "48633509360"
     steps:
-      - uses: actions/checkout@v4
-      - name: fetch the run logs
+      - name: pull every log of the run
         run: |
-          set +e
-          : > out.txt
-          API="https://api.github.com/repos/${{ github.repository }}"
-          AUTH="Authorization: token $GH_TOKEN"
-          for RID in $RIDS; do
-            if [ "$RID" = "latest" ]; then
-              RID=$(curl -sL -H "$AUTH" "$API/actions/workflows/unixnu-kernel.yml/runs?per_page=1&branch=main" | python3 -c 'import sys,json;print(json.load(sys.stdin)["workflow_runs"][0]["id"])')
-            fi
-            echo "########## run $RID ##########" >> out.txt
-            code=$(curl -sL -H "$AUTH" -w '%{http_code}' "$API/actions/runs/$RID/logs" -o rl.zip)
-            echo "http=$code size=$(stat -c %s rl.zip)" >> out.txt
-            head -c 200 rl.zip >> out.txt
-            rm -rf d; mkdir -p d
-            unzip -q -o rl.zip -d d 2>>out.txt
-            echo "---- files ----" >> out.txt
-            find d -type f -printf '%f\n' | sort >> out.txt
-            echo "---- errors ----" >> out.txt
-            grep -rn -E "##\[error\]|unixnu: |Traceback|FAILED|No such file|not found|::error::" d | cut -c1-400 | head -60 >> out.txt
-            echo "---- each log tail ----" >> out.txt
-            find d -type f -name '*.txt' | sort | while IFS= read -r G; do
-              echo "== $G ==" >> out.txt
-              tail -25 "$G" | cut -c1-250 >> out.txt
+          set -euo pipefail
+          mkdir -p log
+          out=/tmp/out.txt
+          : > $out
+          for rid in $RIDS; do
+            echo "== run $rid" | tee -a $out
+            url="https://api.github.com/repos/${{ github.repository }}/actions/runs/$rid/logs"
+            http=$(curl -sL -w '%{http_code}' -o /tmp/log.zip -H "Authorization: Bearer $GH_TOKEN" "$url")
+            size=$(stat -c %s /tmp/log.zip 2>/dev/null || stat -f %z /tmp/log.zip)
+            echo "http=$http size=$size head=$(head -c 200 /tmp/log.zip | tr -d '\0' | tr '\n' ' ')" | tee -a $out
+            rm -rf /tmp/logs && mkdir -p /tmp/logs
+            unzip -q -o /tmp/log.zip -d /tmp/logs 2>/dev/null || echo 'unzip failed' | tee -a $out
+            find /tmp/logs -type f | wc -l | tee -a $out
+            for f in $(find /tmp/logs -type f); do
+              echo "-- $f" >> $out
+              tail -n 40 "$f" >> $out 2>/dev/null || true
             done
           done
-          exit 0
-      - name: push to the logs branch
-        if: always()
-        run: |
-          set +e
-          git config user.name "rmx1901 ci"
-          git config user.email "ci@users.noreply.github.com"
+          mkdir -p log
+          cp $out log/out.txt
+          git init -q .
           git checkout -q -B logs
-          git add -f out.txt
-          git commit -q -m "dump runs"
-          git push -f origin logs
-          echo rc=$?
+          git add -f log/out.txt
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "log: run $RIDS"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" logs

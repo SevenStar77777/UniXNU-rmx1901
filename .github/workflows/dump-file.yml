@@ -1,0 +1,38 @@
+name: dump file
+
+# Grabs pub/scan.txt plus the run summaries of the probe, so the numbers can be read without
+# a login and without relying on the react page.
+
+on:
+  push:
+    paths:
+      - ".github/workflows/dump-file.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: read scan.txt from main
+        run: |
+          out=/tmp/scan.txt
+          url="https://api.github.com/repos/${{ github.repository }}/contents/pub/scan.txt?ref=main&t=$(date +%s)"
+          http=$(curl -sL -w '%{http_code}' -o /tmp/raw.json -H "Authorization: Bearer $GH_TOKEN" "$url")
+          echo "http=$http" > $out
+          if [ "$http" = "200" ]; then
+            python3 -c "import json,base64;d=json.load(open('/tmp/raw.json'));open('/tmp/scan.dec','wb').write(base64.b64decode(d['content']))"
+            echo "--- scan.txt" >> $out
+            cat /tmp/scan.dec >> $out
+          fi
+          head -c 400 /tmp/raw.json >> $out
+          mkdir -p log && cp $out log/scan.txt
+          git init -q .
+          git checkout -q -B logs
+          git add -f log/scan.txt
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "log: read scan"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" logs

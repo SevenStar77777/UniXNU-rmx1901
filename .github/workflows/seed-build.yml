@@ -10,6 +10,9 @@ name: rmx1901 data seed
 # this job runs on the arm64 macOS runner and publishes the resulting .dbr as a
 # release asset. The UniXNU kernel workflow then takes it as data_seed_url.
 #
+# drivers/DarwinBoot is a submodule and packed_ramdisk.py lives in its Test
+# directory, so the core checkout needs that submodule before the seed step.
+#
 # Logs are unreadable without a login, so every step tees into one report that a
 # final step commits back to the repository as seed-report.txt.
 
@@ -37,6 +40,17 @@ jobs:
           repository: UniXNU/UniXNU
           path: core
 
+      - name: Fetch the DarwinBoot submodule
+        run: |
+          set -uo pipefail
+          {
+            cd core
+            git submodule update --init drivers/DarwinBoot
+            ls drivers/DarwinBoot | head -20
+            ls -d drivers/DarwinBoot/Test
+            ls drivers/DarwinBoot/Test
+          } 2>&1 | tee -a "$RUNNER_TEMP/report.txt"
+
       - name: Check the seed tool exists
         run: |
           set -uo pipefail
@@ -45,7 +59,6 @@ jobs:
             echo "== python: $(python3 -c 'import sys;print(sys.version)')"
             df -h "$RUNNER_TEMP" || true
             ls -l core/scripts/make-data-seed.py core/scripts/seed-data-grow.py || echo "script missing"
-            ls -d core/drivers/DarwinBoot/Test || ls core/drivers | head -20 || true
             grep -n '^url' device/board.toml || true
           } 2>&1 | tee -a "$RUNNER_TEMP/report.txt"
 
@@ -67,7 +80,7 @@ jobs:
           set -uo pipefail
           {
             IPSW="$RUNNER_TEMP/ipsw/restore.ipsw"
-            unzip -l "$IPSW" | awk '{print $1, $4}' | tail -40
+            unzip -l "$IPSW" | awk '{print $1, $4}' | tail -12
             DMG=$(unzip -l "$IPSW" | awk '$4 ~ /\.dmg$/ {print $1, $4}' | sort -rn | head -1 | awk '{print $2}')
             echo "== largest dmg: $DMG"
             cd "$RUNNER_TEMP/ipsw"

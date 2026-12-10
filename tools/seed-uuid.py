@@ -6,6 +6,9 @@ writes the seed's APFS volume UUID into owner-data-volume.h), so the identity ha
 observed, not guessed. hdiutil and diskutil are the only implementation that agrees
 with what the kernel will see, so this runs on macOS and speaks plist.
 
+The seed is a sparse raw image: it carries no partition map, so hdiutil has to be told
+that it is one (diskimage-class=CRawDiskImage), otherwise it answers 'image not recognized'.
+
 usage: seed-uuid.py --seed data.dbr --raw data.raw --darwinboot drivers/DarwinBoot/Test
 """
 import argparse
@@ -32,6 +35,19 @@ def expand(seed, test_dir, raw):
     print('expanded to %s (%d bytes)' % (raw, Path(raw).stat().st_size))
 
 
+def attach(raw):
+    base = ['hdiutil', 'attach', '-readonly', '-nobrowse']
+    attempts = [base + ['-imagekey', 'diskimage-class=CRawDiskImage', raw], base + [raw]]
+    for command in attempts:
+        done = subprocess.run(command, capture_output=True, text=True)
+        print(' '.join(command))
+        print(done.stdout)
+        if done.returncode == 0:
+            return done.stdout
+        print(done.stderr)
+    return ''
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--seed', required=True)
@@ -40,20 +56,15 @@ def main():
     args = parser.parse_args()
     expand(args.seed, args.darwinboot, args.raw)
 
-    attached = subprocess.run(['hdiutil', 'attach', '-readonly', '-nobrowse', args.raw],
-                              capture_output=True, text=True)
-    print(attached.stdout)
-    if attached.returncode != 0:
-        print(attached.stderr)
-        return 1
+    stdout = attach(args.raw)
     device = None
-    for line in attached.stdout.splitlines():
+    for line in stdout.splitlines():
         match = re.match(r'^(/dev/disk\d+)\s', line)
         if match and 'Apple_APFS' in line:
             device = match.group(1)
             break
     if not device:
-        match = re.search(r'/dev/disk\d+', attached.stdout)
+        match = re.search(r'/dev/disk\d+', stdout)
         device = match.group(0) if match else None
     print('attached as', device)
 

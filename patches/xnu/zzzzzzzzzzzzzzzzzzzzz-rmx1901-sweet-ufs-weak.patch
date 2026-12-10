@@ -1,7 +1,7 @@
 diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
 --- a/bsd/dev/sweet_ufs.c
 +++ b/bsd/dev/sweet_ufs.c
-@@ -72,13 +72,13 @@
+@@ -74,17 +74,17 @@
 -volatile uint64_t native_ufs_block_reads;
 -volatile uint64_t native_ufs_verified_blocks;
 -volatile uint64_t native_ufs_block_failures;
@@ -20,7 +20,9 @@ diff --git a/bsd/dev/sweet_ufs.c b/bsd/dev/sweet_ufs.c
 +volatile uint32_t native_ufs_matched __attribute__((weak));
 +volatile uint32_t native_ufs_root_step __attribute__((weak));
 +const char *volatile native_ufs_root_failure __attribute__((weak));
-@@ -88,5 +88,5 @@
+ /* Controller state as first read in ufs_take_over_host(). When the driver refuses to
+  * start, the reason is one of these two words, and "init failed 6" alone cannot say
+  * which condition failed. */
 -volatile uint32_t native_ufs_host_hce;
 -volatile uint32_t native_ufs_host_hcs;
 +volatile uint32_t native_ufs_host_hce __attribute__((weak));

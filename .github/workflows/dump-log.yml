@@ -1,4 +1,4 @@
-name: dump a failed run log
+name: dump run logs
 
 on:
   push:
@@ -12,9 +12,8 @@ permissions:
   actions: read
 
 env:
-  RID: "48575188921"
-
-# trigger: dump the newest kernel run
+  # space separated run ids; "latest" = newest kernel run
+  RIDS: "48619242726 48616730670"
 
 jobs:
   dump:
@@ -24,39 +23,38 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: fetch the run log
+      - name: fetch the run logs
         run: |
           set +e
           : > out.txt
           API="https://api.github.com/repos/${{ github.repository }}"
           AUTH="Authorization: token $GH_TOKEN"
-          RID="${RID:-latest}"
-          if [ "$RID" = "latest" ]; then
-            RID=$(curl -sL -H "$AUTH" "$API/actions/workflows/unixnu-kernel.yml/runs?per_page=1&branch=main" | python3 -c 'import sys,json;print(json.load(sys.stdin)["workflow_runs"][0]["id"])')
-          fi
-          echo "########## run $RID ##########" >> out.txt
-          curl -sL -H "$AUTH" "$API/actions/runs/$RID/logs" -o rl.zip
-          ls -l rl.zip >> out.txt
-          rm -rf d; mkdir -p d
-          unzip -q -o rl.zip -d d
-          echo "---- files ----" >> out.txt
-          find d -type f -printf '%f\n' | sort >> out.txt
-          F=$(ls d/*/*Build*kernel*.txt 2>/dev/null | head -1)
-          [ -n "$F" ] || F=$(ls d/*/*build.txt 2>/dev/null | head -1)
-          echo "---- undefined blocks ----" >> out.txt
-          grep -n -A60 "Undefined symbols" "$F" | cut -c1-200 >> out.txt
-          echo "---- compiler errors ----" >> out.txt
-          grep -n -B6 -A14 " error: " "$F" | tail -120 | cut -c1-200 >> out.txt
-          echo "---- rc lines ----" >> out.txt
-          grep -n "failed (" "$F" | tail -20 | cut -c1-200 >> out.txt
-          echo "---- kernelcache ----" >> out.txt
-          grep -rn "kernelcache" d | cut -c1-1500 | head -60 >> out.txt
-          echo "---- emit prelink ----" >> out.txt
-          grep -rn "emit_prelink.py" d | cut -c1-2500 | head -6 >> out.txt
-          echo "---- ipsw dirs ----" >> out.txt
-          grep -rn "out/ipsw" d | cut -c1-1500 | head -30 >> out.txt
-          echo "---- tail ----" >> out.txt
-          tail -40 "$F" | cut -c1-200 >> out.txt
+          for RID in $RIDS; do
+            if [ "$RID" = "latest" ]; then
+              RID=$(curl -sL -H "$AUTH" "$API/actions/workflows/unixnu-kernel.yml/runs?per_page=1&branch=main" | python3 -c 'import sys,json;print(json.load(sys.stdin)["workflow_runs"][0]["id"])')
+            fi
+            echo "########## run $RID ##########" >> out.txt
+            curl -sL -H "$AUTH" "$API/actions/runs/$RID/logs" -o rl.zip
+            ls -l rl.zip >> out.txt
+            rm -rf d; mkdir -p d
+            unzip -q -o rl.zip -d d
+            echo "---- files ----" >> out.txt
+            find d -type f -printf '%f\n' | sort >> out.txt
+            F=$(ls d/*/*Build*kernel*.txt 2>/dev/null | head -1)
+            echo "---- undefined blocks ----" >> out.txt
+            grep -n -A60 "Undefined symbols" "$F" | cut -c1-200 >> out.txt
+            echo "---- compiler errors ----" >> out.txt
+            grep -n -B6 -A14 " error: " "$F" | tail -120 | cut -c1-200 >> out.txt
+            echo "---- rc lines ----" >> out.txt
+            grep -n "failed (" "$F" | tail -20 | cut -c1-200 >> out.txt
+            echo "---- kernelcache ----" >> out.txt
+            grep -rn "kernelcache" d | cut -c1-1500 | head -30 >> out.txt
+            echo "---- each log tail ----" >> out.txt
+            for G in $(find d -type f -name '*.txt' | sort); do
+              echo "== $G ==" >> out.txt
+              tail -50 "$G" | cut -c1-400 >> out.txt
+            done
+          done
           exit 0
       - name: push to the logs branch
         if: always()
@@ -66,6 +64,6 @@ jobs:
           git config user.email "ci@users.noreply.github.com"
           git checkout -q -B logs
           git add -f out.txt
-          git commit -q -m "dump run $RID"
+          git commit -q -m "dump runs"
           git push -f origin logs
           echo rc=$?

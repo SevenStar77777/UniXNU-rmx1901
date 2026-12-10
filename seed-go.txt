@@ -1,4 +1,5 @@
-go data-seed v2 2026-12-10 14:42 CST
+go data-seed v3 2026-10-10 14:49 CST
 
-no tomllib, every step tees into seed-report.txt which the last step commits,
-so the failure can be read with raw.githubusercontent.com.
+run 2 got all the way to the mounted OS volume (/private/var 232M) and died only
+on the missing packed_ramdisk module; drivers/DarwinBoot is a submodule, so v3
+inits it first.

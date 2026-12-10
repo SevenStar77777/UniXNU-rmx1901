@@ -1,5 +1,4 @@
-go data-seed 2026-12-10 14:39 CST
+go data-seed v2 2026-12-10 14:42 CST
 
-build the first-install Data seed from the OS volume of the 21H461 restore
-image, publish it as release asset data-seed-21H461, then feed it to the
-payload step as data_seed_url.
+no tomllib, every step tees into seed-report.txt which the last step commits,
+so the failure can be read with raw.githubusercontent.com.

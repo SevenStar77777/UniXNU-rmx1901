@@ -1,0 +1,93 @@
+# Start one unixnu-kernel build from launch.json and publish its kernel.
+# dispatch28.py supplies the repo-local inputs (steps + the PRE that re-applies the
+# package patches); launch.json overrides or adds fields such as steps / data_seed_url.
+name: launch kernel build
+
+on:
+  push:
+    paths: ["launch.json"]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+concurrency:
+  group: launch-kernel-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          : > launch-report.txt
+          python3 tools/dispatch28.py > body.raw.json || echo "dispatch28=failed" >> launch-report.txt
+          jq --slurpfile k launch.json '.inputs += $k[0] | .inputs |= with_entries(select(.value != null))' \
+            body.raw.json > body.json
+          {
+            echo "launch=$(jq -c '.inputs' launch.json)"
+            echo "steps=$(jq -r '.inputs.steps' body.json)"
+            echo "pre_bytes=$(jq -r '.inputs.pre_build | length' body.json)"
+          } >> launch-report.txt
+          cat launch-report.txt
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches" \
+            --input body.json || echo "dispatch=failed" >> launch-report.txt
+          sleep 20
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=10" \
+            --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "run_id=$ID" >> launch-report.txt
+
+      - name: watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          ID=$(grep -oP 'run_id=\K\d+' launch-report.txt | tail -1)
+          [ -n "$ID" ] || { echo "conclusion=no_run_id" >> launch-report.txt; exit 0; }
+          CONC=""
+          for i in $(seq 1 260); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" \
+              --jq '.status+" "+((.conclusion)//"none")')
+            echo "poll $i $ST $CN"
+            if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi
+            sleep 40
+          done
+          echo "conclusion=$CONC" >> launch-report.txt
+          if [ "$CONC" = "success" ]; then
+            gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out 2>>launch-report.txt
+            F=$(find out -name "*.macho" | head -1)
+            if [ -n "$F" ]; then
+              echo "kernel=$F bytes=$(stat -c%s "$F") sha=$(sha256sum "$F" | cut -d' ' -f1)" >> launch-report.txt
+              gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" \
+                -t "kernel $ID" -n "$(jq -r '.inputs.steps' body.json)" >> launch-report.txt 2>&1
+            fi
+          fi
+          true
+
+      - name: commit the report
+        if: always()
+        run: |
+          set +e
+          git config user.name "rmx1901-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A launch-report.txt
+          git commit -m "launch report $(date -u +%H:%MZ)" || true
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            git push && break
+            sleep 5
+          done
+          true

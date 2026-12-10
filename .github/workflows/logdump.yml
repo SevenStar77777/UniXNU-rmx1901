@@ -3,13 +3,14 @@ name: dump a job log into a release
 # Run logs are only readable while signed in. A release asset is readable anonymously, so this
 # job uploads the whole job log as a file and we read it locally. The run ids come from
 # logdump-target.txt (one per line), or from the dispatch input, or the newest kernel run.
-# Push this file (or commit logdump-target.txt and bump dump_version) to run it.
+# Editing either this file or logdump-target.txt runs it.
 
 on:
   push:
     branches: [main]
     paths:
       - ".github/workflows/logdump.yml"
+      - "logdump-target.txt"
   workflow_dispatch:
     inputs:
       run_id:

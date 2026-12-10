@@ -1,0 +1,81 @@
+name: probe usb abi
+
+on:
+  push:
+    paths:
+      - ".github/workflows/probe-abi.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: fetch UniXNU and the device board
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 https://github.com/UniXNU/UniXNU.git ux
+          ( cd ux && git submodule update -q --init --depth 1 kits/XnuPrelink )
+          git clone -q --depth 1 "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" device
+      - name: extract the 21H461 kernelcache
+        run: |
+          set -euo pipefail
+          cd ux
+          ./unixnu ipsw fetch KernelCache -D ../device --os ipados-17.7.11-21H461
+          ls -l out/ipsw/21H461/kernelcache.decompressed
+      - name: scan the class tables
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > scan.txt 2>&1 || true
+          import sys, json
+          sys.path.insert(0, 'ux/kits/XnuPrelink')
+          from kc_image import Image
+          raw = open('ux/out/ipsw/21H461/kernelcache.decompressed', 'rb').read()
+          im = Image(raw)
+          print('base', hex(im.base))
+          print('segments', [(s['name'], hex(s['va']), hex(s['size'])) for s in im.segments][:12])
+          try:
+              names = sorted(im.entries)
+              print('entries', len(names))
+              print([n for n in names if 'USB' in n][:20])
+          except Exception as e:
+              print('entries unavailable', e)
+          fix = im.fixups()
+          sites = sorted(fix)
+          print('fixup sites', len(sites))
+          runs, i = [], 0
+          while i < len(sites):
+              j = i
+              while j + 1 < len(sites) and sites[j+1] - sites[j] == 8:
+                  j += 1
+              n = j - i + 1
+              if n >= 100:
+                  runs.append((sites[i], n))
+              i = j + 1
+          print('runs >=100', len(runs))
+          rows = []
+          for start, n in runs:
+              tg = [fix[s][0] for s in range(start, start + 8*n, 8)]
+              rows.append({'va': hex(start), 'n': n,
+                           'auth': sum(1 for s in range(start, start + 8*n, 8) if fix[s][1]),
+                           'tmin': hex(min(tg)), 'tmax': hex(max(tg))})
+          rows.sort(key=lambda d: -d['n'])
+          print(json.dumps(rows[:40], indent=1))
+          print('AppleUSBXDCI string', 'AppleUSBXDCI' in raw)
+          PY
+          cat scan.txt
+      - name: publish the scan
+        if: always()
+        run: |
+          set +e
+          mkdir -p pub && cp scan.txt pub/scan.txt
+          git -C device fetch -q origin
+          git -C device checkout -q -B abi
+          git -C device add -f pub/scan.txt
+          git -C device -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "probe: 21H461 usb abi scan"
+          git -C device push -f origin abi
+          echo rc=$?

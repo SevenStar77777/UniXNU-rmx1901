@@ -3,12 +3,8 @@ name: patch the efi workflow
 # CONFIG_XNU_OWNER_DATA_MOUNT makes "unixnu build payload" refuse to run without the
 # original Data seed, and the efi workflow never fetched one: run #93 died with
 # "persistent Data still needs its original seed to publish the volume". This patcher
-# adds the download step and the --data-ramdisk argument in place; the push of
-# unixnu-efi.yml is what starts the real run.
-#
-# Both the ${{ }} placeholders and the line continuations are assembled from parts:
-# GitHub expands the placeholders inside the run script, and the escapes here have to
-# survive the heredoc, the shell and python unchanged.
+# adds the download step and the --data-ramdisk argument by working on whole lines,
+# which avoids quoting traps; the push of unixnu-efi.yml starts the real run.
 
 on:
   push:
@@ -30,37 +26,48 @@ jobs:
           import pathlib
           gh = '$' + '{{ github.workspace }}'
           repo = '$' + '{{ github.repository }}'
-          BS, NL = chr(92), chr(10)
           p = pathlib.Path('.github/workflows/unixnu-efi.yml')
-          s = p.read_text()
-          if '--data-ramdisk' in s:
+          lines = p.read_text().splitlines()
+
+          if any('--data-ramdisk' in l for l in lines):
               print('already patched')
               raise SystemExit(0)
-          old = (NL.join([
-              '      - name: Build the payload volume',
-              '        env:',
-              '          UNIXNU_DEVICE: ' + gh + '/device',
-              '        run: |',
-              '          set -euo pipefail',
-              '          cp kernel.macho "$RUNNER_TEMP/kernel.macho"']))
-          assert old in s, 'payload step heading not found'
-          seed = NL.join([
-              '      - name: Fetch the Data seed',
-              '        run: |',
-              '          set -euo pipefail',
-              '          curl -fsSL --retry 3 --retry-all-errors ' + BS,
-              '            "https://github.com/' + repo + '/releases/download/data-seed-21H461/data.dbr" ' + BS,
-              '            -o "$RUNNER_TEMP/data.dbr"',
-              '          ls -l "$RUNNER_TEMP/data.dbr"',
-              '', '']) + old
-          s = s.replace(old, seed, 1)
-          old2 = '            --trust-cache "$RUNNER_TEMP/original-static-system.bundle" ' + BS + NL
-          assert old2 in s, 'trust-cache argument not found'
-          s = s.replace(old2, old2 + '            --data-ramdisk "$RUNNER_TEMP/data.dbr" ' + BS + NL, 1)
-          p.write_text(s)
+
+          def find(sub):
+              for i, l in enumerate(lines):
+                  if sub in l:
+                      return i
+              return -1
+
+          tj = find('--trust-cache "$RUNNER_TEMP/original-static-system.bundle"')
+          pl = find('- name: Build the payload volume')
+          print('trust-cache line', tj, 'payload step line', pl)
+          if tj < 0 or pl < 0:
+              print('-- diagnostics --')
+              for i, l in enumerate(lines):
+                  if 'name:' in l or '--trust-cache' in l or '--kernel' in l:
+                      print(i, l[:160])
+              raise SystemExit('anchor not found')
+
+          ind = lines[tj][:len(lines[tj]) - len(lines[tj].lstrip())]
+          lines.insert(tj + 1, ind + '--data-ramdisk "$RUNNER_TEMP/data.dbr" \\
+')
+
+          pind = lines[pl][:len(lines[pl]) - len(lines[pl].lstrip())]
+          body = [pind + 'env:', pind + '  UNIXNU_DEVICE: ' + gh + '/device', pind + 'run: |',
+                  pind + '  set -euo pipefail',
+                  pind + '  curl -fsSL --retry 3 --retry-all-errors \\
+',
+                  pind + '    "https://github.com/' + repo + '/releases/download/data-seed-21H461/data.dbr" \\
+',
+                  pind + '    -o "$RUNNER_TEMP/data.dbr"',
+                  pind + '  ls -l "$RUNNER_TEMP/data.dbr"']
+          lines[pl:] = [pind + '- name: Fetch the Data seed'] + body + [''] + lines[pl:]
+          p.write_text('\n'.join(lines) + '\n')
           print('patched')
           PY
           git diff --stat
+          sed -n '/Fetch the Data seed/,+12p' .github/workflows/unixnu-efi.yml
       - name: commit and push
         run: |
           git config user.name "rmx1901 ci"

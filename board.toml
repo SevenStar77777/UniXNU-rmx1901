@@ -23,6 +23,13 @@ kit = "rmx1901"
 # reads the GPT and resolves userdata -- native_ufs_root_step=3 on the p165 panel is set
 # only after all of that succeeded.
 #
+# Its only job in the official model is to publish that partition as a block device.
+# XNU then picks up the volumes through the partition scheme (root-matching by the
+# OS-window UUID), and the oneshot is what /private/var uses: the Data volume comes
+# from the seed ramdisk in the payload, never from a mount of the UFS partition
+# itself. See https://unixnu.com/zh/concepts/userdata (Data 卷) and the payload
+# kernel arguments data-persist / log-reserve / data-fua below.
+#
 # ShengUfs is selected so its archive is built and measurable, but
 # CONFIG_XNU_NATIVE_UFS stays off in configs/rmx1901_defconfig: selecting it puts
 # libShengUfs.a in the link, where its native_ufs_* counters collide with the ones
@@ -125,13 +132,21 @@ kernel_args = [
   "rmx1901-root-windows=1",
   "rmx1901-allow-unverified=1",
   "offline-apfs-load=1",
-  # kernel_mount() in vfs_subr.c only attempts the Data mount when this arg is set
-  # (PE_parse_boot_argn("rmx1901-data-volume") in the m61 namei-trace patch), and the
-  # m119 sweep then tries /dev/ufsdata0 four times and prints DM=<stage>/<code>.
-  # Without it the panel reads DM=0/0 on every boot, which is what p165 showed: no
-  # attempt at all, not a failed mount. One boot with this arg turns that zero into
-  # either an errno (79 again) or a stage 5..8 with code 0.
-  "rmx1901-data-volume=1",
+  # Data now follows the official model instead of the device-local device.
+  # The Data disk is the seed ramdisk carried in the payload (PackedRAMDisk, declared
+  # in [payload.adt] below); data-persist=1 only validates the store window at the tail
+  # of the userdata partition, log-reserve keeps the last 1024 MiB clear of it, and
+  # data-fua=1 makes the store write-through once it is opened. Nothing here touches
+  # the UFS partition: the native block driver publishes userdata, the partition scheme
+  # publishes its volumes, and Data comes from the seed.
+  #
+  # rmx1901-data-volume=1 is deliberately NOT passed any more. That switch gated the
+  # m119/m120 sweep in bsd_init(), which mounted APFS straight off /dev/ufsdata0 -- a
+  # path that does not exist in the official model and whose every attempt answered
+  # EFTYPE(79): DM=4/9002bbcf.
+  "data-persist=1",
+  "log-reserve=1024",
+  "data-fua=1",
   # From the sirius (SDM710) bring-up: load /sbin/launchd directly in DEVELOPMENT
   # and report its errno instead of silently falling back to the shared cache path.
   "launchdsuffix=release",
@@ -140,7 +155,7 @@ kernel_args = [
   # errno 8 on the launchdsuffix=release path). rmx1901-skip-exec-policy.patch
   # records the answer and lets the image run when this arg is set.
   "rmx1901-skip-cs=1",
-  "sheng-build-tag=rmx1901-m8",
+  "sheng-build-tag=rmx1901-m9",
 ]
 
 [payload.adt]

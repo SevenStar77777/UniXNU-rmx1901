@@ -19,6 +19,8 @@
 
 typedef unsigned int u32;
 
+typedef unsigned long long u64;
+
 volatile u32 rmx1971_usb_step;
 volatile u32 rmx1971_usb_gcc;
 volatile u32 rmx1971_usb_smmu;
@@ -43,3 +45,26 @@ volatile unsigned int rmx1971_emmc_state;
 volatile unsigned int rmx1971_emmc_clock;
 volatile unsigned int rmx1971_emmc_power;
 volatile unsigned int rmx1971_emmc_halts;
+
+/* The sweet-ufs writable-window diagnostics (m88-m93) left the tree together with
+ * that driver: this board now builds the official ShengUfs chain, where the data
+ * volume is the official data-persist path and no /dev/ufsdata0 exists at all.
+ * The panel rows that read these still compile, so they must not stay unresolved.
+ * -999 is the kit's own "not measured" sentinel: BootProgress.c suppresses the DEV
+ * row when it sees it, and the UFS row prints LK=-999 rather than borrowing a vnode
+ * result that never happened -- a zero would read as a real measurement.
+ * Weak, so the real definitions win the day the window comes back.
+ */
+__attribute__((weak)) int rmx1901_ufs_data_ready;
+__attribute__((weak)) int rmx1901_ufs_data_lk = -999;
+__attribute__((weak)) int rmx1901_dev_bs_err = -999;
+__attribute__((weak)) int rmx1901_dev_bc_err = -999;
+__attribute__((weak)) int rmx1901_dev_read_err = -999;
+__attribute__((weak)) u64 rmx1901_dev_bs;
+__attribute__((weak)) u64 rmx1901_dev_bc;
+__attribute__((weak)) u32 rmx1901_dev_magic;
+__attribute__((weak)) u64 rmx1901_ufs_data_mib;
+__attribute__((weak)) u32 rmx1901_ufs_data_magic;
+__attribute__((weak)) u32 rmx1901_ufs_data_bs;
+__attribute__((weak)) u64 rmx1901_ufs_data_bc;
+__attribute__((weak)) int rmx1901_ufs_data_dev = -1;

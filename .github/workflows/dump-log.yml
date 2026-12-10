@@ -42,6 +42,7 @@ jobs:
           echo "---- files ----" >> out.txt
           find d -type f -printf '%f\n' | sort >> out.txt
           F=$(ls d/*/*Build*kernel*.txt 2>/dev/null | head -1)
+          [ -n "$F" ] || F=$(ls d/*/*build.txt 2>/dev/null | head -1)
           echo "---- undefined blocks ----" >> out.txt
           grep -n -A60 "Undefined symbols" "$F" | cut -c1-200 >> out.txt
           echo "---- compiler errors ----" >> out.txt
@@ -49,9 +50,11 @@ jobs:
           echo "---- rc lines ----" >> out.txt
           grep -n "failed (" "$F" | tail -20 | cut -c1-200 >> out.txt
           echo "---- kernelcache ----" >> out.txt
-          grep -rn "kernelcache" d | cut -c1-220 | head -60 >> out.txt
+          grep -rn "kernelcache" d | cut -c1-1500 | head -60 >> out.txt
+          echo "---- emit prelink ----" >> out.txt
+          grep -rn "emit_prelink.py" d | cut -c1-2500 | head -6 >> out.txt
           echo "---- ipsw dirs ----" >> out.txt
-          grep -rn "out/ipsw" d | cut -c1-220 | head -30 >> out.txt
+          grep -rn "out/ipsw" d | cut -c1-1500 | head -30 >> out.txt
           echo "---- tail ----" >> out.txt
           tail -40 "$F" | cut -c1-200 >> out.txt
           exit 0

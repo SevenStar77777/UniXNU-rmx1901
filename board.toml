@@ -55,8 +55,11 @@ archives = [
   "build-rmx1901-storage-bindings.py --component RamBlock --directory build/ram-block",
   "build-rmx1901-storage-bindings.py --component VirtioMmioBlock --directory build/virtio-mmio-block",
   # libVerifiedRootProbe.a at build/verified-root-xnu, the exact path the baseline script
-  # links when CONFIG_XNU_VERIFIED_ROOT_PROBE is on.
-  "build-verified-root-probe.py",
+  # links when CONFIG_XNU_VERIFIED_ROOT_PROBE is on. The upstream recipe wants a fully
+  # re-verified original 044-76034-038 volume (verification.json / manifest.bin /
+  # trusted-key.bin); this board ships the real verifier with its honest empty anchor
+  # instead, which fails closed at VR_KEY rather than being waved through.
+  "build-rmx1901-verified-root.py",
   "build-libpthread-kernel.py",
   "build-rmx1901-probes.py",
   "build-boot-progress.py",

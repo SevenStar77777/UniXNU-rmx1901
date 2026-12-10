@@ -11,14 +11,13 @@ os_profile = "ipados-17.7.11-21H461"
 description = "realme X (RMX1901)"
 kit = "rmx1901"
 
-# chain31: back to the board's own storage path. The official ShengUfs stack is out:
-# every register read in its inspect() path -- and our own read-only peek with the same
-# windows -- wedged the bus and the watchdog reset the phone inside one second, three
-# images in a row (p31/p32/p33), while the identical kernel with that argument removed
-# ran on to the bsd_init mountroot verdict at t=50..62s. The sdm710 SoC layer carries no
-# UFS transport at all. The components below are the four that the 1127 baseline used.
+# The official owner storage chain, the way the sibling SDM710 board (sheng, same 21H461
+# IPSW) carries it: SoftwareAES for the qualified block crypto, VirtioMmioBlock as the
+# transport the audit/trust gates require, RamBlock as the RAM seed carrier for the scratch
+# Data volume, VerifiedRoot for the owner root binding. NATIVE_UFS stays off: ShengUfs
+# wedges the bus on this board (chain31), and the Data seed is served from RAM anyway.
 [components]
-include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot"]
+include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "SoftwareAES", "VirtioMmioBlock", "RamBlock", "VerifiedRoot"]
 
 [ipsw]
 url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
@@ -39,6 +38,15 @@ archives = [
   "build-corecrypto-14.py --namespace",
   "component:ArmDTPlatform",
   "component:ArmCpu",
+  # The official block transports, in the order sheng builds them: the AES provider
+  # first (its recorded bindings resolve against the prelinked IOAESAccelerator),
+  # then the Virtio transport, then the RAM carrier it seeds from.
+  "component:SoftwareAES",
+  "build-software-aes-bindings.py",
+  "component:VirtioMmioBlock",
+  "component:RamBlock",
+  "build-virtio-mmio-bindings.py --component RamBlock --directory build/ram-block",
+  "build-virtio-mmio-bindings.py --component VirtioMmioBlock",
   "build-libpthread-kernel.py",
   "build-rmx1901-probes.py",
   "build-boot-progress.py",
@@ -108,6 +116,9 @@ kernel_args = [
 chip_id = "8011"
 root_match_volume_uuid = "04769D26-2CA0-4825-B443-E2E5F88300F2"
 owned_memory_size = "0x20000000"
+# DarwinBoot rejects a payload whose inputs have no ADT placeholder; the Data seed is
+# written as PackedRAMDisk, so the device tree has to declare that node.
+packed_data_ramdisk = true
 
 [adt.product.string]
 model = "realme,rmx1901"

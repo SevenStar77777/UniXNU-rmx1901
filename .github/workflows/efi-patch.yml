@@ -5,6 +5,9 @@ name: patch the efi workflow
 # "persistent Data still needs its original seed to publish the volume". This patcher
 # adds the download step and the --data-ramdisk argument by working on whole lines,
 # which avoids quoting traps; the push of unixnu-efi.yml starts the real run.
+#
+# Backslashes are built with chr(92): an escape written inline would get mangled on the
+# way through the workflow file and leave the python source broken in two.
 
 on:
   push:
@@ -26,6 +29,8 @@ jobs:
           import pathlib
           gh = '$' + '{{ github.workspace }}'
           repo = '$' + '{{ github.repository }}'
+          BS = chr(92)
+          NL = chr(10)
           p = pathlib.Path('.github/workflows/unixnu-efi.yml')
           lines = p.read_text().splitlines()
 
@@ -50,24 +55,23 @@ jobs:
               raise SystemExit('anchor not found')
 
           ind = lines[tj][:len(lines[tj]) - len(lines[tj].lstrip())]
-          lines.insert(tj + 1, ind + '--data-ramdisk "$RUNNER_TEMP/data.dbr" \\
-')
+          lines.insert(tj + 1, ind + '--data-ramdisk "$RUNNER_TEMP/data.dbr" ' + BS)
 
           pind = lines[pl][:len(lines[pl]) - len(lines[pl].lstrip())]
-          body = [pind + 'env:', pind + '  UNIXNU_DEVICE: ' + gh + '/device', pind + 'run: |',
+          body = [pind + 'env:',
+                  pind + '  UNIXNU_DEVICE: ' + gh + '/device',
+                  pind + 'run: |',
                   pind + '  set -euo pipefail',
-                  pind + '  curl -fsSL --retry 3 --retry-all-errors \\
-',
-                  pind + '    "https://github.com/' + repo + '/releases/download/data-seed-21H461/data.dbr" \\
-',
+                  pind + '  curl -fsSL --retry 3 --retry-all-errors ' + BS,
+                  pind + '    "https://github.com/' + repo + '/releases/download/data-seed-21H461/data.dbr" ' + BS,
                   pind + '    -o "$RUNNER_TEMP/data.dbr"',
                   pind + '  ls -l "$RUNNER_TEMP/data.dbr"']
           lines[pl:] = [pind + '- name: Fetch the Data seed'] + body + [''] + lines[pl:]
-          p.write_text('\n'.join(lines) + '\n')
+          p.write_text(NL.join(lines) + NL)
           print('patched')
           PY
           git diff --stat
-          sed -n '/Fetch the Data seed/,+12p' .github/workflows/unixnu-efi.yml
+          sed -n '/Fetch the Data seed/,+14p' .github/workflows/unixnu-efi.yml
       - name: commit and push
         run: |
           git config user.name "rmx1901 ci"

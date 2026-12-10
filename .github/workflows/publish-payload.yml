@@ -1,0 +1,56 @@
+name: publish the payload image
+
+# Artifacts on a public repository still need a signed-in download, and the machine that
+# flashes the phone has no token. This republishes one run's rmx1971-payload artifact as a
+# release asset, which is downloadable anonymously.
+
+on:
+  push:
+    paths:
+      - ".github/workflows/publish-payload.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  RUN_ID: "48626658744"
+  TAG: "payload-48626658744"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: pull the artifact
+        run: |
+          set -euo pipefail
+          repo="${{ github.repository }}"
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$repo/actions/runs/$RUN_ID/artifacts" -o artifacts.json
+          aid=$(python3 - <<'PY'
+          import json
+          data = json.load(open('artifacts.json'))
+          picks = [a for a in data.get('artifacts', []) if a['name'] == 'rmx1971-payload']
+          if not picks:
+              raise SystemExit(f'no rmx1971-payload artifact: {[a["name"] for a in data.get("artifacts", [])]}')
+          print(picks[0]['id'])
+          PY
+          )
+          echo "artifact $aid"
+          curl -fsSL --retry 3 --retry-all-errors -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$repo/actions/artifacts/$aid/zip" -o payload.zip
+          unzip -o payload.zip
+          ls -l
+          sha256sum rmx1971-payload.img
+      - name: publish
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "payload volume from run $RUN_ID" --notes "rmx1971-payload.img, sha256 in the log"
+          gh release upload "$TAG" rmx1971-payload.img --clobber
+          echo "https://github.com/${{ github.repository }}/releases/download/$TAG/rmx1971-payload.img"

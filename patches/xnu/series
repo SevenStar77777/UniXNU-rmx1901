@@ -86,7 +86,11 @@ zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
 # counter patch never reached the tree: the build resolves patches/xnu/series, and
 # a file that is only present as a patch is not applied. Appended here instead; the
 # glob order is untouched, so the 16b gate still passes.
-zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m25-mountroot-count.patch
+# chain37b: m25 and m61 were generated on top of the device-local driver round, so their
+# vfs_subr.c hunks no longer sit on this tree (m61 also edits bsd/dev/sweet_ufs.c, which
+# chain37 removed). Run 48594982556 died at the first of them, vfs_subr.c:1219. Both are
+# panel counters only; the mountroot verdict rows come from zzza, so they are dropped.
+# zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m25-mountroot-count.patch
 # m28: row 47 already reads mr=1/1 with no retry, so bdevvp() and the mount are settled and
 # the open question is which file system took it. This writes the mounted root vnode's
 # f_fstypename into the weak panel buffer, so "vfs=(unset)" should become "vfs=apfs" or
@@ -115,7 +119,7 @@ zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m35-p1-sysctl-walk.patch
 # m61: m60b put dyld's own abort on the panel and it says "no dyld cache" without saying why, so
 # count what pid 1 actually asks the VFS for: every user-space lookup it makes, and the newest
 # three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
-zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
 # m120: the m119 file below was never listed here, so no kernel ever carried its four-group sweep -- the m119 panel matched m118 word for word. This entry is the sweep plus the 0xABCD entry stamp and the four errno nibbles, so one boot proves both whether the loop runs and what each attempt answers.
 # chain37: depends on the device-local driver removed above.
 # zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m120-sweep-proof.patch

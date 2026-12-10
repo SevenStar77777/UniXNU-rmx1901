@@ -12,7 +12,7 @@ permissions:
   actions: read
 
 env:
-  RID: "latest"
+  RID: "48575188921"
 
 # trigger: dump the newest kernel run
 
@@ -48,6 +48,10 @@ jobs:
           grep -n -B6 -A14 " error: " "$F" | tail -120 | cut -c1-200 >> out.txt
           echo "---- rc lines ----" >> out.txt
           grep -n "failed (" "$F" | tail -20 | cut -c1-200 >> out.txt
+          echo "---- kernelcache ----" >> out.txt
+          grep -rn "kernelcache" d | cut -c1-220 | head -60 >> out.txt
+          echo "---- ipsw dirs ----" >> out.txt
+          grep -rn "out/ipsw" d | cut -c1-220 | head -30 >> out.txt
           echo "---- tail ----" >> out.txt
           tail -40 "$F" | cut -c1-200 >> out.txt
           exit 0

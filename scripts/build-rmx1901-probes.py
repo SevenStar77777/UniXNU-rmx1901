@@ -55,8 +55,14 @@ if deployment != (2, 0x110000):
 # counters itself, so the stubs are now *weak* fallbacks: a linked publisher's strong
 # definitions win and the archive still links in either configuration. Without this the
 # kernel dies with "duplicate symbol _rmx1901_window_start_calls" (run 46894602544).
+#
+# chain34 adds the three ShengUfs symbols the owner chain references while the UFS driver
+# is off: RamBlock's persist overlay writes through the UFS store window, and bsd_init
+# calls the UFS root verifier probe. They stay weak, so enabling NATIVE_UFS later replaces
+# them with the real driver, and they report kIOReturnUnsupported instead of claiming a
+# verified root or a completed store write.
 STUBS = (
-    '/* rmx1901: weak fallbacks for the window counters and two optional hooks. */\n'
+    '/* rmx1901: weak fallbacks for the window counters and the optional ShengUfs hooks. */\n'
     '#include <stdint.h>\n'
     '#include <stddef.h>\n'
     '\n'
@@ -70,6 +76,17 @@ STUBS = (
     '\n'
     '/* false: keep the loader memory wired. */\n'
     '__attribute__((weak)) _Bool ml_static_mfree_prepare(uintptr_t address, size_t size) { (void)address; (void)size; return 0; }\n'
+    '\n'
+    '/* kIOReturnUnsupported: no UFS store exists while NATIVE_UFS is off, so the RAM\n'
+    '   overlay can read its seed but cannot persist a write. */\n'
+    '__attribute__((weak)) int native_ufs_store_write(unsigned long long lba, unsigned long long length, const void *data)\n'
+    '{ (void)lba; (void)length; (void)data; return 0xe00002c7; }\n'
+    '__attribute__((weak)) int native_ufs_store_write_cached(unsigned long long lba, unsigned long long length, const void *data)\n'
+    '{ (void)lba; (void)length; (void)data; return 0xe00002c7; }\n'
+    '\n'
+    '/* The root verifier needs the UFS root device to read; report unsupported rather\n'
+    '   than claim that a root was verified. */\n'
+    '__attribute__((weak)) int native_verified_root_probe(void) { return 0xe00002c7; }\n'
 )
 stubs = OUT / 'Rmx1901LinkStubs.c'
 stubs.write_text(STUBS)

@@ -1,0 +1,5 @@
+packed seed: logical 3221225472 bytes, 6 extents, 1073152 nonzero bytes
+expanded to /Users/runner/work/_temp/data.raw (3221225472 bytes)
+
+hdiutil: attach failed - image not recognized
+

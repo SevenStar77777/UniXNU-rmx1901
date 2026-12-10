@@ -1,0 +1,100 @@
+== whoami 501 26.7.2 arm64
+== python: 3.15.2 (main, Oct 25 2026, 16:57:51) [Clang 21.0.0 (clang-2100.3.34.2)]
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk2s5   320Gi   204Gi    96Gi    69%    1.9M  1.0G    0%   /System/Volumes/Data
+-rw-r--r--  1 runner  staff  5279 Dec 10 06:42 core/scripts/make-data-seed.py
+-rwxr-xr-x  1 runner  staff  9879 Dec 10 06:42 core/scripts/seed-data-grow.py
+ls: core/drivers/DarwinBoot/Test: No such file or directory
+Adreno740
+AdrenoMetal
+AppleKeyStoreState
+ArmCpu
+ArmDTPlatform
+ArmVirtPlatform
+DarwinBoot
+GopFramebuffer
+QcomBaseband
+QcomGeniSpi
+RamBlock
+SoftwareAES
+VirtioMmioBlock
+VirtioMmioConsole
+24:url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
+== ipsw https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0 6518M    0 14.8M    0     0  14.8M      0  0:07:19  0:00:01  0:07:18 14.8M  1 6518M    1 69.0M    0     0  34.4M      0  0:03:09  0:00:02  0:03:07 34.4M  1 6518M    1  125M    0     0  41.9M      0  0:02:35  0:00:03  0:02:32 41.9M  2 6518M    2  174M    0     0  43.7M      0  0:02:29  0:00:04  0:02:25 43.7M  3 6518M    3  227M    0     0  45.4M      0  0:02:23  0:00:05  0:02:18 45.5M  4 6518M    4  281M    0     0  46.8M      0  0:02:19  0:00:06  0:02:13 53.3M  5 6518M    5  336M    0     0  48.0M      0  0:02:15  0:00:07  0:02:08 53.5M  5 6518M    5  390M    0     0  48.8M      0  0:02:13  0:00:08  0:02:05 52.9M  6 6518M    6  446M    0     0  49.6M      0  0:02:11  0:00:09  0:02:02 54.3M  7 6518M    7  503M    0     0  50.2M      0  0:02:09  0:00:10  0:01:59 55.1M  8 6518M    8  560M    0     0  50.9M      0  0:02:07  0:00:11  0:01:56 55.8M  9 6518M    9  619M    0     0  51.5M      0  0:02:06  0:00:12  0:01:54 56.5M 10 6518M   10  676M    0     0  52.0M      0  0:02:05  0:00:13  0:01:52 57.2M 11 6518M   11  735M    0     0  52.5M      0  0:02:04  0:00:14  0:01:50 57.8M 12 6518M   12  794M    0     0  52.9M      0  0:02:03  0:00:15  0:01:48 58.2M 13 6518M   13  850M    0     0  53.1M      0  0:02:02  0:00:16  0:01:46 57.9M 13 6518M   13  908M    0     0  53.4M      0  0:02:01  0:00:17  0:01:44 57.8M 14 6518M   14  964M    0     0  53.5M      0  0:02:01  0:00:18  0:01:43 57.5M 15 6518M   15 1017M    0     0  53.3M      0  0:02:02  0:00:19  0:01:43 55.7M 16 6518M   16 1060M    0     0  53.0M      0  0:02:02  0:00:20  0:01:42 53.1M 17 6518M   17 1115M    0     0  53.1M      0  0:02:02  0:00:21  0:01:41 53.0M 18 6518M   18 1173M    0     0  53.3M      0  0:02:02  0:00:22  0:01:40 53.0M 18 6518M   18 1232M    0     0  53.5M      0  0:02:01  0:00:23  0:01:38 53.5M 19 6518M   19 1290M    0     0  53.7M      0  0:02:01  0:00:24  0:01:37 55.1M 20 6518M   20 1348M    0     0  53.9M      0  0:02:00  0:00:25  0:01:35 57.7M 21 6518M   21 1407M    0     0  54.1M      0  0:02:00  0:00:26  0:01:34 58.3M 22 6518M   22 1466M    0     0  54.3M      0  0:02:00  0:00:27  0:01:33 58.4M 23 6518M   23 1525M    0     0  54.4M      0  0:01:59  0:00:28  0:01:31 58.5M 24 6518M   24 1582M    0     0  54.5M      0  0:01:59  0:00:29  0:01:30 58.2M 25 6518M   25 1640M    0     0  54.6M      0  0:01:59  0:00:30  0:01:29 58.2M 26 6518M   26 1698M    0     0  54.7M      0  0:01:59  0:00:31  0:01:28 58.1M 26 6518M   26 1754M    0     0  54.8M      0  0:01:58  0:00:32  0:01:26 57.7M 27 6518M   27 1810M    0     0  54.8M      0  0:01:58  0:00:33  0:01:25 57.0M 28 6518M   28 1865M    0     0  54.8M      0  0:01:58  0:00:34  0:01:24 56.8M 29 6518M   29 1920M    0     0  54.8M      0  0:01:58  0:00:35  0:01:23 55.9M 30 6518M   30 1975M    0     0  54.8M      0  0:01:58  0:00:36  0:01:22 55.5M 31 6518M   31 2029M    0     0  54.8M      0  0:01:58  0:00:37  0:01:21 55.0M 31 6518M   31 2085M    0     0  54.8M      0  0:01:58  0:00:38  0:01:20 55.0M 32 6518M   32 2137M    0     0  54.8M      0  0:01:58  0:00:39  0:01:19 54.3M 33 6518M   33 2192M    0     0  54.8M      0  0:01:58  0:00:40  0:01:18 54.5M 34 6518M   34 2246M    0     0  54.8M      0  0:01:58  0:00:41  0:01:17 54.2M 35 6518M   35 2299M    0     0  54.7M      0  0:01:59  0:00:42  0:01:17 53.9M 36 6518M   36 2355M    0     0  54.7M      0  0:01:59  0:00:43  0:01:16 53.8M 37 6518M   37 2412M    0     0  54.8M      0  0:01:58  0:00:44  0:01:14 54.9M 37 6518M   37 2469M    0     0  54.8M      0  0:01:58  0:00:45  0:01:13 55.4M 38 6518M   38 2525M    0     0  54.9M      0  0:01:58  0:00:46  0:01:12 55.7M 39 6518M   39 2564M    0     0  54.5M      0  0:01:59  0:00:47  0:01:12 52.8M 40 6518M   40 2620M    0     0  54.5M      0  0:01:59  0:00:48  0:01:11 53.1M 41 6518M   41 2673M    0     0  54.5M      0  0:01:59  0:00:49  0:01:10 52.1M 41 6518M   41 2726M    0     0  54.5M      0  0:01:59  0:00:50  0:01:09 51.2M 42 6518M   42 2780M    0     0  54.5M      0  0:01:59  0:00:51  0:01:08 50.9M 43 6518M   43 2813M    0     0  54.1M      0  0:02:00  0:00:52  0:01:08 49.8M 43 6518M   43 2853M    0     0  53.8M      0  0:02:01  0:00:53  0:01:08 46.4M 44 6518M   44 2909M    0     0  53.8M      0  0:02:00  0:00:54  0:01:06 47.2M 45 6518M   45 2963M    0     0  53.8M      0  0:02:00  0:00:55  0:01:05 47.3M 46 6518M   46 3018M    0     0  53.8M      0  0:02:00  0:00:56  0:01:04 47.5M 46 6518M   46 3057M    0     0  53.6M      0  0:02:01  0:00:57  0:01:04 48.8M 47 6518M   47 3115M    0     0  53.7M      0  0:02:01  0:00:58  0:01:03 52.5M 48 6518M   48 3173M    0     0  53.7M      0  0:02:01  0:00:59  0:01:02 52.7M 49 6518M   49 3230M    0     0  53.8M      0  0:02:01  0:01:00  0:01:01 53.4M 50 6518M   50 3287M    0     0  53.8M      0  0:02:00  0:01:01  0:00:59 53.7M 51 6518M   51 3345M    0     0  53.9M      0  0:02:00  0:01:02  0:00:58 57.4M 52 6518M   52 3403M    0     0  54.0M      0  0:02:00  0:01:03  0:00:57 57.5M 53 6518M   53 3458M    0     0  54.0M      0  0:02:00  0:01:04  0:00:56 57.0M 53 6518M   53 3510M    0     0  54.0M      0  0:02:00  0:01:05  0:00:55 55.9M 54 6518M   54 3565M    0     0  54.0M      0  0:02:00  0:01:06  0:00:54 55.6M 55 6518M   55 3617M    0     0  53.9M      0  0:02:00  0:01:07  0:00:53 54.5M 56 6518M   56 3659M    0     0  53.8M      0  0:02:01  0:01:08  0:00:53 51.1M 57 6518M   57 3716M    0     0  53.8M      0  0:02:01  0:01:09  0:00:52 51.6M 57 6518M   57 3774M    0     0  53.9M      0  0:02:00  0:01:10  0:00:50 52.7M 58 6518M   58 3832M    0     0  53.9M      0  0:02:00  0:01:11  0:00:49 53.4M 59 6518M   59 3890M    0     0  54.0M      0  0:02:00  0:01:12  0:00:48 54.6M 60 6518M   60 3947M    0     0  54.0M      0  0:02:00  0:01:13  0:00:47 57.6M 61 6518M   61 4004M    0     0  54.1M      0  0:02:00  0:01:14  0:00:46 57.5M 62 6518M   62 4061M    0     0  54.1M      0  0:02:00  0:01:15  0:00:45 57.5M 63 6518M   63 4119M    0     0  54.1M      0  0:02:00  0:01:16  0:00:44 57.2M 64 6518M   64 4177M    0     0  54.2M      0  0:02:00  0:01:17  0:00:43 57.2M 64 6518M   64 4235M    0     0  54.2M      0  0:02:00  0:01:18  0:00:42 57.4M 65 6518M   65 4290M    0     0  54.3M      0  0:02:00  0:01:19  0:00:41 57.1M 66 6518M   66 4347M    0     0  54.3M      0  0:01:59  0:01:20  0:00:39 57.1M 67 6518M   67 4398M    0     0  54.2M      0  0:02:00  0:01:21  0:00:39 55.6M 68 6518M   68 4448M    0     0  54.2M      0  0:02:00  0:01:22  0:00:38 54.2M 69 6518M   69 4500M    0     0  54.2M      0  0:02:00  0:01:23  0:00:37 53.0M 69 6518M   69 4554M    0     0  54.2M      0  0:02:00  0:01:24  0:00:36 52.5M 70 6518M   70 4603M    0     0  54.1M      0  0:02:00  0:01:25  0:00:35 51.0M 71 6518M   71 4639M    0     0  53.9M      0  0:02:00  0:01:26  0:00:34 48.4M 71 6518M   71 4679M    0     0  53.7M      0  0:02:01  0:01:27  0:00:34 46.1M 72 6518M   72 4715M    0     0  53.5M      0  0:02:01  0:01:28  0:00:33 43.0M 73 6518M   73 4760M    0     0  53.4M      0  0:02:01  0:01:29  0:00:32 41.3M 73 6518M   73 4801M    0     0  53.3M      0  0:02:02  0:01:30  0:00:32 39.7M 74 6518M   74 4847M    0     0  53.2M      0  0:02:02  0:01:31  0:00:31 41.5M 75 6518M   75 4890M    0     0  53.1M      0  0:02:02  0:01:32  0:00:30 42.1M 75 6518M   75 4940M    0     0  53.1M      0  0:02:02  0:01:33  0:00:29 45.0M 76 6518M   76 4995M    0     0  53.1M      0  0:02:02  0:01:34  0:00:28 47.0M 77 6518M   77 5052M    0     0  53.1M      0  0:02:02  0:01:35  0:00:27 50.1M 78 6518M   78 5103M    0     0  53.1M      0  0:02:02  0:01:36  0:00:26 51.3M 79 6518M   79 5158M    0     0  53.1M      0  0:02:02  0:01:37  0:00:25 53.5M 79 6518M   79 5201M    0     0  53.0M      0  0:02:02  0:01:38  0:00:24 52.0M 80 6518M   80 5247M    0     0  53.0M      0  0:02:02  0:01:39  0:00:23 50.3M 81 6518M   81 5297M    0     0  52.9M      0  0:02:03  0:01:40  0:00:23 49.0M 82 6518M   82 5352M    0     0  52.9M      0  0:02:03  0:01:41  0:00:22 49.7M 82 6518M   82 5406M    0     0  53.0M      0  0:02:02  0:01:42  0:00:20 49.6M 83 6518M   83 5459M    0     0  52.9M      0  0:02:03  0:01:43  0:00:20 51.5M 84 6518M   84 5507M    0     0  52.9M      0  0:02:03  0:01:44  0:00:19 52.0M 85 6518M   85 5559M    0     0  52.9M      0  0:02:03  0:01:45  0:00:18 52.4M 86 6518M   86 5615M    0     0  52.9M      0  0:02:03  0:01:46  0:00:17 52.5M 86 6518M   86 5670M    0     0  52.9M      0  0:02:03  0:01:47  0:00:16 52.6M 87 6518M   87 5728M    0     0  53.0M      0  0:02:02  0:01:48  0:00:14 54.1M 88 6518M   88 5786M    0     0  53.0M      0  0:02:02  0:01:49  0:00:13 55.6M 89 6518M   89 5844M    0     0  53.1M      0  0:02:02  0:01:50  0:00:12 57.0M 90 6518M   90 5899M    0     0  53.1M      0  0:02:02  0:01:51  0:00:11 56.9M 91 6518M   91 5958M    0     0  53.1M      0  0:02:02  0:01:52  0:00:10 57.5M 92 6518M   92 6013M    0     0  53.2M      0  0:02:02  0:01:53  0:00:09 56.9M 93 6518M   93 6069M    0     0  53.2M      0  0:02:02  0:01:54  0:00:08 56.7M 93 6518M   93 6124M    0     0  53.2M      0  0:02:02  0:01:55  0:00:07 56.0M 94 6518M   94 6181M    0     0  53.2M      0  0:02:02  0:01:56  0:00:06 56.4M 95 6518M   95 6238M    0     0  53.3M      0  0:02:02  0:01:57  0:00:05 56.1M 96 6518M   96 6294M    0     0  53.3M      0  0:02:02  0:01:58  0:00:04 56.1M 97 6518M   97 6350M    0     0  53.3M      0  0:02:02  0:01:59  0:00:03 56.2M 98 6518M   98 6392M    0     0  53.2M      0  0:02:02  0:02:00  0:00:02 53.5M 98 6518M   98 6448M    0     0  53.2M      0  0:02:02  0:02:01  0:00:01 53.3M 99 6518M   99 6506M    0     0  53.3M      0  0:02:02  0:02:02 --:--:-- 53.4M100 6518M  100 6518M    0     0  53.3M      0  0:02:02  0:02:02 --:--:-- 53.1M
+-rw-r--r--  1 runner  staff  6835124840 Dec 10 06:44 /Users/runner/work/_temp/ipsw/restore.ipsw
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk2s5   320Gi   210Gi    89Gi    71%    1.9M  935M    0%   /System/Volumes/Data
+98970 Firmware/all_flash/batteryfull@2732~ipad.im4p
+119712 Firmware/all_flash/batterylow0@2224~ipad.im4p
+119712 Firmware/all_flash/batterylow0@2732~ipad.im4p
+3831 Firmware/all_flash/batterylow1@2224~ipad.im4p
+3831 Firmware/all_flash/batterylow1@2732~ipad.im4p
+34346 Firmware/all_flash/glyphplugin@2224~ipad-lightning.im4p
+34153 Firmware/all_flash/glyphplugin@2732~ipad-lightning.im4p
+596304 Firmware/all_flash/iBoot.j120.RELEASE.im4p
+331 Firmware/all_flash/iBoot.j120.RELEASE.im4p.plist
+596304 Firmware/all_flash/iBoot.j207.RELEASE.im4p
+331 Firmware/all_flash/iBoot.j207.RELEASE.im4p.plist
+2099311 Firmware/all_flash/recoverymode@2224~ipad-lightning.im4p
+2825369 Firmware/all_flash/recoverymode@2732~ipad-lightning.im4p
+1403150 Firmware/all_flash/sep-firmware.j120.RELEASE.im4p
+474 Firmware/all_flash/sep-firmware.j120.RELEASE.im4p.plist
+1403150 Firmware/all_flash/sep-firmware.j121.RELEASE.im4p
+474 Firmware/all_flash/sep-firmware.j121.RELEASE.im4p.plist
+1403150 Firmware/all_flash/sep-firmware.j207.RELEASE.im4p
+474 Firmware/all_flash/sep-firmware.j207.RELEASE.im4p.plist
+1403150 Firmware/all_flash/sep-firmware.j208.RELEASE.im4p
+474 Firmware/all_flash/sep-firmware.j208.RELEASE.im4p.plist
+0 Firmware/ave/
+1094225 Firmware/ave/AppleAVE2FW_H9.im4p
+0 Firmware/dfu/
+596304 Firmware/dfu/iBEC.j120.RELEASE.im4p
+331 Firmware/dfu/iBEC.j120.RELEASE.im4p.plist
+596304 Firmware/dfu/iBEC.j207.RELEASE.im4p
+331 Firmware/dfu/iBEC.j207.RELEASE.im4p.plist
+596304 Firmware/dfu/iBSS.j120.RELEASE.im4p
+331 Firmware/dfu/iBSS.j120.RELEASE.im4p.plist
+596304 Firmware/dfu/iBSS.j207.RELEASE.im4p
+331 Firmware/dfu/iBSS.j207.RELEASE.im4p.plist
+33837189 Firmware/vinyl_02_Mav16-11.00.01.Release.bbfw
+2252 Firmware/vinyl_02_Mav16-11.00.01.Release.plist
+2192 Restore.plist
+360 RestoreVersion.plist
+493 SystemVersion.plist
+16238580 kernelcache.release.ipad7
+--------- 
+8934862081 
+== largest dmg: 044-76040-038.dmg
+Archive:  /Users/runner/work/_temp/ipsw/restore.ipsw
+ extracting: 044-76040-038.dmg       
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk2s5   320Gi   209Gi    91Gi    70%    1.9M  951M    0%   /System/Volumes/Data
+Checksumming MBR…
+                                 MBR: verified   CRC32 $EC8CE612
+Checksumming Primary GPT Header…
+                  Primary GPT Header: verified   CRC32 $10FB5EED
+Checksumming Primary GPT Table…
+                   Primary GPT Table: verified   CRC32 $FA7A560C
+Checksumming Apple_APFS…
+                          Apple_APFS: verified   CRC32 $CBA7C2D2
+Checksumming Backup GPT Table…
+                    Backup GPT Table: verified   CRC32 $FA7A560C
+Checksumming Backup GPT Header…
+                   Backup GPT Header: verified   CRC32 $70D5FE69
+verified   CRC32 $23A465D8
+/dev/disk7          	GUID_partition_scheme          	
+/dev/disk7s1        	Apple_APFS                     	
+/dev/disk8          	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk8s1        	41504653-0000-11AA-AA11-0030654	/Users/runner/work/_temp/osvol
+== os volume
+-rwxr-xr-x  1 runner  staff  561856 Apr 30  2026 /Users/runner/work/_temp/osvol/sbin/launchd
+drwxr-xr-x  31 runner  staff  992 Apr 30  2026 /Users/runner/work/_temp/osvol/private/var
+232M	/Users/runner/work/_temp/osvol/private/var
+Traceback (most recent call last):
+  File "/Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/core/scripts/make-data-seed.py", line 20, in <module>
+    import packed_ramdisk
+ModuleNotFoundError: No module named 'packed_ramdisk'
+"disk7" ejected.

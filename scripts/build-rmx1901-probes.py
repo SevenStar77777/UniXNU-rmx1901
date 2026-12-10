@@ -56,11 +56,16 @@ if deployment != (2, 0x110000):
 # definitions win and the archive still links in either configuration. Without this the
 # kernel dies with "duplicate symbol _rmx1901_window_start_calls" (run 46894602544).
 #
-# chain34 adds the three ShengUfs symbols the owner chain references while the UFS driver
-# is off: RamBlock's persist overlay writes through the UFS store window, and bsd_init
-# calls the UFS root verifier probe. They stay weak, so enabling NATIVE_UFS later replaces
-# them with the real driver, and they report kIOReturnUnsupported instead of claiming a
-# verified root or a completed store write.
+# chain34 opens the official owner chain with NATIVE_UFS off. NativeRamBlock.cpp declares
+# the whole store interface `weak_import` and guards every call with `&symbol`, so a
+# kernel without ShengUfs is meant to run with *no* persistent store: mode 0 skips
+# attachStore's open entirely and the Data volume then lives only in the RAM seed.
+# ld still refuses to leave those weak imports unresolved in this kernel link, so they
+# are defined here as weak fallbacks -- strong ShengUfs definitions would replace them --
+# and they report exactly that state: no store mode, no open, unsupported reads and
+# writes, no GPT check. bsd_init's root probe is the same situation: without the UFS
+# root device it verifies nothing and says so (kIOReturnUnsupported), it never claims
+# that a root was verified.
 STUBS = (
     '/* rmx1901: weak fallbacks for the window counters and the optional ShengUfs hooks. */\n'
     '#include <stdint.h>\n'
@@ -77,12 +82,19 @@ STUBS = (
     '/* false: keep the loader memory wired. */\n'
     '__attribute__((weak)) _Bool ml_static_mfree_prepare(uintptr_t address, size_t size) { (void)address; (void)size; return 0; }\n'
     '\n'
-    '/* kIOReturnUnsupported: no UFS store exists while NATIVE_UFS is off, so the RAM\n'
-    '   overlay can read its seed but cannot persist a write. */\n'
-    '__attribute__((weak)) int native_ufs_store_write(unsigned long long lba, unsigned long long length, const void *data)\n'
-    '{ (void)lba; (void)length; (void)data; return 0xe00002c7; }\n'
-    '__attribute__((weak)) int native_ufs_store_write_cached(unsigned long long lba, unsigned long long length, const void *data)\n'
-    '{ (void)lba; (void)length; (void)data; return 0xe00002c7; }\n'
+    '/* No store mode: NativeRamBlock then skips the persistent window and the Data\n'
+    '   volume comes from the RAM seed alone. */\n'
+    '__attribute__((weak)) unsigned native_ufs_store_mode(void) { return 0; }\n'
+    '__attribute__((weak)) int native_ufs_store_open(uint64_t blocks, uint64_t *first, const char **why)\n'
+    '{ (void)blocks; (void)first; if (why) *why = "rmx1901: no UFS store without ShengUfs"; return 0; }\n'
+    '__attribute__((weak)) int native_ufs_store_read(uint64_t lba, uint32_t count, void *data)\n'
+    '{ (void)lba; (void)count; (void)data; return 0xe00002c7; }\n'
+    '__attribute__((weak)) int native_ufs_store_write(uint64_t lba, uint32_t count, const void *data)\n'
+    '{ (void)lba; (void)count; (void)data; return 0xe00002c7; }\n'
+    '__attribute__((weak)) int native_ufs_store_write_cached(uint64_t lba, uint32_t count, const void *data)\n'
+    '{ (void)lba; (void)count; (void)data; return 0xe00002c7; }\n'
+    '__attribute__((weak)) int native_ufs_store_sync(void) { return 0xe00002c7; }\n'
+    '__attribute__((weak)) unsigned native_ufs_store_gpt_check(void) { return 0; }\n'
     '\n'
     '/* The root verifier needs the UFS root device to read; report unsupported rather\n'
     '   than claim that a root was verified. */\n'

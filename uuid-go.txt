@@ -1,1 +1,1 @@
-go seed uuid v2: the checked-in reader replaces the broken heredoc job.
+go seed uuid v3: the seed is attached as a raw image (diskimage-class=CRawDiskImage).

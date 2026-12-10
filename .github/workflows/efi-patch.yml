@@ -3,8 +3,11 @@ name: patch the efi workflow
 # CONFIG_XNU_OWNER_DATA_MOUNT makes "unixnu build payload" refuse to run without the
 # original Data seed, and the efi workflow never fetched one: run #93 died with
 # "persistent Data still needs its original seed to publish the volume". This patcher
-# adds the download step and the --data-ramdisk argument in place, then the push of
+# adds the download step and the --data-ramdisk argument in place; the push of
 # unixnu-efi.yml is what starts the real run.
+#
+# The placeholders are assembled from parts because GitHub expands ${{ }} inside the
+# run script too, which would replace them with this runner's own paths.
 
 on:
   push:
@@ -24,35 +27,33 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib
+          gh = '$' + '{{ github.workspace }}'
+          repo = '$' + '{{ github.repository }}'
           p = pathlib.Path('.github/workflows/unixnu-efi.yml')
           s = p.read_text()
           if '--data-ramdisk' in s:
               print('already patched')
               raise SystemExit(0)
-          old = '''      - name: Build the payload volume
-        env:
-          UNIXNU_DEVICE: ${{ github.workspace }}/device
-        run: |
-          set -euo pipefail
-          cp kernel.macho "$RUNNER_TEMP/kernel.macho"'''
-          new = '''      - name: Fetch the Data seed
-        run: |
-          set -euo pipefail
-          curl -fsSL --retry 3 --retry-all-errors \\
-            "https://github.com/${{ github.repository }}/releases/download/data-seed-21H461/data.dbr" \\
-            -o "$RUNNER_TEMP/data.dbr"
-          ls -l "$RUNNER_TEMP/data.dbr"
-
-      - name: Build the payload volume
-        env:
-          UNIXNU_DEVICE: ${{ github.workspace }}/device
-        run: |
-          set -euo pipefail
-          cp kernel.macho "$RUNNER_TEMP/kernel.macho"'''
+          old = ('      - name: Build the payload volume\n'
+                 '        env:\n'
+                 '          UNIXNU_DEVICE: ' + gh + '/device\n'
+                 '        run: |\n'
+                 '          set -euo pipefail\n'
+                 '          cp kernel.macho "$RUNNER_TEMP/kernel.macho"')
+          new = ('      - name: Fetch the Data seed\n'
+                 '        run: |\n'
+                 '          set -euo pipefail\n'
+                 '          curl -fsSL --retry 3 --retry-all-errors \\n'
+                 '            "https://github.com/' + repo + '/releases/download/data-seed-21H461/data.dbr" \\n'
+                 '            -o "$RUNNER_TEMP/data.dbr"\n'
+                 '          ls -l "$RUNNER_TEMP/data.dbr"\n'
+                 '\n' +
+                 old)
           assert old in s, 'payload step heading not found'
           s = s.replace(old, new, 1)
-          old2 = '            --trust-cache "$RUNNER_TEMP/original-static-system.bundle" \\\n'
-          new2 = '            --trust-cache "$RUNNER_TEMP/original-static-system.bundle" \\\n            --data-ramdisk "$RUNNER_TEMP/data.dbr" \\\n'
+          old2 = '            --trust-cache "$RUNNER_TEMP/original-static-system.bundle" \\n'
+          new2 = ('            --trust-cache "$RUNNER_TEMP/original-static-system.bundle" \\n'
+                  '            --data-ramdisk "$RUNNER_TEMP/data.dbr" \\n')
           assert old2 in s, 'trust-cache argument not found'
           s = s.replace(old2, new2, 1)
           p.write_text(s)

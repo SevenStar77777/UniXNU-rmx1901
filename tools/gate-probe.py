@@ -6,7 +6,7 @@ that unixnu.kernel.xnu_env derives from CONFIG_XNU_*. Printing both answers on a
 costs seconds; finding out by starting a macOS kernel build costs thirteen minutes of runner
 and one queued slot.
 
-usage: UNIXNU_DEVICE=../device DEFCONFIG=rmx1901_defconfig python3 tools/gate-probe.py
+usage: UNIXNU_CORE=../core UNIXNU_DEVICE=../device DEFCONFIG=rmx1901_defconfig python3 tools/gate-probe.py
 """
 import os
 import sys
@@ -14,7 +14,7 @@ from pathlib import Path
 
 
 def main():
-    core = Path(__file__).resolve().parents[1]
+    core = Path(os.environ.get('UNIXNU_CORE') or Path(__file__).resolve().parents[1]).resolve()
     sys.path.insert(0, str(core / 'scripts'))
     os.chdir(core)
 

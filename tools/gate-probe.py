@@ -13,6 +13,10 @@ import sys
 from pathlib import Path
 
 
+def flag(env, name):
+    return env.get(name, '0') == '1'
+
+
 def main():
     core = Path(os.environ.get('UNIXNU_CORE') or Path(__file__).resolve().parents[1]).resolve()
     sys.path.insert(0, str(core / 'scripts'))
@@ -34,25 +38,26 @@ def main():
             print('%s=%s' % (key, env[key]))
 
     print('---- archives in build order ----')
-    for kind, entry in archive_plan(ctx):
-        print(kind, entry if isinstance(entry, str) else entry['id'])
+    try:
+        for kind, entry in archive_plan(ctx):
+            print(kind, entry if isinstance(entry, str) else entry['id'])
+    except Exception as error:
+        print('archive plan refused:', error)
+    print('selected components:', ', '.join(spec.get('id', '?') for spec in ctx.component_specs) or 'none')
 
-    def flag(name):
-        return env.get(name, '0') == '1'
-
-    boot_progress = flag('XNU_BOOT_PROGRESS')
-    ufs = flag('XNU_NATIVE_UFS')
-    audit = flag('XNU_OWNER_ROOT_AUDIT')
-    probe = flag('XNU_VERIFIED_ROOT_PROBE')
-    storage = flag('XNU_SOURCE_STORAGE')
-    trust = flag('XNU_OWNER_ROOT_TRUST')
-    virtio = flag('XNU_NATIVE_VIRTIO_BLOCK')
-    cache = flag('XNU_OWNER_CACHE_MOUNT')
-    startup = flag('XNU_OWNER_CACHE_STARTUP')
-    manifest = flag('XNU_OWNER_BOOT_MANIFEST')
-    data = flag('XNU_OWNER_DATA_MOUNT')
-    aes = flag('XNU_NATIVE_AES')
-    ram = flag('XNU_NATIVE_RAM_BLOCK')
+    boot_progress = flag(env, 'XNU_BOOT_PROGRESS')
+    ufs = flag(env, 'XNU_NATIVE_UFS')
+    audit = flag(env, 'XNU_OWNER_ROOT_AUDIT')
+    probe = flag(env, 'XNU_VERIFIED_ROOT_PROBE')
+    storage = flag(env, 'XNU_SOURCE_STORAGE')
+    trust = flag(env, 'XNU_OWNER_ROOT_TRUST')
+    virtio = flag(env, 'XNU_NATIVE_VIRTIO_BLOCK')
+    cache = flag(env, 'XNU_OWNER_CACHE_MOUNT')
+    startup = flag(env, 'XNU_OWNER_CACHE_STARTUP')
+    manifest = flag(env, 'XNU_OWNER_BOOT_MANIFEST')
+    data = flag(env, 'XNU_OWNER_DATA_MOUNT')
+    aes = flag(env, 'XNU_NATIVE_AES')
+    ram = flag(env, 'XNU_NATIVE_RAM_BLOCK')
 
     gates = []
     if boot_progress and not (ufs and audit):

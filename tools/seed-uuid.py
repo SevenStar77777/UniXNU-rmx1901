@@ -2,11 +2,11 @@
 """Read the APFS identities out of a packed Data seed.
 
 The kernel binds the scratch Data lookup at compile time (build-xnu-4k-baseline.sh
-writes the seed's APFS volume UUID into owner-data-volume.h), so the identity has to
-be observed, not guessed. hdiutil and diskutil are the only implementation that
-agrees with what the kernel will see, so this runs on macOS and speaks plist.
+writes the seed's APFS volume UUID into owner-data-volume.h), so the identity has to be
+observed, not guessed. hdiutil and diskutil are the only implementation that agrees
+with what the kernel will see, so this runs on macOS and speaks plist.
 
-usage: seed-uuid.py --seed data.dbr --darwinboot drivers/DarwinBoot/Test
+usage: seed-uuid.py --seed data.dbr --raw data.raw --darwinboot drivers/DarwinBoot/Test
 """
 import argparse
 import plistlib
@@ -57,24 +57,23 @@ def main():
         device = match.group(0) if match else None
     print('attached as', device)
 
-    text = subprocess.run(['diskutil', 'apfs', 'list'], capture_output=True, text=True)
-    print(text.stdout)
+    print(subprocess.run(['diskutil', 'apfs', 'list'], capture_output=True, text=True).stdout)
     plist = subprocess.run(['diskutil', 'apfs', 'list', '-plist'], capture_output=True, text=True)
     print('---- volumes ----')
+    document = None
     try:
         document = plistlib.loads(plist.stdout.encode())
     except Exception as error:
         print('cannot parse the plist:', error)
         print(plist.stdout[:400], plist.stderr[:400])
-     else:
-        containers = document.get('Containers') or []
-        for container in containers:
-            print('container %s uuid %s' % (container.get('ContainerReference'), container.get('APFSContainerUUID')))
+    if document:
+        for container in document.get('Containers') or []:
+            print('container %s uuid %s'
+                  % (container.get('ContainerReference'), container.get('APFSContainerUUID')))
             for volume in container.get('Volumes') or []:
-                print('  volume %s name %r role %r uuid %s capacity %s' % (
-                    volume.get('DeviceIdentifier'), volume.get('Name'), volume.get('Roles'),
-                    volume.get('APFSVolumeUUID'), volume.get('CapacityConsumed')))
-                print('  DATA_UUID=%s' % volume.get('APFSVolumeUUID'))
+                print('  volume %s name %r roles %r uuid %s'
+                      % (volume.get('DeviceIdentifier'), volume.get('Name'),
+                         volume.get('Roles'), volume.get('APFSVolumeUUID')))
     if device:
         subprocess.run(['hdiutil', 'detach', device], capture_output=True, text=True)
     return 0

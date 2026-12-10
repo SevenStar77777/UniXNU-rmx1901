@@ -1,0 +1,86 @@
+== fetch https://github.com/57UU/UniXNU-sdm710-common 9b997c978e95
++ git -C /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/core/out/feeds/UniXNU-sdm710-common-f1cb4434 fetch -q --depth 1 origin 9b997c978e954c7c1d2fa7ab07c10981676dd0da
+== configuration rmx1901_defconfig -> /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/core/out/rmx1901/ipados-17.7.11-21H461/rmx1901/.config
+---- effective .config (/home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/core/out/rmx1901/ipados-17.7.11-21H461/rmx1901/.config) ----
+CONFIG_XNU_BUILD_ARCHIVES=y
+CONFIG_XNU_SOURCE_CORECRYPTO14=y
+CONFIG_XNU_SOURCE_PTHREAD=y
+CONFIG_XNU_ARM_DT_PLATFORM=y
+CONFIG_XNU_ARMCPU=y
+CONFIG_XNU_NATIVE_AES=y
+CONFIG_XNU_NATIVE_ARCH_TIMER=y
+CONFIG_XNU_NATIVE_PAN=y
+
+# Kernel configuration shared by every SDM710 port.
+# CONFIG_XNU_<NAME> becomes XNU_<NAME> for the kernel build; the board defconfig applies after
+# this file and overrides it.
+#
+# Nothing is specific to the SoC yet beyond what the ARM64 profile already sets. Per-board
+# drivers are selected in the board defconfig.
+
+CONFIG_XNU_TRUST_CACHE_RUNTIME=y
+CONFIG_XNU_SOURCE_MOCKFS=y
+CONFIG_XNU_NATIVE_CS_HASH_CACHE=y
+CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+
+# Kernel configuration of the rmx1901 image.
+# Byte-identical to rmx1971_defconfig except for archive paths.
+
+CONFIG_XNU_BUILD_ARCHIVES=y
+CONFIG_XNU_SOURCE_CORECRYPTO14=y
+CONFIG_XNU_SOURCE_PTHREAD=y
+CONFIG_XNU_ARM_DT_PLATFORM=y
+CONFIG_XNU_ARMCPU=y
+CONFIG_XNU_BOOT_PROGRESS=y
+CONFIG_XNU_DT_PANIC_REGION=y
+CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a -Wl,-force_load,{tree}/build/rmx1901-windows/libRmx1901Windows.a"
+CONFIG_XNU_RMX1901_ROOT_WINDOWS=y
+CONFIG_XNU_NATIVE_UFS=n
+CONFIG_XNU_NATIVE_AES=n
+CONFIG_XNU_NATIVE_VIRTIO_BLOCK=n
+CONFIG_XNU_NATIVE_RAM_BLOCK=n
+CONFIG_XNU_NATIVE_MOBILE_DISPLAY=n
+CONFIG_XNU_NATIVE_LEGACY_DISPLAY=n
+CONFIG_XNU_ARMVIRT_PLATFORM=n
+# m13 KA probe: every kernel abort was __bcopyin+0x34 on a user VA with
+# esr=9600000f (permission fault L3) and 45 million retries, i.e. PAN is set on
+# this Kryo 360 (ARMv8.2) but the kernel was built without PAN support, so
+# user_access_enable() was a no-op and no copyin could ever touch user memory.
+CONFIG_XNU_NATIVE_PAN=y
+CONFIG_XNU_SOURCE_MOCKFS=n
+CONFIG_XNU_TRUST_CACHE_RUNTIME=y
+# sirius (same SoC, same 21H461 IPSW, known to reach execve activate 0) builds
+# this off. Leave it off until a build with it on is proven to add something.
+CONFIG_XNU_NATIVE_CS_HASH_CACHE=n
+CONFIG_XNU_SHENG_PMGR=1
+
+---- XNU_* the kernel script sees ----
+XNU_BOOT_PROGRESS=1
+XNU_CRYPTO_BOOTSTRAP=prelinked
+XNU_NATIVE_AES=0
+XNU_NATIVE_ARCH_TIMER=1
+XNU_NATIVE_CS_HASH_CACHE=0
+XNU_NATIVE_LEGACY_DISPLAY=0
+XNU_NATIVE_MOBILE_DISPLAY=0
+XNU_NATIVE_PAN=1
+XNU_NATIVE_RAM_BLOCK=0
+XNU_NATIVE_UFS=0
+XNU_NATIVE_VIRTIO_BLOCK=0
+XNU_SOURCE_CORECRYPTO14=1
+XNU_SOURCE_MOCKFS=0
+XNU_SOURCE_PTHREAD=1
+---- archives in build order ----
+Traceback (most recent call last):
+  File "/home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/tools/gate-probe.py", line 87, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device/tools/gate-probe.py", line 37, in main
+    for kind, entry in archive_plan(ctx):
+                       ~~~~~~~~~~~~^^^^^
+  File "/home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/core/scripts/unixnu/kernel.py", line 152, in archive_plan
+    add_component(entry[len('component:'):])
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/core/scripts/unixnu/kernel.py", line 136, in add_component
+    raise Error(f'[kernel] archives: component {identifier} is not selected')
+unixnu.util.Error: [kernel] archives: component ArmDTPlatform is not selected

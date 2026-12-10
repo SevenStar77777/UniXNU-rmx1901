@@ -31,8 +31,8 @@ jobs:
       - name: Copy the artifact into a release
         run: |
           set -euo pipefail
-          run_id="${{ github.event.inputs.run_id || '46250325620' }}"
-          art="${{ github.event.inputs.artifact || 'rmx1971-xnu-1' }}"
+          run_id="${{ github.event.inputs.run_id || '48638814553' }}"
+          art="${{ github.event.inputs.artifact || 'unixnu-rmx1901-logs-1' }}"
           echo "run=$run_id artifact=$art"
           rm -rf /tmp/art && mkdir -p /tmp/art
           gh run download "$run_id" --repo "$REPO" -n "$art" -D /tmp/art

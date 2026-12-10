@@ -1,11 +1,18 @@
-# Kernel configuration of the rmx1901 image: the official owner storage chain, RAM-backed.
+# Kernel configuration of the rmx1901 image: the official owner storage chain.
 #
 # The chain the fork's baseline gates enforce, copied from the sibling SDM710 board (sheng,
 # same iPadOS 17.7.11 / 21H461 image) which boots it on real hardware:
 #   AES -> RAM block -> Virtio transport -> verified root probe -> audit -> trust
 #   -> cache mount -> cache startup -> boot manifest -> scratch Data mount.
-# NATIVE_UFS stays off: ShengUfs wedged the bus on this board (chain31) and the Data seed
-# is served from RAM, so the UFS transport is not on the path.
+#
+# chain35 turned NATIVE_UFS back on. The realme X carries UFS 2.1 (realme's own spec sheet,
+# not eMMC), so the sirius SDM710 recipe - an SDCC1 eMMC driver publishing the GPT - cannot
+# serve this board; the only block transport that can publish the userdata partition here is
+# the UFS one. Without it nothing ever publishes userdata, which is why the Data volume can
+# never mount: there is no IOMedia to match the seed against, and the seed is rejected with
+# EFTYPE instead of being read. chain31 saw ShengUfs wedge the bus on this board, so this
+# build exists to find the wedge point with the real driver in the image (NATIVE_UFS=y, no
+# stub in front of the store reads) rather than to guess at it again through the mount path.
 
 CONFIG_XNU_BUILD_ARCHIVES=y
 CONFIG_XNU_SOURCE_CORECRYPTO14=y
@@ -17,7 +24,7 @@ CONFIG_XNU_DT_PANIC_REGION=y
 CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
 CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a -Wl,-force_load,{tree}/build/rmx1901-windows/libRmx1901Windows.a"
 CONFIG_XNU_RMX1901_ROOT_WINDOWS=y
-CONFIG_XNU_NATIVE_UFS=n
+CONFIG_XNU_NATIVE_UFS=y
 CONFIG_XNU_NATIVE_AES=y
 CONFIG_XNU_NATIVE_VIRTIO_BLOCK=y
 CONFIG_XNU_NATIVE_RAM_BLOCK=y

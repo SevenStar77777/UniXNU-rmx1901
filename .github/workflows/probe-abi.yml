@@ -11,7 +11,7 @@ permissions:
 jobs:
   probe:
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -19,8 +19,13 @@ jobs:
         run: |
           set -euo pipefail
           git clone -q --depth 1 https://github.com/UniXNU/UniXNU.git ux
-          ( cd ux && git submodule update -q --init --depth 1 kits/XnuPrelink )
+          ( cd ux && git submodule update -q --init --depth 1 )
           git clone -q --depth 1 "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" device
+      - name: fetch the module sources
+        run: |
+          set -euo pipefail
+          cd ux
+          ./unixnu fetch -D ../device --os ipados-17.7.11-21H461 || ./unixnu fetch -D ../device
       - name: extract the 21H461 kernelcache
         run: |
           set -euo pipefail
@@ -73,7 +78,6 @@ jobs:
         run: |
           set +e
           mkdir -p pub && cp scan.txt pub/scan.txt
-          git -C device fetch -q origin
           git -C device checkout -q -B abi
           git -C device add -f pub/scan.txt
           git -C device -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "probe: 21H461 usb abi scan"

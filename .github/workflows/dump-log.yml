@@ -13,7 +13,7 @@ permissions:
 
 env:
   # space separated run ids; "latest" = newest kernel run
-  RIDS: "48619242726 48616730670"
+  RIDS: "48616730670"
 
 jobs:
   dump:
@@ -40,19 +40,18 @@ jobs:
             unzip -q -o rl.zip -d d
             echo "---- files ----" >> out.txt
             find d -type f -printf '%f\n' | sort >> out.txt
-            F=$(ls d/*/*Build*kernel*.txt 2>/dev/null | head -1)
+            K=$(ls d/*/*Build*kernel*.txt 2>/dev/null | head -1)
+            P=$(ls d/*/*Build*payload*.txt 2>/dev/null | head -1)
             echo "---- undefined blocks ----" >> out.txt
-            grep -n -A60 "Undefined symbols" "$F" | cut -c1-200 >> out.txt
-            echo "---- compiler errors ----" >> out.txt
-            grep -n -B6 -A14 " error: " "$F" | tail -120 | cut -c1-200 >> out.txt
-            echo "---- rc lines ----" >> out.txt
-            grep -n "failed (" "$F" | tail -20 | cut -c1-200 >> out.txt
-            echo "---- kernelcache ----" >> out.txt
-            grep -rn "kernelcache" d | cut -c1-1500 | head -30 >> out.txt
+            grep -n -A60 "Undefined symbols" "$K" | cut -c1-200 >> out.txt
+            echo "---- last link failures ----" >> out.txt
+            grep -n -B20 "symbol(s) not found" "$K" | tail -60 | cut -c1-200 >> out.txt
+            echo "---- payload tail ----" >> out.txt
+            tail -80 "$P" | cut -c1-250 >> out.txt
             echo "---- each log tail ----" >> out.txt
-            for G in $(find d -type f -name '*.txt' | sort); do
+            find d -type f -name '*.txt' | sort | while IFS= read -r G; do
               echo "== $G ==" >> out.txt
-              tail -50 "$G" | cut -c1-400 >> out.txt
+              tail -12 "$G" | cut -c1-250 >> out.txt
             done
           done
           exit 0

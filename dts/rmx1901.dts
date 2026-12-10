@@ -12,6 +12,28 @@
 		device_type = "memory";
 		reg = <0x1 0x00000000 0x0 0x7e2c0000>;
 	};
+
+	/*
+	 * UFS 2.1 host controller; LUN 0 carries the GPT with userdata.
+	 *
+	 * This is the one thing the storage bring-up was missing. The SoC dtsi
+	 * describes only cpus/psci/gic, so no platform device existed at
+	 * 0x1d84000 and every driver that touched the controller -- the official
+	 * ShengUfs inspect path included -- read an unmapped physical address,
+	 * took an SError and let the watchdog reset the board inside a second.
+	 *
+	 * Deliberately absent: a gcc node at 0x100000. The arm-io window is the
+	 * lowest address of the nodes carrying unixnu,adt-name aligned down to
+	 * 16 MiB, so a node there would move the SoC base from 0x17000000 to
+	 * 0x100000 and shift every register offset in the kernel. The clock
+	 * controller is reached as an offset of that base instead.
+	 */
+	ufshc: ufshc@1d84000 {
+		unixnu,adt-name = "ufshc";
+		compatible = "qcom,sdm710-ufshc", "qcom,ufshc", "jedec,ufs-2.0";
+		reg = <0x0 0x1d84000 0x0 0x3000>;
+		status = "okay";
+	};
 };
 
 /* Eight Kryo 360 cores: 2x Cortex-A75 + 6x Cortex-A55 */

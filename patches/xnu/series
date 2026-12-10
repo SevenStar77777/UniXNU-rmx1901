@@ -130,3 +130,9 @@ zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m135-flags-word.patch
 
 # m136: print the apfs vfsops the mount actually goes through. See the patch header.
 zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch
+
+# chain35: the ShengUfs archive now defines the same dashboard counters (native_ufs_*), and
+# the link died with "9 duplicate symbols" between bsd/DEVELOPMENT/sweet_ufs.o and
+# build/sheng-ufs/libShengUfs.a[2](NativeUfs.o). sweet_ufs.c keeps its copies weak so the
+# driver's strong definitions win. Applies last: it edits the file sweet-ufs-root.patch creates.
+zzzzzzzzzzzzzzzzzzzzz-rmx1901-sweet-ufs-weak.patch

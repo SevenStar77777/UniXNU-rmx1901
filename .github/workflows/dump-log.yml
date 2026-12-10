@@ -13,7 +13,7 @@ permissions:
 
 env:
   # space separated run ids; "latest" = newest kernel run
-  RIDS: "48622240915 48621560254"
+  RIDS: "48621560254"
 
 jobs:
   dump:
@@ -34,26 +34,19 @@ jobs:
               RID=$(curl -sL -H "$AUTH" "$API/actions/workflows/unixnu-kernel.yml/runs?per_page=1&branch=main" | python3 -c 'import sys,json;print(json.load(sys.stdin)["workflow_runs"][0]["id"])')
             fi
             echo "########## run $RID ##########" >> out.txt
-            curl -sL -H "$AUTH" "$API/actions/runs/$RID/logs" -o rl.zip
-            ls -l rl.zip >> out.txt
+            code=$(curl -sL -H "$AUTH" -w '%{http_code}' "$API/actions/runs/$RID/logs" -o rl.zip)
+            echo "http=$code size=$(stat -c %s rl.zip)" >> out.txt
+            head -c 200 rl.zip >> out.txt
             rm -rf d; mkdir -p d
-            unzip -q -o rl.zip -d d
+            unzip -q -o rl.zip -d d 2>>out.txt
             echo "---- files ----" >> out.txt
             find d -type f -printf '%f\n' | sort >> out.txt
-            K=$(ls d/*/*Build*kernel*.txt 2>/dev/null | head -1)
-            P=$(ls d/*/*Build*payload*.txt 2>/dev/null | head -1)
-            echo "---- undefined blocks ----" >> out.txt
-            grep -n -A60 "Undefined symbols" "$K" | cut -c1-200 >> out.txt
-            echo "---- last link failures ----" >> out.txt
-            grep -n -B20 "symbol(s) not found" "$K" | tail -60 | cut -c1-200 >> out.txt
-            echo "---- payload tail ----" >> out.txt
-            tail -80 "$P" | cut -c1-250 >> out.txt
             echo "---- errors ----" >> out.txt
-            grep -rn -E "##\[error\]|unixnu: |Traceback|FAILED|not found|No such file" d | cut -c1-400 | head -40 >> out.txt
+            grep -rn -E "##\[error\]|unixnu: |Traceback|FAILED|No such file|not found|::error::" d | cut -c1-400 | head -60 >> out.txt
             echo "---- each log tail ----" >> out.txt
             find d -type f -name '*.txt' | sort | while IFS= read -r G; do
               echo "== $G ==" >> out.txt
-              tail -12 "$G" | cut -c1-250 >> out.txt
+              tail -25 "$G" | cut -c1-250 >> out.txt
             done
           done
           exit 0

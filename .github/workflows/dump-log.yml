@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      RIDS: "48633509360"
+      RIDS: "48627218421"
     steps:
       - name: pull every log of the run
         run: |
@@ -31,9 +31,10 @@ jobs:
             rm -rf /tmp/logs && mkdir -p /tmp/logs
             unzip -q -o /tmp/log.zip -d /tmp/logs 2>/dev/null || echo 'unzip failed' | tee -a $out
             find /tmp/logs -type f | wc -l | tee -a $out
+            grep -h -n -E 'Rmx19(01|71)[A-Za-z]*\.cpp|kits/|package/.*\.cpp|libShengPlatformPower' -r /tmp/logs >> $out 2>/dev/null || true
             for f in $(find /tmp/logs -type f); do
               echo "-- $f" >> $out
-              tail -n 40 "$f" >> $out 2>/dev/null || true
+              tail -n 8 "$f" >> $out 2>/dev/null || true
             done
           done
           mkdir -p log

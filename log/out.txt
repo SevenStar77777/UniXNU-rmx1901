@@ -1,0 +1,7 @@
+== run 48638814553
+UniXNU kernel for rmx1901 completed failure
+== jobs
+build => cancelled | 
+== failed lines
+no failed log
+== error grep

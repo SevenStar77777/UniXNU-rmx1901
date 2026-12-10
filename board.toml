@@ -14,27 +14,24 @@ kit = "rmx1901"
 # The official owner storage chain, the way the sibling SDM710 board carries it:
 # SoftwareAES for the qualified block crypto, VirtioMmioBlock as the transport the
 # audit/trust gates require, RamBlock as the RAM seed carrier for the scratch Data
-# volume, VerifiedRoot for the owner root binding.
+# volume, VerifiedRoot for the owner root binding, ShengUfs for the UFS host.
 #
-# The realme X carries UFS 2.1 (spec sheet and stock device tree: qcom,sdm845-qmp-ufs-phy
-# on &ufs_mem_phy), so the sirius SDM710 recipe (an SDCC1 eMMC driver) cannot serve it.
-# This board's own UFS read path is bsd/dev/sweet_ufs.c (patches/xnu/
-# sweet-ufs-root.patch): it maps ufshc@1d84000, takes the host over from the bootloader,
-# reads the GPT and resolves userdata -- native_ufs_root_step=3 on the p165 panel is set
-# only after all of that succeeded.
+# chain37: the device-local read driver (bsd/dev/sweet_ufs.c, patches/xnu/
+# sweet-ufs-root.patch) and its SHNGROOT window publisher are out of the series.
+# NativeUfs (build/sheng-ufs/libShengUfs.a) now owns the controller, the GPT/window
+# parse and the userdata publication, the way it does on sheng -- whose own
+# ipados-17.7.11-21H461 profile is the same OS profile this board builds for.
 #
-# Its only job in the official model is to publish that partition as a block device.
-# XNU then picks up the volumes through the partition scheme (root-matching by the
-# OS-window UUID), and the oneshot is what /private/var uses: the Data volume comes
-# from the seed ramdisk in the payload, never from a mount of the UFS partition
-# itself. See https://unixnu.com/zh/concepts/userdata (Data 卷) and the payload
-# kernel arguments data-persist / log-reserve / data-fua below.
+# Its only job is to publish userdata as a block device. XNU then picks up the
+# volumes through the partition scheme (root-matching by the OS-window UUID), and
+# the oneshot is what /private/var uses: the Data volume comes from the seed ramdisk
+# in the payload, never from a mount of the UFS partition itself. See
+# https://unixnu.com/zh/concepts/userdata (Data 卷) and the payload kernel arguments
+# data-persist / log-reserve / data-fua below.
 #
-# ShengUfs is selected so its archive is built and measurable, but
-# CONFIG_XNU_NATIVE_UFS stays off in configs/rmx1901_defconfig: selecting it puts
-# libShengUfs.a in the link, where its native_ufs_* counters collide with the ones
-# sweet_ufs.c defines (nine duplicate symbols). Its SM8550 clock windows are also the
-# wrong ones for this SoC (SDM710 gates at 0x7700c / 0x82024, SM8550 at 0x77018 / 0x770e4).
+# ShengUfs's clock table (GccUfs.h) is still the SM8550 transcription and reads only:
+# this board gates UFS at 0x7700c / 0x82024, SM8550 at 0x77018 / 0x770e4 (Linux
+# gcc-sdm845.c enable_reg, SDM710 shares the SDM845 UFS clock tree).
 [components]
 include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "SoftwareAES", "VirtioMmioBlock", "RamBlock", "VerifiedRoot", "ShengUfs"]
 
@@ -67,8 +64,7 @@ archives = [
   "component:RamBlock",
   # The UFS host, catalog recipe: the component build compiles NativeUfs into
   # build/sheng-ufs, the exact directory build-xnu-4k-baseline.sh line 631 expects for
-  # XNU_NATIVE_UFS=1 (build/sheng-ufs/libShengUfs.a). The archive is built and not linked
-  # while the flag is off; it is the carrier for the SDM710 port, not the current path.
+  # XNU_NATIVE_UFS=1 (build/sheng-ufs/libShengUfs.a). chain37 links it.
   "component:ShengUfs",
   "build-rmx1901-storage-bindings.py --component RamBlock --directory build/ram-block",
   "build-rmx1901-storage-bindings.py --component VirtioMmioBlock --directory build/virtio-mmio-block",
@@ -132,19 +128,21 @@ kernel_args = [
   "rmx1901-root-windows=1",
   "rmx1901-allow-unverified=1",
   "offline-apfs-load=1",
+  "-apfs_shared_datavolume",
+  "native-ufs-root=1",
   # Data now follows the official model instead of the device-local device.
   # The Data disk is the seed ramdisk carried in the payload (PackedRAMDisk, declared
-  # in [payload.adt] below); data-persist=1 only validates the store window at the tail
-  # of the userdata partition, log-reserve keeps the last 1024 MiB clear of it, and
-  # data-fua=1 makes the store write-through once it is opened. Nothing here touches
-  # the UFS partition: the native block driver publishes userdata, the partition scheme
-  # publishes its volumes, and Data comes from the seed.
+  # in [payload.adt] below); data-persist=2 writes the store window at the tail of the
+  # userdata partition, log-reserve keeps the last 1024 MiB clear of it, and data-fua=1
+  # makes the store write-through once it is opened. Nothing here touches the UFS
+  # partition: NativeUfs publishes userdata, the partition scheme publishes its volumes,
+  # and Data comes from the seed.
   #
   # rmx1901-data-volume=1 is deliberately NOT passed any more. That switch gated the
   # m119/m120 sweep in bsd_init(), which mounted APFS straight off /dev/ufsdata0 -- a
   # path that does not exist in the official model and whose every attempt answered
   # EFTYPE(79): DM=4/9002bbcf.
-  "data-persist=1",
+  "data-persist=2",
   "log-reserve=1024",
   "data-fua=1",
   # From the sirius (SDM710) bring-up: load /sbin/launchd directly in DEVELOPMENT
@@ -155,7 +153,7 @@ kernel_args = [
   # errno 8 on the launchdsuffix=release path). rmx1901-skip-exec-policy.patch
   # records the answer and lets the image run when this arg is set.
   "rmx1901-skip-cs=1",
-  "sheng-build-tag=rmx1901-m9",
+  "sheng-build-tag=rmx1901-nufs1",
 ]
 
 [payload.adt]

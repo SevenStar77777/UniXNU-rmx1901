@@ -4,12 +4,12 @@
 #   AES -> RAM block -> Virtio transport -> verified root probe -> audit -> trust
 #   -> cache mount -> cache startup -> boot manifest -> scratch Data mount.
 #
-# chain35 tried CONFIG_XNU_NATIVE_UFS=y and it does not link yet: selecting ShengUfs puts
-# build/sheng-ufs/libShengUfs.a in the link, and its nine native_ufs_* counters collide with
-# the ones bsd/dev/sweet_ufs.c defines. The fix (a weak redefinition, chains35 tentative
-# patch) is written but unproven, so the flag goes back off until it is proven on a tree
-# that already builds; a red main tree costs thirteen minutes per attempt and teaches
-# nothing. The board is UFS 2.1 and the missing piece is a real UFS host, not this flag.
+# chain37: NativeUfs is on. The duplicate-symbol wall of chain35 was the device-local
+# read driver (bsd/dev/sweet_ufs.c, now out of the series); ShengUfs supplies the host,
+# the GPT/window parse and the userdata publication itself. Its clock table is still the
+# SM8550 transcription (GccUfs.h) and reads only -- this board gates UFS at 0x7700c/0x82024
+# instead of 0x77018/0x770e4, so a refusal here is expected to be a status read, not a bus
+# fault: the host range 0x1d84000/0x3000 now exists as a platform device in dts/rmx1901.dts.
 
 CONFIG_XNU_BUILD_ARCHIVES=y
 CONFIG_XNU_SOURCE_CORECRYPTO14=y
@@ -21,7 +21,7 @@ CONFIG_XNU_DT_PANIC_REGION=y
 CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
 CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a -Wl,-force_load,{tree}/build/rmx1901-windows/libRmx1901Windows.a"
 CONFIG_XNU_RMX1901_ROOT_WINDOWS=y
-CONFIG_XNU_NATIVE_UFS=n
+CONFIG_XNU_NATIVE_UFS=y
 CONFIG_XNU_NATIVE_AES=y
 CONFIG_XNU_NATIVE_VIRTIO_BLOCK=y
 CONFIG_XNU_NATIVE_RAM_BLOCK=y

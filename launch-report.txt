@@ -1,5 +1,7 @@
 launch=null
 steps=kernel payload
 pre_bytes=4372
-run_id=48559929708
-conclusion=failure
+run_id=48564276318
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52707328 sha=4269a9206a64fdbf08a91e4d71b714ab3722d812ce4e4b8f7ee67372de79ebc1
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-48564276318

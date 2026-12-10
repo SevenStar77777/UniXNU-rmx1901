@@ -1,6 +1,138 @@
-# chain35: selecting the ShengUfs component made the kernel link apply the UFS archive
-# (build/sheng-ufs/libShengUfs.a) and then die on nine native_ufs_* symbols that our
-# bsd/dev/sweet_ufs.c defines too. This entry was meant to make those weak, but the patch
-# has not been proven to apply yet, so it is out of the series until it is: a red main
-# tree costs thirteen minutes per attempt and buys nothing.
+# Round 12: decmpfs type 4 is zlib (the stream lives in the resource fork), and the
+# prelinked AppleFSCompression fetch returns ENOMEM on this board, so this
+# registers our own type 4 decompressor over it. First in the list because its
+# hunks are minimal-context (U0) and must land on the pristine decmpfs.c.
+rmx1901-decmpfs-type4-zlib.patch
+# 12ae: must come immediately after the carrier, it edits the file
+# the carrier creates.  No VNOP_READ on the compressed vnode, resource
+# fork through xattr then named stream, kmem_alloc, rows after exec.
+zzzzz-rmx1901-12ae-fetch.patch
+# 12af: the 12ae panel shows the fork is real (sz 223318, got 223318,
+# nonzero 222394) and its first bytes are 00 00 01 00, i.e. a resource
+# fork header, so the zlib stream does not start at 0..16.  This parses
+# the header, scans three 64 byte windows, then tries bare deflate.
+zzzzzz-rmx1901-12af-rsrc-offset.patch
+# 12ag: the 12af panel shows the fork header (d 256, m 223268, dl 223012),
+# so the data area at 256 starts with its own length + offset pair and
+# the payload sits behind it.  Read that pair, scan there, then sweep.
+zzzzzzz-rmx1901-12ag-fork-walk.patch
+# 12ah: decmpfs type 4 keeps its payload in the resource fork as a chunked stream -- a chunk table, then independent zlib streams of at most 64 KiB of output each -- so no single inflate over the whole fork can ever end with usz bytes, at any offset, with any windowBits, which is why every round since 12v came back Z_DATA_ERROR.
+# rmx_chunks() walks the streams instead: inflate one to its end, continue at the byte right after it (tolerating up to 16 bytes of padding or a length prefix), stop once usz bytes are out.  A single continuous stream is just a walk of one chunk, so this also covers the old case.
+# New probe row: rmxN ck<chunks> tot<bytes> oz<zlib errno>.
+zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+# 12ai: the chunk table was read off the real volume, not guessed.  In userdata-root.img the exact fork the panel reports (223318 bytes, data 256 / 223012) reads: +256 u32 BE 223012, +260 u32 LE 9, +264 9x(u32 LE off, u32 LE len) with offsets relative to +260, first stream at +336, blocks exactly back to back.
+# The nine lengths sum to 223012 and the nine blocks inflate to 561856 bytes starting cf fa ed fe -- a 64 bit Mach-O.  So the payload is plain per-block zlib and nothing has to be discovered at runtime: walk the table, hand inflate exactly len bytes per block, append.
+# 12ah got ck1 tot65536 oz-3: the first block at 336 decoded to a full 64 KiB and the stream chaining after it failed, which is why the table is used instead.  New probe row: rmxP tb<count> ok<blocks> tot<bytes> bad<first failing block>.
+zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+# 12ai used t0_off, a variable that 12af/12ag deleted, so the 12ai build died undeclared. This fixes the probe value to base+4+entries[0].off (336 on the real fork).
+zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+# 12aj boot reached dyld (usz937056), so launchd decoded; but the panel keeps 6 stage rows and one fetch burned 6, so the result rows were evicted. This makes one fetch cost 2 rows and probe_rows 1 row.
+zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+# 12ak boot decoded dyld 15/15 chunks to exactly 937056 bytes (e0), so launchd and dyld both come out of the type-4 path now, yet the panel still stops after a dyld fetch, reports lost=4 and never shows an exec verdict.
+# 12al prints a fetch row only when it fails and has kern_exec call rmx1901_note_exec(error), so the panel should end with one rmxZ e<err> last <file> usz<n> row.
+zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+# chain31: the official ShengUfs stack is out of the link again -- every register read
+# in its inspect() path (and our own read-only peek) wedged this board's bus and the
+# watchdog reset it inside one second, three images in a row, while the same kernel
+# without that argument ran on to the bsd_init mountroot verdict at t=50..62s.  The
+# device-local read driver and its SHNGROOT window publisher are therefore back, in
+# this order (the publisher needs the primitives the driver exports).
+sweet-ufs-root.patch
+zzz-rmx1901-window-personality.patch
+# Fine-grained boot_progress_stage probes around bsd_init()'s VFS_ROOT path.
+zzza-rmx1901-vfsroot-probes.patch
+# Trust-cache runtime bring-up, ported from 57UU/UniXNU-sirius (same SDM710).
+# The ARM64/BCM2837 profile compiles trust_cache_runtime_init() out unless
+# XNU_NATIVE_TRUST_CACHE is passed; without the call the bundle in the payload
+# is never loaded and /sbin/launchd exec fails with errno 8 (ENOEXEC).
+rmx1901-trust-cache-guard.patch
+rmx1901-trust-cache-init.patch
+# Synchronous execve trace, mirrored into the boot panel's row 5.
+rmx1901-exec-panel.patch
+# AMFI exec-policy bypass, ported from 57UU/UniXNU-sirius (same SDM710).
+rmx1901-skip-exec-policy.patch
+# Post-exec userland TLB fix, ported from 57UU/UniXNU-sirius.
+rmx1901-post-exec-tlb-flush.patch
+# Diagnostic: paint the first four header bytes of /sbin/launchd after exec.
+rmx1901-launchd-magic-probe.patch
+# Diagnostic: is the zero in the vnode data or in the read buffer.
+rmx1901-launchd-read-probe.patch
+# Diagnostic: which layer turns /sbin/launchd into zeros (vnode flags + xattr size).
+rmx1901-decmpfs-state-probe.patch
+# Round 10: runtime kmod load stays disabled; the prelinked registration stands.
+rmx1901-decmpfs-result-probe.patch
+# Round 12ac: the 12z boot printed no decmpfs row at all and the launchd read
+# returned EIO, so this prints, from validate() -- the first of our functions the
+# decmpfs layer calls -- the header it was handed and the com.apple.decmpfs size
+# the same vnode reports. A rmxV row proves the type 4 path is alive; no row proves
+# the read never reaches decmpfs.
+zzzz-rmx1901-12ac-validate.patch
+# 12al landed too early: its kern_exec hunk expects the file after rmx1901-exec-panel has already put the enter/OK lines in, so the 12al kernel run died at "error: patch failed: bsd/kern/kern_exec.c:7141".
+# The zlib half is harmless there and stays where it is; this one carries only the kern_exec half and lands after exec-panel, which is the only position where that context exists.
+zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
+# 12am asks one question the 12al2 panel could not: has pid 1 ever been interrupted in EL0 (user mode)? The panel now counts pid 1 IRQ samples by privilege on row 24 (u=EL0, k=EL1, lastu=the last EL0 pc) and this patch tags the rmxZ row with v12am so a photograph names its own image.
+zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
+zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+# chain22: the prelinked AppleFSCompression kext re-registers type 4 on every
+# resource match and its caller printed CMP_Type4 failed 17 about two thousand
+# times per second, which flushed msgbuf. An already-installed type counts as
+# success here and the type-4 resource publish is gone, so the kext is never
+# pulled back in. The tag reads rmxZ1q22.
+zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
+# m27: the built vfs_mountroot() prologue in k46 is byte-identical to k45, so the
+# counter patch never reached the tree: the build resolves patches/xnu/series, and
+# a file that is only present as a patch is not applied. Appended here instead; the
+# glob order is untouched, so the 16b gate still passes.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m25-mountroot-count.patch
+# m28: row 47 already reads mr=1/1 with no retry, so bdevvp() and the mount are settled and
+# the open question is which file system took it. This writes the mounted root vnode's
+# f_fstypename into the weak panel buffer, so "vfs=(unset)" should become "vfs=apfs" or
+# whatever actually mounted, and any name at all proves bsd_init() passed VFS_ROOT.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m28-rootfs-name.patch
+# m31: m30 reads r=e-1 with a=b=202 and i=0, so pid 1 entered sysctl and never came back
+# while exit1()/exit1_internal() stayed 0. This decodes the MIB out of the kernel copy of
+# the arguments, so row 44 names the knob the loader is stuck on instead of a guess.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m31-p1-sysctl-mib.patch
+# m32: the m31 shot gave c=4 with m=0.0.0, so copyin either failed or the argument slot lies.
+# Keep copyin's return, the raw name pointer and a fourth MIB word; k=0 with a sane p means the
+# MIB is genuinely zeros, k=14 means the copy faulted and the ABI is fine.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m32-p1-sysctl-copyerr.patch
+# m33: m32 came back k=0 with a MIB of 102.101.118.100 (the ASCII letters "fevd"), so the
+# syscall argument slots are not a valid MIB at all. Stop decoding the slots and record what
+# sysctl() itself sees: its own copyin result, the MIB it read, and the stage it reached.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m33-p1-sysctl-stage.patch
+# m34: m33 parks at stage 3 (inside userland_sysctl) while the MIB is junk, so the walk
+# should have returned ENOENT instantly. sysctl_root() grabs sysctl_geometry_lock first --
+# count how far into it pid 1 gets and snapshot the lock word.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m34-p1-sysctl-geom-lock.patch
+# m35: m34 read g=8 q=8 h=8 w=33000000 -- every entry got the geometry lock and finished the
+# iterator setup, so the stall is deeper in: the oid walk, the matched leaf, the MACF check or
+# the handler. Breadcrumbs 1..11 through sysctl_root plus the matched leaf name.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m35-p1-sysctl-walk.patch
+# m61: m60b put dyld's own abort on the panel and it says "no dyld cache" without saying why, so
+# count what pid 1 actually asks the VFS for: every user-space lookup it makes, and the newest
+# three paths that name dyld. a/n on row 30 answer "did dyld look at all" before anything else.
+zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m61-namei-trace.patch
+# m120: the m119 file below was never listed here, so no kernel ever carried its four-group sweep -- the m119 panel matched m118 word for word. This entry is the sweep plus the 0xABCD entry stamp and the four errno nibbles, so one boot proves both whether the loop runs and what each attempt answers.
+zzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-00m120-sweep-proof.patch
+
+# m124: bdevsw d_psize must answer the sector size, not the sector count -- spec_read() refuses any device whose v_specsize exceeds PAGE_SIZE, which is the EINVAL(22) the m123 probe measured and the reason apfs could not read the Data container at all.
+zzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m124-dev-psize.patch
+
+# m125: the m124 fix proved the device layer reads; the DM did not move, so this samples the blocks apfs actually visits -- checkpoint superblock 6 and the volume superblocks at 373/379 -- through the same vn_rdwr path, so the panel says whether 79 is a misread or a verdict.
+zzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m125-block-probe.patch
+
+# m126: m125 read the container blocks apfs visits but its printf never reached the panel; this parks the three errnos and the block-373 magic in the row-24 DEV slots instead.
+zzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m126-row-slots.patch
+
+# m135: the mount flags word, written where mount_common leaves it. See the patch header.
+zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m135-flags-word.patch
+
+# m136: print the apfs vfsops the mount actually goes through. See the patch header.
+zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch
+
+# chain35: the ShengUfs archive defines the same native_ufs_* counters as bsd/dev/sweet_ufs.c,
+# and the link died with "9 duplicate symbols". The weak-counter patch is written but not yet
+# proven to apply, so it stays out of the series: a red tree costs thirteen minutes per attempt.
+# Add the line below once it has been run once on a tree that already builds.
 # zzzzzzzzzzzzzzzzzzzzzz-rmx1901-sweet-ufs-weak.patch

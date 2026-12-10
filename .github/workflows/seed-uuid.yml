@@ -1,17 +1,16 @@
-name: rmx1901 data seed UUID
+name: data seed uuid
 
-# The kernel binds the Data lookup at compile time: scripts/build-xnu-4k-baseline.sh
-# reads the scratch APFS volume UUID out of --data-ramdisk and writes it into
-# build/xnu/owner-data-volume.h as XNU_OWNER_DATA_VOLUME_UUID; the board defconfig
-# has to carry the same value in CONFIG_XNU_OWNER_DATA_VOLUME_UUID. So the seed is
-# inspected once, on a host that can read APFS (diskutil), and the UUID is recorded
-# next to it. This job needs the 1 MiB packed seed, not the IPSW.
+# The kernel binds the scratch Data lookup at compile time: build-xnu-4k-baseline.sh writes
+# the seed's APFS volume UUID into build/xnu/owner-data-volume.h, and the defconfig has to
+# carry the same value. So the seed is inspected once by diskutil, the only implementation
+# that agrees with what the kernel will see, and the answer is committed back here.
+# Needs the 1 MiB packed seed from the release, not the IPSW.
 
 on:
-  workflow_dispatch:
   push:
     paths:
       - uuid-go.txt
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -33,79 +32,29 @@ jobs:
       - name: Fetch the DarwinBoot submodule
         run: |
           set -uo pipefail
-          {
-            cd core
-            git submodule update --init drivers/DarwinBoot
-            ls drivers/DarwinBoot/Test/packed_ramdisk.py
-          } 2>&1 | tee -a "$RUNNER_TEMP/report.txt"
+          cd core
+          git submodule update --init --depth 1 drivers/DarwinBoot
+          ls drivers/DarwinBoot/Test/packed_ramdisk.py
 
       - name: Download the published seed
         run: |
           set -uo pipefail
-          {
-            URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/data-seed-21H461/data.dbr"
-            echo "== seed $URL"
-            curl -fL --retry 3 -o "$RUNNER_TEMP/data.dbr" "$URL"
-            ls -l "$RUNNER_TEMP/data.dbr"
-            shasum -a 256 "$RUNNER_TEMP/data.dbr"
-          } 2>&1 | tee -a "$RUNNER_TEMP/report.txt"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/data-seed-21H461/data.dbr"
+          echo "seed $URL"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/data.dbr" "$URL"
+          ls -l "$RUNNER_TEMP/data.dbr"
+          shasum -a 256 "$RUNNER_TEMP/data.dbr"
 
-      - name: Expand the packed seed to a raw image
+      - name: Read the APFS identities
         run: |
           set -uo pipefail
-          {
-            cd core
-            python3 - "$RUNNER_TEMP/data.dbr" "$RUNNER_TEMP/data.raw" <<'PY'
-import sys
-sys.path.insert(0, 'drivers/DarwinBoot/Test')
-import packed_ramdisk
-from pathlib import Path
-blob = Path(sys.argv[1]).read_bytes()
-logical, extents = packed_ramdisk.regions(blob)
-print('logical', logical, 'extents', len(extents), 'data', sum(len(d) for _, d in extents))
-out = Path(sys.argv[2]).open('wb')
-out.truncate(logical)
-for offset, data in extents:
-    out.seek(offset)
-    out.write(data)
-out.close()
-PY
-            ls -l "$RUNNER_TEMP/data.raw"
-          } 2>&1 | tee -a "$RUNNER_TEMP/report.txt"
-
-      - name: Read the APFS volume identities
-        run: |
-          set -uo pipefail
-          {
-            disk=$(hdiutil attach -readonly -nobrowse "$RUNNER_TEMP/data.raw" | awk '/Apple_APFS/ {print $1; exit}')
-            echo "== attached $disk"
-            diskutil apfs list
-            diskutil apfs list -plist > "$RUNNER_TEMP/apfs.plist" || true
-            python3 - "$RUNNER_TEMP/apfs.plist" <<'PY'
-import plistlib, sys
-from pathlib import Path
-plist = plistlib.loads(Path(sys.argv[1]).read_bytes())
-def walk(node, depth=0):
-    if isinstance(node, dict):
-        for key, value in node.items():
-            if key in ('APFSVolumeUUID', 'APFSContainerUUID', 'APFSContainerReference',
-                       'APFSVolumeName', 'APFSVolumeRole', 'APFSVolumeCapacity',
-                       'APFSVolumeUsed', 'APFSVolumeRoleName'):
-                print('{}{}: {}'.format('  ' * depth, key, value))
-            walk(value, depth + 1)
-    elif isinstance(node, list):
-        for item in node:
-            walk(item, depth)
-walk(plist)
-PY
-            [ -n "$disk" ] && hdiutil detach "$disk" || true
-          } 2>&1 | tee -a "$RUNNER_TEMP/report.txt"
+          python3 device/tools/seed-uuid.py --seed "$RUNNER_TEMP/data.dbr" --raw "$RUNNER_TEMP/data.raw" --darwinboot core/drivers/DarwinBoot/Test 2>&1 | tee seed-uuid.txt
 
       - name: Record the answer in the repository
         if: always()
         run: |
           set -uo pipefail
-          cp "$RUNNER_TEMP/report.txt" device/seed-uuid.txt 2>/dev/null || echo "no report" > device/seed-uuid.txt
+          cp seed-uuid.txt device/seed-uuid.txt 2>/dev/null || echo 'no output' > device/seed-uuid.txt
           cd device
           git config user.name seed-bot
           git config user.email seed-bot@users.noreply.github.com

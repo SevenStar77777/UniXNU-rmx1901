@@ -13,7 +13,7 @@ permissions:
 
 env:
   # space separated run ids; "latest" = newest kernel run
-  RIDS: "48622212933"
+  RIDS: "48624878108 48624792867"
 
 jobs:
   dump:

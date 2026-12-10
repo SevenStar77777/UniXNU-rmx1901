@@ -12,7 +12,7 @@ permissions:
   actions: read
 
 env:
-  RID: "48594982556"
+  RID: "48600869293"
 
 jobs:
   dump:
@@ -38,10 +38,10 @@ jobs:
           F=$(ls d/*/*Build*kernel*.txt 2>/dev/null | head -1)
           echo "---- build kernel: first 100 ----" >> out.txt
           head -100 "$F" | cut -c1-320 >> out.txt
-          echo "---- build kernel: last 220 ----" >> out.txt
-          tail -220 "$F" | cut -c1-320 >> out.txt
+          echo "---- build kernel: last 260 ----" >> out.txt
+          tail -260 "$F" | cut -c1-320 >> out.txt
           echo "---- error lines ----" >> out.txt
-          grep -n -E 'error|Error|failed|fatal|ERROR|panic' "$F" | tail -50 | cut -c1-320 >> out.txt
+          grep -n -E 'error|Error|failed|fatal|ERROR|undefined|duplicate' "$F" | tail -60 | cut -c1-320 >> out.txt
           exit 0
       - name: push to the logs branch
         if: always()

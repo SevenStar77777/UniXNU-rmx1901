@@ -4,6 +4,10 @@ name: UniXNU payload volume
 # prelinked kernel from the macOS kernel workflow, and the ADT UniXNU generates from
 # dts/rmx1971.dts -- all in one FAT16 image the size of the vm-system partition.
 #
+# Triggers whenever an input of the volume changes; the kernel comes from the newest
+# successful kernel run unless kernel_run_id says otherwise.
+# Bundle the usb-peek kernel (run 48647286188) into the volume.
+#
 # Why the assembly lives here and not in the kernel workflow: the kernel needs macOS and
 # Xcode, but everything after it is platform independent. The two EFI binaries need EDK II,
 # which builds fine on Linux, and the volume is written with mtools so it is byte-identical
@@ -59,12 +63,6 @@ jobs:
           sudo apt-get install -y -qq build-essential uuid-dev python3 \
             clang lld llvm iasl nasm mtools dosfstools device-tree-compiler
 
-      # EDK II's CLANGPDB toolchain prefixes every tool with CLANG_BIN and names
-      # it without a version: $(CLANG_BIN)clang, $(CLANG_BIN)ld.lld,
-      # $(CLANG_BIN)llvm-objcopy. Ubuntu installs clang and ld.lld unversioned
-      # under /usr/bin but the LLVM utilities versioned, so build one directory
-      # that has all of them under the plain names. Getting this wrong fails as
-      # "/usr/local/bin/clang: not found" one module into the build.
       - name: One directory of unversioned LLVM tools
         run: |
           sudo mkdir -p /usr/local/bin
@@ -97,9 +95,6 @@ jobs:
             https://github.com/UniXNU/UniXNU unixnu-src
           git -C unixnu-src log --oneline -1
 
-      # mu_basecore is the EDK II fork the project pins. release/202608 is what
-      # package/build.sh names; fall back to the default branch so a renamed
-      # branch degrades to "maybe newer" instead of failing the job.
       - name: Fetch edk2
         run: |
           if git clone --depth 1 -b release/202608 \
@@ -128,10 +123,6 @@ jobs:
           python3 device/scripts/check-pe.py \
             unixnu-src/package/Build/Out/AARCH64-DEBUG/UniXNU.efi
 
-      # DarwinBoot is the driver that actually starts XNU; without it the menu has an
-      # entry it cannot boot. Its sources are this repository's drivers/DarwinBoot (a
-      # submodule upstream), built against the same edk2 tree and the same CLANGPDB
-      # toolchain, so the ELF/PE conventions match what UniXNU expects.
       - name: Build DarwinBoot.efi
         env:
           UNIXNU_EDK2: ${{ github.workspace }}/Mu_Basecore
@@ -146,16 +137,11 @@ jobs:
           export PATH="$EDK_TOOLS_PATH/BinWrappers/PosixLike:$EDK_TOOLS_PATH/Source/C/bin:$PATH"
           cd device
           build -p DarwinBootPkg/DarwinBoot.dsc -a AARCH64 -b DEBUG -t CLANGPDB -n 4
-          # edk2 writes its output under <workspace>/build (lower case) when the DSC
-          # names its own OUTPUT_DIRECTORY, so search for the file rather than assume
-          # a path. Getting this wrong looks exactly like a build that produced nothing.
           efi=$(find . -iname 'DarwinBoot.efi' -type f | head -1)
           test -n "$efi"
           ls -l "$efi"
           python3 scripts/check-pe.py "$efi"
 
-      # The kernel is the one product that needs a Mac. Take it from the kernel
-      # workflow instead of rebuilding it here.
       - name: Fetch the prelinked kernel
         env:
           GH_TOKEN: ${{ github.token }}
@@ -195,19 +181,11 @@ jobs:
           print('kernel.macho', len(data), 'bytes from', names[0], 'first bytes', data[:4])
           PY
 
-      # The panic screen is assembled from scripts/xnu-panic-screen.c, which includes the
-      # frame buffer font of Mu-Silicium's FrameBufferSerialPortLib. This board does not use
-      # Mu-Silicium as its firmware -- U-Boot is -- but the font is a table of glyph bitmaps
-      # and nothing else, so fetch that one header instead of a 125 MB checkout. Without it
-      # the payload step refuses to build at all ("Panic screen requires ... Font.h").
       - name: Fetch the panic-screen font
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Two names: the path inside the Mu-Silicium repository (what the API takes) and
-          # the local directory that mirrors it (what --uefi is pointed at). Passing the
-          # local one to the API adds a prefix and answers 404.
           api_path=Silicon/Silicium/SiliciumPkg/Library/FrameBufferSerialPortLib
           dir=uefi-font/$api_path
           mkdir -p "$dir"
@@ -226,12 +204,6 @@ jobs:
           PY2
           grep -c '0x' "$dir/Font.h"
 
-      # The AMFI/kernel exec policy needs the two unchanged original trust modules from the
-      # pinned IPSW. 58UU/UniXNU-sirius (Xiaomi Mi 8 SE, the same SDM710) proved that a payload
-      # with no kernel.macho.trustcache gets launchd killed with namespace 9 / code 8, and that
-      # re-bundling StaticTrustCache + Cryptex1,SystemTrustCache with the main repository's
-      # bundle-ipsw-trust.py makes execve("/sbin/launchd") return 0. The raw trst IM4P is NOT a
-      # valid bundle: DarwinBoot's ValidTrustCaches expects a version-2 module-offset table.
       - name: Build the original trust cache bundle
         env:
           UNIXNU_DEVICE: ${{ github.workspace }}/device
@@ -248,8 +220,6 @@ jobs:
           python3 scripts/bundle-ipsw-trust.py "$RUNNER_TEMP/original-static-system.bundle" "$static" "$system"
           sha256sum "$RUNNER_TEMP/original-static-system.bundle"
 
-      # An owner-Data kernel always needs its original seed: the payload step publishes the
-      # Data volume from it, and CONFIG_XNU_OWNER_DATA_MOUNT refuses to run without one.
       - name: Fetch the Data seed
         run: |
           set -euo pipefail
@@ -258,8 +228,6 @@ jobs:
             -o "$RUNNER_TEMP/data.dbr"
           ls -l "$RUNNER_TEMP/data.dbr"
 
-      # Everything below is the platform independent half of "unixnu build payload": the
-      # driver needs the device repository, the SoC feed and a prelinked kernel.
       - name: Build the payload volume
         env:
           UNIXNU_DEVICE: ${{ github.workspace }}/device
@@ -282,10 +250,6 @@ jobs:
           set -euo pipefail
           payload=$(find unixnu-src/out -name payload.img | head -1)
           echo "payload image: $payload"
-          # board.toml turns the panic screen off (this kernel's padding is a few bytes
-          # short), so the payload step does not patch the kernel at all. Run the entry
-          # probe here instead: its stage bars are how an early boot tells us where it
-          # stopped, and they are independent of the panic screen.
           probe=$(find unixnu-src/out -name patch-xnu-entry-probe.py | head -1)
           echo "entry probe script: $probe"
           python3 device/scripts/make-uboot-payload.py \
@@ -310,8 +274,6 @@ jobs:
         with:
           name: rmx1971-payload
           if-no-files-found: error
-          # 19 MiB per run; the 90-day default is what pushed this account past the
-          # included artifact storage. Seven days covers a flash plus a rollback.
           retention-days: 7
           path: |
             rmx1971-payload.img

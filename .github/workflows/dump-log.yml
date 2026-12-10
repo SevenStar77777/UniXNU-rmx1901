@@ -24,23 +24,18 @@ jobs:
           : > $out
           for rid in $RIDS; do
             echo "== run $rid" | tee -a $out
-            url="https://api.github.com/repos/${{ github.repository }}/actions/runs/$rid/logs"
-            http=$(curl -sL -w '%{http_code}' -o /tmp/log.zip -H "Authorization: Bearer $GH_TOKEN" "$url")
-            size=$(stat -c %s /tmp/log.zip 2>/dev/null || stat -f %z /tmp/log.zip)
-            echo "http=$http size=$size head=$(head -c 200 /tmp/log.zip | tr -d '\0' | tr '\n' ' ')" | tee -a $out
-            rm -rf /tmp/logs && mkdir -p /tmp/logs
-            unzip -q -o /tmp/log.zip -d /tmp/logs 2>/dev/null || echo 'unzip failed' | tee -a $out
-            find /tmp/logs -type f | wc -l | tee -a $out
-            grep -h -n -E 'error:|error |Error |lint:|##\[error\]|FAILED|no such file|undefined|warning: ' -r /tmp/logs >> $out 2>/dev/null || true
-            echo "== Rmx/pmgr lines" >> $out
-            grep -h -n -E 'Rmx19(01|71)[A-Za-z]*\.cpp|rmx1901 pmgr|libShengPlatformPower|build-rmx1901-pmgr' -r /tmp/logs >> $out 2>/dev/null || true
-            for f in $(find /tmp/logs -type f); do
-              echo "-- $f" >> $out
-              tail -n 20 "$f" >> $out 2>/dev/null || true
-            done
+            gh run view "$rid" --repo "${{ github.repository}}" --json conclusion,status,displayTitle \
+              --jq '.displayTitle+" "+.status+" "+.conclusion' | tee -a $out || echo 'view failed' | tee -a $out
+            echo "== jobs" | tee -a $out
+            gh run view "$rid" --repo "${{ github.repository}}" --json jobs \
+              --jq '.jobs[] | .name+" => "+.conclusion+" | "+([.steps[] | .name+":"+(.conclusion//"?")] | join(", "))' | tee -a $out || echo 'jobs failed' | tee -a $out
+            echo "== failed lines" | tee -a $out
+            gh run view "$rid" --repo "${{ github.repository}}" --log-failed 2>/dev/null | grep -v '^$' | tail -n 120 | tee -a $out || echo 'no failed log' | tee -a $out
+            echo "== error grep" | tee -a $out
+            gh run view "$rid" --repo "${{ github.repository}}" --log-failed 2>/dev/null | grep -n -E 'error:|Error|error |lint:|no matching|undefined|failed' | tail -n 60 | tee -a $out || true
           done
-          mkdir -p log
           cp $out log/out.txt
+          wc -c log/out.txt | tee -a $out
           git init -q .
           git checkout -q -B logs
           git add -f log/out.txt

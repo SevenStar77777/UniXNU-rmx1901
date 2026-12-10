@@ -1,5 +1,11 @@
-# Kernel configuration of the rmx1901 image.
-# Byte-identical to rmx1971_defconfig except for archive paths.
+# Kernel configuration of the rmx1901 image: the official owner storage chain, RAM-backed.
+#
+# The chain the fork's baseline gates enforce, copied from the sibling SDM710 board (sheng,
+# same iPadOS 17.7.11 / 21H461 image) which boots it on real hardware:
+#   AES -> RAM block -> Virtio transport -> verified root probe -> audit -> trust
+#   -> cache mount -> cache startup -> boot manifest -> scratch Data mount.
+# NATIVE_UFS stays off: ShengUfs wedged the bus on this board (chain31) and the Data seed
+# is served from RAM, so the UFS transport is not on the path.
 
 CONFIG_XNU_BUILD_ARCHIVES=y
 CONFIG_XNU_SOURCE_CORECRYPTO14=y
@@ -12,9 +18,19 @@ CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
 CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a -Wl,-force_load,{tree}/build/rmx1901-windows/libRmx1901Windows.a"
 CONFIG_XNU_RMX1901_ROOT_WINDOWS=y
 CONFIG_XNU_NATIVE_UFS=n
-CONFIG_XNU_NATIVE_AES=n
-CONFIG_XNU_NATIVE_VIRTIO_BLOCK=n
-CONFIG_XNU_NATIVE_RAM_BLOCK=n
+CONFIG_XNU_NATIVE_AES=y
+CONFIG_XNU_NATIVE_VIRTIO_BLOCK=y
+CONFIG_XNU_NATIVE_RAM_BLOCK=y
+CONFIG_XNU_VERIFIED_ROOT_PROBE=y
+CONFIG_XNU_OWNER_ROOT_AUDIT=y
+CONFIG_XNU_OWNER_ROOT_TRUST=y
+CONFIG_XNU_OWNER_CACHE_MOUNT=y
+CONFIG_XNU_OWNER_CACHE_STARTUP=y
+CONFIG_XNU_OWNER_BOOT_MANIFEST=y
+CONFIG_XNU_OWNER_DATA_MOUNT=y
+# The scratch Data volume of the published seed, read by diskutil on a macOS runner:
+# volume disk8s1 "Data", container 8A520154-5554-4742-AD9B-C95D038ED91A.
+CONFIG_XNU_OWNER_DATA_VOLUME_UUID="BA289D2F-C51B-4207-AEC2-3F6CE408A929"
 CONFIG_XNU_NATIVE_MOBILE_DISPLAY=n
 CONFIG_XNU_NATIVE_LEGACY_DISPLAY=n
 CONFIG_XNU_ARMVIRT_PLATFORM=n

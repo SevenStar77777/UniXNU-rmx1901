@@ -1,6 +1,6 @@
 --- a/package/Rmx1971Pmgr.cpp
 +++ b/package/Rmx1971Pmgr.cpp
-@@ -84,6 +84,13 @@
+@@ -87,6 +87,11 @@
    *reinterpret_cast<volatile uint32_t *>(base + offset) = value;
  }
  
@@ -12,23 +12,22 @@
  // native-ufs-probe=2 answers one question and then panics; this answers the same question and
  // keeps the machine alive, so the numbers stay on a photographable screen.
  static void rmx1901_ufs_peek_run(void)
-@@ -288,6 +295,7 @@
+@@ -291,20 +296,48 @@
+   // event-buffer physical address would make the controller write into memory we do not own.
    uint32_t gctlBefore = 0xdeadbeefu, gctlAfter = 0xdeadbeefu, gstsAfter = 0xdeadbeefu;
    uint32_t dcfgAfter = 0xdeadbeefu, dstsAfter = 0xdeadbeefu, cfgBefore = 0xdeadbeefu;
 +  uint32_t dctlAfter = 0xdeadbeefu, evtCount = 0, evtWord = 0;
    if (core != 0) {
      gctlBefore = rmxPeekRead32(core, 0xc110);  // DWC3_GCTL
      cfgBefore = rmxPeekRead32(core, 0xc200);   // DWC3_GUSB2PHYCFG(0)
-@@ -296,13 +304,50 @@
-       // must be clear or the UTMI PHY is told to suspend; DCFG keeps address 0 and high speed.
-       rmxPeekWrite32(core, 0xc110, (gctlBefore & ~(3u << 12)) | (1u << 12));
-       rmxPeekWrite32(core, 0xc200, cfgBefore & ~(1u << 6));
--      rmxPeekWrite32(core, 0xc700, 0x0);
--      IOSleep(1);
+     if (nth >= 2) {
+-      // PRTCAPDIR (bits 13:12) = 1 puts the core in device mode; SUSPHY (bit 6 of GUSB2PHYCFG0)
+-      // must be clear or the UTMI PHY is told to suspend; DCFG keeps address 0 and high speed.
+-      rmxPeekWrite32(core, 0xc110, (gctlBefore & ~(3u << 12)) | (1u << 12));
 +      // m110: DWC3_GCTL_PRTCAP_HOST is 1 and DWC3_GCTL_PRTCAP_DEVICE is 2 (core.h). m109 wrote 1,
 +      // which selected host mode, and GSTS bit 0 came back 1 -- the core agreed, we were the host.
 +      rmxPeekWrite32(core, 0xc110, (gctlBefore & ~(3u << 12)) | (2u << 12));
-+      rmxPeekWrite32(core, 0xc200, cfgBefore & ~(1u << 6));
+       rmxPeekWrite32(core, 0xc200, cfgBefore & ~(1u << 6));
 +      // Event buffer first: the core writes transfer events here, and it must be memory we own.
 +      if (rmxPeekEvtBuf == nullptr) {
 +        IOBufferMemoryDescriptor *buf = IOBufferMemoryDescriptor::withOptions(kIODirectionInOut, 4096, 4096);
@@ -49,7 +48,8 @@
 +      rmxPeekWrite32(core, 0xc404, static_cast<uint32_t>(rmxPeekEvtPhys >> 32));
 +      rmxPeekWrite32(core, 0xc408, 4096);
 +      rmxPeekWrite32(core, 0xc40c, 0);
-+      rmxPeekWrite32(core, 0xc700, 0x0);
+       rmxPeekWrite32(core, 0xc700, 0x0);
+-      IOSleep(1);
 +      rmxPeekWrite32(core, 0xc708, 0x1u | 0x2u);   // DEVTEN: disconnect | connect
 +      rmxPeekWrite32(core, 0xc704, 1u << 31);      // DCTL RUN_STOP: pull up and answer the host
 +      IOSleep(20);
@@ -65,8 +65,7 @@
      }
    }
  
-@@ -351,6 +396,10 @@
-   snprintf(ninth, sizeof ninth, "p9 w=%u b0=%08x a0=%08x", wrote, after210, after1a0);
+@@ -351,6 +384,10 @@
    char tenth[128], eleventh[128];
    snprintf(tenth, sizeof tenth, "pA gctl=%08x c0=%08x", gctlAfter, gstsAfter);
    snprintf(eleventh, sizeof eleventh, "pB dc=%08x ds=%08x", dcfgAfter, dstsAfter);
@@ -77,7 +76,7 @@
    boot_progress_stage(first);
    boot_progress_stage(second);
    boot_progress_stage(third);
-@@ -362,6 +411,9 @@
+@@ -362,6 +399,9 @@
    boot_progress_stage(ninth);
    boot_progress_stage(tenth);
    boot_progress_stage(eleventh);

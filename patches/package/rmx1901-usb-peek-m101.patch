@@ -1,0 +1,77 @@
+--- a/package/Rmx1971Pmgr.cpp
++++ b/package/Rmx1971Pmgr.cpp
+@@ -33,6 +33,15 @@
+ extern "C" void sheng_pmgr_run(void);
+ extern "C" void boot_progress_stage(const char *text);
+ 
++// m101: the two panel rows below are drawn on every frame from these, so the answer no longer
++// depends on a log line surviving the pager or on a history entry not being pushed out. calls
++// counts entries into the probe, flags says which windows mapped: 1 GCC, 2 DWC3 core, 4 QUSB2 PHY.
++extern "C" {
++unsigned rmx1901_usb_calls;
++unsigned rmx1901_usb_flags;
++unsigned rmx1901_usb_vals[10];
++}
++
+ // Bring-up evidence for the boot-progress panel and the UFS log: 0 nothing tried, 1 class absent,
+ // 2 allocation failed, 3 published, 4 discovery check failed.
+ volatile uint32_t rmx1971_pmgr_step;
+@@ -218,12 +227,22 @@
+     dsts = rmxPeekRead32(core, 0xc70c);  // DWC3_DSTS
+   }
+ 
++  // m102: PLL_STATUS/POWERDOWN read back as 0x64646464/0x23232323, which is a repeating filler
++  // pattern, not a register: either the PHY block is clock gated or 0x88e2000 is not its base on
++  // this die. The second window at 0x88eb000 is the candidate the sibling SDM670 trees use, and
++  // the AHB2PHY CBCR at GCC 0x6a004 says whether the PHY's AHB clock is on at all.
+   uintptr_t phy = rmxPeekMapSize(0x88e2000ULL, 0x400ULL, &phyMap);
+   uint32_t pll = 0xffffffffu, pwd = 0xffffffffu;
+   if (phy != 0) {
+     pll = rmxPeekRead32(phy, 0x1a0);  // QUSB2PHY_PLL_COMMON_STATUS_ONE, bit0 PLL_LOCK
+     pwd = rmxPeekRead32(phy, 0x210);  // QUSB2PHY_PWR_CTRL1
+   }
++  IOMemoryMap *phy2Map = nullptr;
++  uintptr_t phy2 = rmxPeekMapSize(0x88eb000ULL, 0x400ULL, &phy2Map);
++  uint32_t alt = 0xffffffffu;
++  if (phy2 != 0) {
++    alt = rmxPeekRead32(phy2, 0x1a0);
++  }
+ 
+   rmx1901_usb_peek[0] = 1;
+   rmx1901_usb_peek[1] = gdscr;
+@@ -241,6 +260,17 @@
+   rmx1901_usb_peek[13] = pll;
+   rmx1901_usb_peek[14] = pwd;
+   rmx1901_usb_peek[15] = (core != 0) ? 1u : 0u;
++  rmx1901_usb_vals[0] = gdscr;
++  rmx1901_usb_vals[1] = master;
++  rmx1901_usb_vals[2] = utmi;
++  rmx1901_usb_vals[3] = sleep;
++  rmx1901_usb_vals[4] = id;
++  rmx1901_usb_vals[5] = gsts;
++  rmx1901_usb_vals[6] = dsts;
++  rmx1901_usb_vals[7] = pwd;
++  rmx1901_usb_vals[8] = ahb2;
++  rmx1901_usb_vals[9] = alt;
++  rmx1901_usb_flags = 1u | (core != 0 ? 2u : 0u) | (phy != 0 ? 4u : 0u) | (phy2 != 0 ? 8u : 0u);
+ 
+   char first[128];
+   char second[128];
+@@ -263,6 +293,9 @@
+   if (phyMap != nullptr) {
+     phyMap->release();
+   }
++  if (phy2Map != nullptr) {
++    phy2Map->release();
++  }
+ }
+ 
+ // m100: the one entry the panel calls. sheng_pmgr_run() below has no caller in the series, which
+@@ -271,6 +304,7 @@
+ // boot_progress_stage() puts both lines in the history block that every page shows.
+ extern "C" void rmx1901_usb_peek_entry(void)
+ {
++  rmx1901_usb_calls = rmx1901_usb_calls + 1u;
+   rmx1901_usb_peek_run();
+ }
+ 

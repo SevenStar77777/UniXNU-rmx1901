@@ -1,7 +1,7 @@
 {
   "steps": "kernel payload",
-  "defconfig": "rmx1901_defconfig",
   "unixnu_ref": "main",
+  "defconfig": "rmx1901_defconfig",
   "data_seed_url": "https://github.com/SevenStar77777/UniXNU-rmx1901/releases/download/data-seed-21H461/data.dbr",
-  "note": null
+  "note": "m99 usb peek, late pass"
 }

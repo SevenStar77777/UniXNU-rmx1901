@@ -1,41 +1,41 @@
 #!/usr/bin/env python3
-# m103: comment-only, so the volume workflow rebuilds against kernel run 48751753247.
-# The m101 build is the one that died at 2 s in bzero, so the payload now carries the kernel
-# without m101's fixed rows and with the two extra reads on a third stage line instead.
-"""PE sanity check for the pair of binaries the payload is built from.
+"""Fail unless the file is a PE32+ aarch64 image.
 
-It only answers "is this the right kind of object file" -- macho header magic, the
-filetype, and that the image the device boots actually contains an entry point -- because
-that is exactly what has silently gone wrong before: an empty or truncated artifact gets
-packed into the volume and the only symptom is a phone that sits on the boot logo.
+    check-pe.py <file> [<file> ...]
+
+EDK II produces the right thing when the toolchain is wired up correctly, and a
+subtly wrong thing (x86 image, missing PE header) when it is not. That failure
+is invisible until the handset reboots with a blank screen, so check it here.
 """
-import pathlib
 import struct
 import sys
 
-MH_MAGIC_64 = 0xFEEDFACF
-MH_EXECUTE = 2
+status = 0
+for path in sys.argv[1:]:
+    try:
+        blob = open(path, "rb").read()
+    except OSError as exc:
+        print(f"error: {path}: {exc}", file=sys.stderr)
+        status = 1
+        continue
+    if blob[:2] != b"MZ":
+        print(f"error: {path}: no MZ header", file=sys.stderr)
+        status = 1
+        continue
+    pe = struct.unpack_from("<I", blob, 0x3C)[0]
+    if blob[pe:pe + 4] != b"PE\0\0":
+        print(f"error: {path}: no PE signature", file=sys.stderr)
+        status = 1
+        continue
+    machine, sections = struct.unpack_from("<HH", blob, pe + 4)
+    magic = struct.unpack_from("<H", blob, pe + 24)[0]
+    if machine != 0xAA64 or magic != 0x20B:
+        print(f"error: {path}: machine {machine:#x} magic {magic:#x}, "
+              f"expected aarch64 PE32+", file=sys.stderr)
+        status = 1
+        continue
+    print(f"{path}: {len(blob)} bytes, PE32+ aarch64, {sections} sections")
 
+sys.exit(status)
 
-def check(path: pathlib.Path) -> None:
-    data = path.read_bytes()
-    if len(data) < 32:
-        raise SystemExit(f"{path}: too small to be a Mach-O ({len(data)} bytes)")
-    magic, = struct.unpack_from("<I", data, 0)
-    if magic != MH_MAGIC_64:
-        raise SystemExit(f"{path}: bad magic {magic:#x}, expected {MH_MAGIC_64:#x}")
-    cputype, cpusubtype, filetype, ncmds, sizeofcmds = struct.unpack_from("<IIIII", data, 4)
-    if filetype != MH_EXECUTE:
-        raise SystemExit(f"{path}: filetype {filetype}, expected {MH_EXECUTE} (MH_EXECUTE)")
-    print(f"{path}: cputype={cputype:#x} filetype={filetype} ncmds={ncmds} sizeofcmds={sizeofcmds}")
-
-
-def main(argv):
-    if len(argv) < 2:
-        raise SystemExit("usage: check-pe.py <mach-o> [<mach-o> ...]")
-    for name in argv[1:]:
-        check(pathlib.Path(name))
-
-
-if __name__ == "__main__":
-    main(sys.argv)
+# m103: comment-only, so the volume workflow rebuilds against kernel run 48751753247.

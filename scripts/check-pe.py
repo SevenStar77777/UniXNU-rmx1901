@@ -37,3 +37,5 @@ for path in sys.argv[1:]:
     print(f"{path}: {len(blob)} bytes, PE32+ aarch64, {sections} sections")
 
 sys.exit(status)
+
+# m99: comment-only, so the volume workflow rebuilds against kernel run 48729117777.

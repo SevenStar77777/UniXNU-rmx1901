@@ -1,9 +1,7 @@
-dispatch28=failed
-launch=
-steps=
-pre_bytes=
-dispatch=failed
-run_id=48791363238
+launch=null
+steps=kernel payload
+pre_bytes=5638
+run_id=48803043408
 conclusion=success
-kernel=out/kernel/kernel.macho bytes=52797440 sha=c7084990a2b346c1574ef082a55a3e2eb58eebf72a02b2187bbdc1c8a5a636ee
-a release with the same tag name already exists: kernel-48791363238
+kernel=out/kernel/kernel.macho bytes=52797440 sha=c4043d3030c7fb4da0627d7faa0a652546f9885bca774747f0e7ea39fe71c395
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-48803043408

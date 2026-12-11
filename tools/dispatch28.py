@@ -32,6 +32,11 @@ import json
 # m99 moves the USB peek above the sheng-pmgr gate and repeats it from a 8 s timeout: the
 # pass inside bsd_init writes into a log buffer debug_log_init has not set up yet, which is
 # why no usb-peek line has ever reached the panel pager even though the code is linked in.
+#
+# m100 stops trusting m99's assumption. sheng_pmgr_run() has no caller in the series at all,
+# so the peek never executed and both builds after it were silent for that reason, not because
+# of when it printed. The panel's own monitor thread calls rmx1901_usb_peek_entry() at 6 s and
+# the peek's boot_progress_stage() puts its two lines in the history block every page shows.
 PRE = ("cd \"$DEVICE_DIR\" && "
        "{ grep -q 'm36-p1-sysctl-thread' patches/xnu/series || "
        "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m36-p1-sysctl-thread.patch' >> patches/xnu/series; } && "
@@ -82,6 +87,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-windowkick-m22.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m26.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m99.patch && "
+       "git apply -v patches/package/rmx1901-usb-peek-m100.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
        "grep -c 'st=%u/%u w=%u/%u/%u' package/BootProgress.c && "
        "grep -c 'f=%llx b=%llx' package/BootProgress.c && "
@@ -103,6 +109,8 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'nothing left to set up here' package/Rmx1901WindowKick.cpp && "
        "grep -c 'rmx1901_window_kick_ufs_ret' package/Rmx1901WindowKick.cpp && "
        "grep -c 'rmx1901_usb_peek_late' package/Rmx1971Pmgr.cpp && "
+       "grep -c 'rmx1901_usb_peek_entry' package/Rmx1971Pmgr.cpp && "
+       "grep -c 'rmx1901_usb_peek_done' package/BootProgress.c && "
        "python3 tools/lint-rmx1901-kits.py")
 
 print(json.dumps({"ref": "main", "inputs": {

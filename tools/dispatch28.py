@@ -121,6 +121,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-usb-peek-m107.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m108.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m109.patch && "
+       "git apply -v patches/package/rmx1901-usb-peek-m110.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
        "grep -c 'st=%u/%u w=%u/%u/%u' package/BootProgress.c && "
        "grep -c 'f=%llx b=%llx' package/BootProgress.c && "
@@ -153,12 +154,21 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'pA gctl=%08x c0=%08x' package/Rmx1971Pmgr.cpp && "
        "grep -c 'pB dc=%08x ds=%08x' package/Rmx1971Pmgr.cpp && "
        "grep -c 'rmxPeekWrite32' package/Rmx1971Pmgr.cpp && "
+       "grep -c 'pC pa=%llx n=%u' package/Rmx1971Pmgr.cpp && "
+       "grep -c 'pD dctl=%08x ec=%u' package/Rmx1971Pmgr.cpp && "
+       "grep -c 'pE ev=%08x' package/Rmx1971Pmgr.cpp && "
+       "grep -c 'IOBufferMemoryDescriptor' package/Rmx1971Pmgr.cpp && "
        "python3 tools/lint-rmx1901-kits.py")
 # m109 waits a millisecond after clearing POWER_DOWN (the vendor driver allows 150 us for the PLL
 # to re-lock, and m108 read the status too early), then sets the three static DWC3 registers that
 # choose the role - GCTL PRTCAPDIR=device, GUSB2PHYCFG0 SUSPHY off, DCFG address 0 - and prints the
 # readback. No event buffer and no run bit: a wrong physical address there would be a DMA into
 # memory we do not own.
+
+# m110 fixes the role m109 got wrong. DWC3_GCTL_PRTCAP_HOST is 1 and PRTCAP_DEVICE is 2, so the
+# readback 00101000 with GSTS bit 0 set meant the core had agreed to be the host. Then it takes the
+# only step that needs DMA: a 4096 byte event buffer from IOBufferMemoryDescriptor, its real
+# physical address programmed into GEVNTADR, DEVTEN for connect/disconnect, and RUN_STOP to pull up.
 
 print(json.dumps({"ref": "main", "inputs": {
     "device_repository": "SevenStar77777/UniXNU-rmx1901",

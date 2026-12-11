@@ -46,6 +46,12 @@ import json
 # m105 was a control, not a probe: m100 source on today's toolchain booted, so the toolchain is
 # fine and the freeze belongs to m101 onwards.
 #
+# m107 stops treating 0x64646464/0x23232323 as a register value. The m106 build ran to 103 s and
+# printed ahb=00000001 noc=00000001 ag=00000001, so the GCC side answers and the AHB2PHY clock bit
+# is set; the QUSB2 window still answers with a byte filler pattern. m107 asks that map for its own
+# virtual/physical address and length and reads the block's head words, so the next panel separates
+# "wrong base" from "wrong offset table" without guessing at a third address.
+#
 # m106 removes the one hardware access that m101 added and m100 never had: the map of 0x88eb000.
 # m100 already reads GCC 0x6a004 for ahb2 and ran to 160 s, so mapping an address outside the
 # windows this board documents is the only remaining suspect for a freeze that starts the moment
@@ -105,6 +111,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-usb-peek-m103.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m104.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m106.patch && "
+       "git apply -v patches/package/rmx1901-usb-peek-m107.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
        "grep -c 'st=%u/%u w=%u/%u/%u' package/BootProgress.c && "
        "grep -c 'f=%llx b=%llx' package/BootProgress.c && "
@@ -130,6 +137,8 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'rmx1901_usb_peek_done' package/BootProgress.c && "
        "grep -c 'usb-peek3 ahb=%08x noc=%08x ag=%08x' package/Rmx1971Pmgr.cpp && "
        "test -z \"$(grep -n 'phy2Map\\|0x88eb000ULL' package/Rmx1971Pmgr.cpp)\" && "
+       "grep -c 'p4 va=%llx pa=%llx' package/Rmx1971Pmgr.cpp && "
+       "grep -c 'p7 a4=%08x b0=%08x b4=%08x' package/Rmx1971Pmgr.cpp && "
        "python3 tools/lint-rmx1901-kits.py")
 
 print(json.dumps({"ref": "main", "inputs": {

@@ -1,0 +1,46 @@
+--- a/package/Rmx1971Pmgr.cpp
++++ b/package/Rmx1971Pmgr.cpp
+@@ -230,9 +230,23 @@
+   // the AHB2PHY CBCR at GCC 0x6a004 says whether the PHY's AHB clock is on at all.
+   uintptr_t phy = rmxPeekMapSize(0x88e2000ULL, 0x400ULL, &phyMap);
+   uint32_t pll = 0xffffffffu, pwd = 0xffffffffu;
++  // m107: 0x64646464/0x23232323 is not a register reading, it is filler, so ask the map itself
++  // what it is and read the block's own head words. A window whose first words are also filler is
++  // the wrong base or an unclocked slave; a window whose head words are real but whose 0x1a0 is
++  // filler puts the problem on the offset table, not on the address.
++  uint32_t w0 = 0xdeadbeefu, w4 = 0xdeadbeefu;
++  uint32_t a4 = 0xdeadbeefu, b4 = 0xdeadbeefu;
++  uint64_t pva = 0, ppa = 0, plen = 0;
+   if (phy != 0) {
++    pva = phyMap->getVirtualAddress();
++    ppa = phyMap->getPhysicalAddress();
++    plen = phyMap->getLength();
++    w0 = rmxPeekRead32(phy, 0x0);
++    w4 = rmxPeekRead32(phy, 0x4);
+     pll = rmxPeekRead32(phy, 0x1a0);  // QUSB2PHY_PLL_COMMON_STATUS_ONE, bit0 PLL_LOCK
++    a4 = rmxPeekRead32(phy, 0x1a4);
+     pwd = rmxPeekRead32(phy, 0x210);  // QUSB2PHY_PWR_CTRL1
++    b4 = rmxPeekRead32(phy, 0x214);
+   }
+   // m106: the 0x88eb000 window is gone. m101/m103/m104 all froze the moment this ran, while the
+   // m100 build that reads GCC 0x6a004 already (ahb2, below) ran to 160 s, so a map of that second
+@@ -269,9 +283,19 @@
+   // (noc/aggre).
+   char third[128];
+   snprintf(third, sizeof third, "usb-peek3 ahb=%08x noc=%08x ag=%08x", ahb2, noc, aggre);
++  // m107: four short lines, because boot_progress_stage keeps only 70 characters of the text.
++  char fourth[128], fifth[128], sixth[128], seventh[128];
++  snprintf(fourth, sizeof fourth, "p4 va=%llx pa=%llx", pva, ppa);
++  snprintf(fifth, sizeof fifth, "p5 len=%llx w0=%08x", plen, w0);
++  snprintf(sixth, sizeof sixth, "p6 w4=%08x a0=%08x", w4, pll);
++  snprintf(seventh, sizeof seventh, "p7 a4=%08x b0=%08x b4=%08x", a4, pwd, b4);
+   boot_progress_stage(first);
+   boot_progress_stage(second);
+   boot_progress_stage(third);
++  boot_progress_stage(fourth);
++  boot_progress_stage(fifth);
++  boot_progress_stage(sixth);
++  boot_progress_stage(seventh);
+ 
+   if (gccMap != nullptr) {
+     gccMap->release();

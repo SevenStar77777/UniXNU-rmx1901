@@ -28,6 +28,10 @@ import json
 # m36 appends its own line to patches/xnu/series here instead of editing the file:
 # the kernel build resolves series after these pre-build steps run, and a 4 line
 # append is a lot less fragile than retyping 107 lines of z-prefixed file names.
+#
+# m99 moves the USB peek above the sheng-pmgr gate and repeats it from a 8 s timeout: the
+# pass inside bsd_init writes into a log buffer debug_log_init has not set up yet, which is
+# why no usb-peek line has ever reached the panel pager even though the code is linked in.
 PRE = ("cd \"$DEVICE_DIR\" && "
        "{ grep -q 'm36-p1-sysctl-thread' patches/xnu/series || "
        "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m36-p1-sysctl-thread.patch' >> patches/xnu/series; } && "
@@ -77,6 +81,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-cryptex-m44.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m22.patch && "
        "git apply -v patches/package/rmx1901-windowkick-m26.patch && "
+       "git apply -v patches/package/rmx1901-usb-peek-m99.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
        "grep -c 'st=%u/%u w=%u/%u/%u' package/BootProgress.c && "
        "grep -c 'f=%llx b=%llx' package/BootProgress.c && "
@@ -97,6 +102,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'native_p1_n2_step' package/BootProgress.c && "
        "grep -c 'nothing left to set up here' package/Rmx1901WindowKick.cpp && "
        "grep -c 'rmx1901_window_kick_ufs_ret' package/Rmx1901WindowKick.cpp && "
+       "grep -c 'rmx1901_usb_peek_late' package/Rmx1971Pmgr.cpp && "
        "python3 tools/lint-rmx1901-kits.py")
 
 print(json.dumps({"ref": "main", "inputs": {

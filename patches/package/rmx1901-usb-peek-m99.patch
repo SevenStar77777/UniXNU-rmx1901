@@ -1,0 +1,37 @@
+--- a/package/Rmx1971Pmgr.cpp
++++ b/package/Rmx1971Pmgr.cpp
+@@ -178,6 +178,15 @@
+ //   POWERDOWN 0x210 (phy-qcom-qusb2.c, and the qusb-phy-reg-offset list in the same dtsi).
+ // Nothing is written and no reset is touched, so a wrong guess here cannot change the boot; the
+ // only untested address is the CFG_NOC/AGGRE pair, which sits inside the one GCC window.
++// The pass inside bsd_init runs before debug_log_init has a scaffold, so the two lines it
++// writes never reach the panel pager. Eight seconds later the console is alive; the same
++// read is repeated there, and that is the copy a photograph can catch.
++extern "C" void timeout(void (*func)(void *), void *arg, int msecs);
++static void rmx1901_usb_peek_run(void);
++static void rmx1901_usb_peek_late(void *)
++{
++  rmx1901_usb_peek_run();
++}
+ static void rmx1901_usb_peek_run(void)
+ {
+   IOMemoryMap *gccMap = nullptr;
+@@ -270,14 +279,15 @@
+ extern "C" void sheng_pmgr_run(void)
+ {
+   rmx1901_ufs_peek_run();
++  // Unconditional: the sheng-pmgr gate below has answered 0 on every build so far, and the
++  // USB answer is wanted whether or not the nub publishes. The 8 s pass is the visible one.
++  rmx1901_usb_peek_run();
++  timeout(rmx1901_usb_peek_late, nullptr, 8000);
+ 
+   unsigned mode = 0;
+   if (!PE_parse_boot_argn("sheng-pmgr", &mode, sizeof(mode)) || (mode == 0)) {
+     return;
+   }
+-  // The USB peek rides on the same switch: sheng-pmgr=2 is already in the payload arguments, and
+-  // the read is 11 registers on three windows that the rest of the boot already touches.
+-  rmx1901_usb_peek_run();
+   rmx1971_pmgr_step = 1;
+   const OSMetaClass *meta = nubMetaClass();
+   if (meta == nullptr) {

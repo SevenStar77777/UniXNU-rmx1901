@@ -1,0 +1,73 @@
+--- a/package/Rmx1971Pmgr.cpp
++++ b/package/Rmx1971Pmgr.cpp
+@@ -193,8 +193,13 @@
+ {
+   rmx1901_usb_peek_run();
+ }
++// m108 counts entries: the panel's own thread calls the entry more than once (6 s and later), so
++// the one write in this series happens on the second pass, after every read has already been drawn.
++static unsigned rmx1901_usb_peek_nth = 0;
++
+ static void rmx1901_usb_peek_run(void)
+ {
++  unsigned nth = ++rmx1901_usb_peek_nth;
+   IOMemoryMap *gccMap = nullptr;
+   IOMemoryMap *coreMap = nullptr;
+   IOMemoryMap *phyMap = nullptr;
+@@ -237,6 +242,11 @@
+   uint32_t w0 = 0xdeadbeefu, w4 = 0xdeadbeefu;
+   uint32_t a4 = 0xdeadbeefu, b4 = 0xdeadbeefu;
+   uint64_t pva = 0, ppa = 0, plen = 0;
++  // m108: 0x1a0 answered 0x64646464 and 0x210 answered 0x23232323 -- every byte in the word the
++  // same. Read those two registers bytewide to tell a 32-bit register apart from a byte lane that
++  // the 32-bit read replicates, because the whole "is the PLL locked" question is one bit.
++  uint32_t bw1a0 = 0xdeadbeefu, bw210 = 0xdeadbeefu;
++  uint32_t after210 = 0xdeadbeefu, after1a0 = 0xdeadbeefu, wrote = 0;
+   if (phy != 0) {
+     pva = phyMap->getVirtualAddress();
+     ppa = phyMap->getPhysicalAddress();
+@@ -245,8 +255,24 @@
+     w4 = rmxPeekRead32(phy, 0x4);
+     pll = rmxPeekRead32(phy, 0x1a0);  // QUSB2PHY_PLL_COMMON_STATUS_ONE, bit0 PLL_LOCK
+     a4 = rmxPeekRead32(phy, 0x1a4);
+-    pwd = rmxPeekRead32(phy, 0x210);  // QUSB2PHY_PWR_CTRL1
++    pwd = rmxPeekRead32(phy, 0x210);  // QUSB2PHY_PORT_POWERDOWN
+     b4 = rmxPeekRead32(phy, 0x214);
++    {
++      volatile uint8_t *b = reinterpret_cast<volatile uint8_t *>(phy);
++      bw1a0 = b[0x1a0] | (b[0x1a1] << 8) | (b[0x1a2] << 16) | ((uint32_t)b[0x1a3] << 24);
++      bw210 = b[0x210] | (b[0x211] << 8) | (b[0x212] << 16) | ((uint32_t)b[0x213] << 24);
++    }
++    // m108: the vendor layout for this PHY puts QUSB2PHY_PLL_STATUS at 0x1a0 with PLL_LOCKED =
++    // BIT(5), and QUSB2PHY_PORT_POWERDOWN at 0x210 with POWER_DOWN = BIT(0). 0x64 has bit 5 set,
++    // 0x23 has bit 0 set: the bootloader left the PLL locked and the PHY disabled. Clearing bit 0
++    // of 0x210 is the first write this series makes, so it waits for the second pass.
++    if (nth >= 2) {
++      volatile uint32_t *w = reinterpret_cast<volatile uint32_t *>(phy);
++      w[0x210 / 4] = pwd & ~1u;
++      wrote = 1;
++      after210 = rmxPeekRead32(phy, 0x210);
++      after1a0 = rmxPeekRead32(phy, 0x1a0);
++    }
+   }
+   // m106: the 0x88eb000 window is gone. m101/m103/m104 all froze the moment this ran, while the
+   // m100 build that reads GCC 0x6a004 already (ahb2, below) ran to 160 s, so a map of that second
+@@ -289,6 +315,9 @@
+   snprintf(fifth, sizeof fifth, "p5 len=%llx w0=%08x", plen, w0);
+   snprintf(sixth, sizeof sixth, "p6 w4=%08x a0=%08x", w4, pll);
+   snprintf(seventh, sizeof seventh, "p7 a4=%08x b0=%08x b4=%08x", a4, pwd, b4);
++  char eighth[128], ninth[128];
++  snprintf(eighth, sizeof eighth, "p8 bw=%08x/%08x n=%u", bw1a0, bw210, nth);
++  snprintf(ninth, sizeof ninth, "p9 w=%u b0=%08x a0=%08x", wrote, after210, after1a0);
+   boot_progress_stage(first);
+   boot_progress_stage(second);
+   boot_progress_stage(third);
+@@ -296,6 +325,8 @@
+   boot_progress_stage(fifth);
+   boot_progress_stage(sixth);
+   boot_progress_stage(seventh);
++  boot_progress_stage(eighth);
++  boot_progress_stage(ninth);
+ 
+   if (gccMap != nullptr) {
+     gccMap->release();

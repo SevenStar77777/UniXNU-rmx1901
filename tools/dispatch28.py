@@ -38,19 +38,12 @@ import json
 # of when it printed. The panel's own monitor thread calls rmx1901_usb_peek_entry() at 6 s and
 # the peek's boot_progress_stage() puts its two lines in the history block every page shows.
 #
-# m101 keeps that call and stops relying on the history block: the answer now lives on rows 27
-# and 28, which no other writer touches, so every page carries it. It also adds the two reads
-# m100's first answer asked for: the AHB2PHY CBCR at GCC 0x6a004, and the candidate second PHY
-# window at 0x88eb000, because 0x88e2000 answered with a repeating 0x64/0x23 filler pattern.
-#
-# m103 gives up m101's rows: the process block repainting rows 24-30 later in the same frame
-# erased them anyway, and the m101 image died in bzero at 2 s before the 6 s probe. The reads
-# stay and print as a third stage line, exactly the path m100 proved visible on this panel.
-#
-# m104 drops the globals m101 introduced. m103's image died at the same 2 s point, and m103's
-# draw() was byte-for-byte m100's, so the only thing left that distinguishes the two kernels is
-# m101's new file-scope data -- the extra __DATA may have shifted a page boundary under the
-# early bzero. The ahb/alt reads need no globals now that they print on a stage line.
+# m105 is a control, not a probe: it rebuilds m100's source -- m99 and m100 only, none of
+# m101/m103/m104 -- with today's toolchain, because p100 boots on the handset while every
+# payload built after it dies at 2 s and the two kernels differ in 700 KB of __TEXT_EXEC that
+# forty lines of new code cannot explain. If this kernel boots, the trigger is our patch
+# series and has to be bisected one file at a time; if it hangs like the others, the build
+# environment moved under us between run 48737816934 and today.
 PRE = ("cd \"$DEVICE_DIR\" && "
        "{ grep -q 'm36-p1-sysctl-thread' patches/xnu/series || "
        "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m36-p1-sysctl-thread.patch' >> patches/xnu/series; } && "
@@ -102,9 +95,6 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-windowkick-m26.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m99.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m100.patch && "
-       "git apply -v patches/package/rmx1901-usb-peek-m101.patch && "
-       "git apply -v patches/package/rmx1901-usb-peek-m103.patch && "
-       "git apply -v patches/package/rmx1901-usb-peek-m104.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
        "grep -c 'st=%u/%u w=%u/%u/%u' package/BootProgress.c && "
        "grep -c 'f=%llx b=%llx' package/BootProgress.c && "
@@ -128,8 +118,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'rmx1901_usb_peek_late' package/Rmx1971Pmgr.cpp && "
        "grep -c 'rmx1901_usb_peek_entry' package/Rmx1971Pmgr.cpp && "
        "grep -c 'rmx1901_usb_peek_done' package/BootProgress.c && "
-       "grep -c 'usb-peek3 ahb=%08x' package/Rmx1971Pmgr.cpp && "
-       "test -z \"$(grep -n 'rmx1901_usb_vals' package/Rmx1971Pmgr.cpp package/BootProgress.c)\" && "
+       "test -z \"$(grep -n 'usb-peek3\\|rmx1901_usb_vals\\|USB2 id=' package/Rmx1971Pmgr.cpp package/BootProgress.c)\" && "
        "python3 tools/lint-rmx1901-kits.py")
 
 print(json.dumps({"ref": "main", "inputs": {

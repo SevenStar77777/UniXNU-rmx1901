@@ -37,6 +37,11 @@ import json
 # so the peek never executed and both builds after it were silent for that reason, not because
 # of when it printed. The panel's own monitor thread calls rmx1901_usb_peek_entry() at 6 s and
 # the peek's boot_progress_stage() puts its two lines in the history block every page shows.
+#
+# m101 keeps that call and stops relying on the history block: the answer now lives on rows 27
+# and 28, which no other writer touches, so every page carries it. It also adds the two reads
+# m100's first answer asked for: the AHB2PHY CBCR at GCC 0x6a004, and the candidate second PHY
+# window at 0x88eb000, because 0x88e2000 answered with a repeating 0x64/0x23 filler pattern.
 PRE = ("cd \"$DEVICE_DIR\" && "
        "{ grep -q 'm36-p1-sysctl-thread' patches/xnu/series || "
        "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m36-p1-sysctl-thread.patch' >> patches/xnu/series; } && "
@@ -88,6 +93,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-windowkick-m26.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m99.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m100.patch && "
+       "git apply -v patches/package/rmx1901-usb-peek-m101.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
        "grep -c 'st=%u/%u w=%u/%u/%u' package/BootProgress.c && "
        "grep -c 'f=%llx b=%llx' package/BootProgress.c && "
@@ -111,6 +117,8 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'rmx1901_usb_peek_late' package/Rmx1971Pmgr.cpp && "
        "grep -c 'rmx1901_usb_peek_entry' package/Rmx1971Pmgr.cpp && "
        "grep -c 'rmx1901_usb_peek_done' package/BootProgress.c && "
+       "grep -c 'ahb=%08x' package/BootProgress.c && "
+       "grep -c 'rmx1901_usb_vals' package/Rmx1971Pmgr.cpp && "
        "python3 tools/lint-rmx1901-kits.py")
 
 print(json.dumps({"ref": "main", "inputs": {

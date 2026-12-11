@@ -36,22 +36,14 @@
 	};
 };
 
-/*
- * Eight Kryo 360 cores: 2x Cortex-A75 + 6x Cortex-A55.
- *
- * unixnu,cluster-type is the only place the two classes are recorded: the ADT
- * carries it per cpu node, and the Edge scheduler patch reads the split from
- * there. Without it the kernel sees eight identical CPUs and has no reason to
- * keep UI work on the A75 pair. cpu@0..@500 are the six A55, cpu@600/@700 the
- * two A75.
- */
+/* Eight Kryo 360 cores: 2x Cortex-A75 + 6x Cortex-A55 */
 &cpus {
-	cpu@0 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x0>; unixnu,cluster-type = "E"; };
-	cpu@100 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x100>; unixnu,cluster-type = "E"; };
-	cpu@200 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x200>; unixnu,cluster-type = "E"; };
-	cpu@300 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x300>; unixnu,cluster-type = "E"; };
-	cpu@400 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x400>; unixnu,cluster-type = "E"; };
-	cpu@500 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x500>; unixnu,cluster-type = "E"; };
-	cpu@600 { device_type = "cpu"; compatible = "arm,cortex-a75"; reg = <0x600>; unixnu,cluster-type = "P"; };
-	cpu@700 { device_type = "cpu"; compatible = "arm,cortex-a75"; reg = <0x700>; unixnu,cluster-type = "P"; };
+	cpu@0 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x0>; };
+	cpu@100 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x100>; };
+	cpu@200 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x200>; };
+	cpu@300 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x300>; };
+	cpu@400 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x400>; };
+	cpu@500 { device_type = "cpu"; compatible = "arm,cortex-a55"; reg = <0x500>; };
+	cpu@600 { device_type = "cpu"; compatible = "arm,cortex-a75"; reg = <0x600>; };
+	cpu@700 { device_type = "cpu"; compatible = "arm,cortex-a75"; reg = <0x700>; };
 };

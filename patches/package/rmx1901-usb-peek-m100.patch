@@ -1,0 +1,54 @@
+--- a/package/Rmx1971Pmgr.cpp
++++ b/package/Rmx1971Pmgr.cpp
+@@ -265,6 +265,15 @@
+   }
+ }
+ 
++// m100: the one entry the panel calls. sheng_pmgr_run() below has no caller in the series, which
++// is why the m99 move above the gate changed nothing on screen: the peek never ran at all. The
++// monitor thread in BootProgress.c calls this at 6 s instead, and the peek's own
++// boot_progress_stage() puts both lines in the history block that every page shows.
++extern "C" void rmx1901_usb_peek_entry(void)
++{
++  rmx1901_usb_peek_run();
++}
++
+ static const OSMetaClass *nubMetaClass(void)
+ {
+   const OSSymbol *name = OSSymbol::withCString("ApplePMGRNub");
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -439,6 +439,13 @@
+ // fajita: the touch bring-up (FajitaTouchProbe.cpp, fajita-touch=<stage>) starts itself from here once IOKit is up; the display
+ // kit's late probe may call it first. It returns at once when the argument is absent or the thread already runs.
+ extern void native_touch_probe(void) __attribute__((weak_import));
++// m100: m99 put the USB peek above the sheng-pmgr gate, but sheng_pmgr_run() has no caller
++// anywhere in the series, so the probe still never executed -- that is why two builds in a row
++// produced no usb-peek row. This monitor thread is the one site proven to run on this board (it
++// paints every row), so the probe is called from here once at 6 s. Its own
++// boot_progress_stage() then puts both lines in the history block, which is on screen on every
++// page, so a single photograph carries the answer.
++extern void rmx1901_usb_peek_entry(void) __attribute__((weak_import));
+ extern char boot_process_rows[10][120] __attribute__((weak_import));
+ // m20: the storage rows.  m19 showed the DMA path is clean (a=0, g=0/17) yet only
+ // 71 of 256 reads carried real bytes, so the question moves to *which block* is read.
+@@ -461,6 +468,8 @@
+ // monitor(): m21 declared it 1,200 lines below the snprintf that reads it and the
+ // archive-07 compile failed with "use of undeclared identifier 'm21_kick_ret'".
+ static int m21_kick_done,m21_kick_ret;
++// m100: set once, at 6 s, so the read-only USB probe runs exactly one time in this monitor thread.
++static int rmx1901_usb_peek_done;
+ static unsigned m21_kick_step;
+ extern unsigned boot_ui_trace_role_rows(unsigned,char [][120],unsigned,unsigned) __attribute__((weak_import));
+ extern char native_touch_rows[4][120] __attribute__((weak_import));
+@@ -1895,6 +1904,10 @@
+       if(&rmx1901_window_kick) m21_kick_ret=rmx1901_window_kick();
+       if(&rmx1901_window_kick_step) m21_kick_step=rmx1901_window_kick_step;
+     }
++    if(!rmx1901_usb_peek_done && now>=6) {
++      rmx1901_usb_peek_done=1;
++      if(rmx1901_usb_peek_entry)rmx1901_usb_peek_entry();
++    }
+     if(nprocs>0 && !named){thread_set_thread_name(current_thread(),"boot_progress");named=1;}
+     if(boot_process_snapshot)boot_process_snapshot();
+     if(boot_log_tick)boot_log_tick(now);

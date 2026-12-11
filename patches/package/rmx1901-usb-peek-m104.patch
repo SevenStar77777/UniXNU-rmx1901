@@ -46,5 +46,5 @@
 -extern unsigned rmx1901_usb_flags __attribute__((weak_import));
 -extern unsigned rmx1901_usb_vals[10] __attribute__((weak_import));
  extern char boot_process_rows[10][120] __attribute__((weak_import));
- // m20: the storage rows.  m19 showed the DMA path is DMA path is clean (a=0, g=0/17) yet only
+ // m20: the storage rows.  m19 showed the DMA path is clean (a=0, g=0/17) yet only
  // 71 of 256 reads carried real bytes, so the question moves to *which block* is read.

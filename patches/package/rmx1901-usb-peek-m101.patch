@@ -75,3 +75,39 @@
    rmx1901_usb_peek_run();
  }
  
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -446,6 +446,11 @@
+ // boot_progress_stage() then puts both lines in the history block, which is on screen on every
+ // page, so a single photograph carries the answer.
+ extern void rmx1901_usb_peek_entry(void) __attribute__((weak_import));
++// m101: the probe's answer, read by draw() for two fixed rows. Present as a weak import exactly
++// like the other kit symbols, so a tree without the archive still links.
++extern unsigned rmx1901_usb_calls __attribute__((weak_import));
++extern unsigned rmx1901_usb_flags __attribute__((weak_import));
++extern unsigned rmx1901_usb_vals[10] __attribute__((weak_import));
+ extern char boot_process_rows[10][120] __attribute__((weak_import));
+ // m20: the storage rows.  m19 showed the DMA path is clean (a=0, g=0/17) yet only
+ // 71 of 256 reads carried real bytes, so the question moves to *which block* is read.
+@@ -650,6 +655,21 @@
+   snprintf(b,sizeof(b),"last IRQ PC=%llx PSR=%llx SP=%llx (sample, not a fault diagnosis)",last_pc,last_psr,last_sp); line(4,b,0xffffffff);
+   unsigned latest = visible->history_count ? (visible->history_count-1)%BP_HISTORY : 0;
+   snprintf(b,sizeof(b),"stage: %.106s",visible->history[latest].text); line(5,b,0xff00ffff);
++  // m101: rows 27/28 are unused by every other writer, so the USB answer stays on screen on every
++  // page instead of scrolling in a 184 line ring: n = probe entries, f = windows mapped,
++  // g/m/u/s = GCC GDSCR/master CBCR/mock-UTMI/sleep, id/gs/dsts/pl/pw = DWC3 GSNPSID/GSTS/DSTS
++  // and QUSB2 PLL_STATUS/POWERDOWN.
++  if(&rmx1901_usb_calls) {
++    snprintf(b,sizeof(b),"USB n=%u f=%x g=%08x m=%08x u=%08x s=%08x ahb=%08x",
++      rmx1901_usb_calls,rmx1901_usb_flags,
++      rmx1901_usb_vals[0],rmx1901_usb_vals[1],rmx1901_usb_vals[2],rmx1901_usb_vals[3],
++      rmx1901_usb_vals[8]);
++    line(27,b,0xff00ffcc);
++    snprintf(b,sizeof(b),"USB2 id=%08x gs=%08x dc=%08x pl=%08x pw=%08x alt=%08x",
++      rmx1901_usb_vals[4],rmx1901_usb_vals[5],rmx1901_usb_vals[6],rmx1901_usb_vals[7],
++      rmx1901_usb_flags,rmx1901_usb_vals[9]);
++    line(28,b,0xff00ffcc);
++  }
+   if(!__atomic_exchange_n(&exit_lock,1,__ATOMIC_ACQUIRE)) {
+     exit_snapshot=exit_records;
+     __atomic_store_n(&exit_lock,0,__ATOMIC_RELEASE);

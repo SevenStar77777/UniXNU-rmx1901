@@ -1,6 +1,15 @@
 --- a/package/Rmx1971Pmgr.cpp
 +++ b/package/Rmx1971Pmgr.cpp
-@@ -87,6 +87,11 @@
+@@ -25,6 +25,8 @@
+ #include <IOKit/IOService.h>
+ #include <IOKit/IODeviceMemory.h>
+ #include <IOKit/IOMemoryDescriptor.h>
++// m110 needs the concrete class, not the forward declaration IOService.h carries.
++#include <IOKit/IOBufferMemoryDescriptor.h>
+ #include <libkern/c++/OSKext.h>
+ #include <libkern/c++/OSMetaClass.h>
+ #include <libkern/c++/OSSymbol.h>
+@@ -87,6 +89,11 @@
    *reinterpret_cast<volatile uint32_t *>(base + offset) = value;
  }
  
@@ -12,7 +21,7 @@
  // native-ufs-probe=2 answers one question and then panics; this answers the same question and
  // keeps the machine alive, so the numbers stay on a photographable screen.
  static void rmx1901_ufs_peek_run(void)
-@@ -291,20 +296,48 @@
+@@ -291,20 +298,48 @@
    // event-buffer physical address would make the controller write into memory we do not own.
    uint32_t gctlBefore = 0xdeadbeefu, gctlAfter = 0xdeadbeefu, gstsAfter = 0xdeadbeefu;
    uint32_t dcfgAfter = 0xdeadbeefu, dstsAfter = 0xdeadbeefu, cfgBefore = 0xdeadbeefu;
@@ -65,7 +74,7 @@
      }
    }
  
-@@ -351,6 +384,10 @@
+@@ -351,6 +386,10 @@
    char tenth[128], eleventh[128];
    snprintf(tenth, sizeof tenth, "pA gctl=%08x c0=%08x", gctlAfter, gstsAfter);
    snprintf(eleventh, sizeof eleventh, "pB dc=%08x ds=%08x", dcfgAfter, dstsAfter);
@@ -76,7 +85,7 @@
    boot_progress_stage(first);
    boot_progress_stage(second);
    boot_progress_stage(third);
-@@ -362,6 +399,9 @@
+@@ -362,6 +401,9 @@
    boot_progress_stage(ninth);
    boot_progress_stage(tenth);
    boot_progress_stage(eleventh);

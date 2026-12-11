@@ -1,0 +1,77 @@
+--- a/package/Rmx1971Pmgr.cpp
++++ b/package/Rmx1971Pmgr.cpp
+@@ -33,6 +33,15 @@
+ extern "C" void sheng_pmgr_run(void);
+ extern "C" void boot_progress_stage(const char *text);
+ 
++// m101: the two panel rows below are drawn on every frame from these, so the answer no longer
++// depends on a log line surviving the pager or on a history entry not being pushed out. calls
++// counts entries into the probe, flags says which windows mapped: 1 GCC, 2 DWC3 core, 4 QUSB2 PHY.
++extern "C" {
++unsigned rmx1901_usb_calls;
++unsigned rmx1901_usb_flags;
++unsigned rmx1901_usb_vals[8];
++}
++
+ // Bring-up evidence for the boot-progress panel and the UFS log: 0 nothing tried, 1 class absent,
+ // 2 allocation failed, 3 published, 4 discovery check failed.
+ volatile uint32_t rmx1971_pmgr_step;
+@@ -241,6 +250,15 @@
+   rmx1901_usb_peek[13] = pll;
+   rmx1901_usb_peek[14] = pwd;
+   rmx1901_usb_peek[15] = (core != 0) ? 1u : 0u;
++  rmx1901_usb_vals[0] = gdscr;
++  rmx1901_usb_vals[1] = master;
++  rmx1901_usb_vals[2] = utmi;
++  rmx1901_usb_vals[3] = sleep;
++  rmx1901_usb_vals[4] = id;
++  rmx1901_usb_vals[5] = gsts;
++  rmx1901_usb_vals[6] = dsts;
++  rmx1901_usb_vals[7] = pwd;
++  rmx1901_usb_flags = 1u | (core != 0 ? 2u : 0u) | (phy != 0 ? 4u : 0u);
+ 
+   char first[128];
+   char second[128];
+@@ -271,6 +289,7 @@
+ // boot_progress_stage() puts both lines in the history block that every page shows.
+ extern "C" void rmx1901_usb_peek_entry(void)
+ {
++  rmx1901_usb_calls = rmx1901_usb_calls + 1u;
+   rmx1901_usb_peek_run();
+ }
+ 
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -446,6 +446,11 @@
+ // boot_progress_stage() then puts both lines in the history block, which is on screen on every
+ // page, so a single photograph carries the answer.
+ extern void rmx1901_usb_peek_entry(void) __attribute__((weak_import));
++// m101: the probe's answer, read by draw() for two fixed rows. Present as a weak import exactly
++// like the other kit symbols, so a tree without the archive still links.
++extern unsigned rmx1901_usb_calls __attribute__((weak_import));
++extern unsigned rmx1901_usb_flags __attribute__((weak_import));
++extern unsigned rmx1901_usb_vals[8] __attribute__((weak_import));
+ extern char boot_process_rows[10][120] __attribute__((weak_import));
+ // m20: the storage rows.  m19 showed the DMA path is clean (a=0, g=0/17) yet only
+ // 71 of 256 reads carried real bytes, so the question moves to *which block* is read.
+@@ -650,6 +655,20 @@
+   snprintf(b,sizeof(b),"last IRQ PC=%llx PSR=%llx SP=%llx (sample, not a fault diagnosis)",last_pc,last_psr,last_sp); line(4,b,0xffffffff);
+   unsigned latest = visible->history_count ? (visible->history_count-1)%BP_HISTORY : 0;
+   snprintf(b,sizeof(b),"stage: %.106s",visible->history[latest].text); line(5,b,0xff00ffff);
++  // m101: rows 27/28 are unused by every other writer, so the USB answer stays on screen on every
++  // page instead of scrolling in a 184 line ring: n = probe entries, f = windows mapped,
++  // g/m/u/s = GCC GDSCR/master CBCR/mock-UTMI/sleep, id/gs/dsts/pl/pw = DWC3 GSNPSID/GSTS/DSTS
++  // and QUSB2 PLL_STATUS/POWERDOWN.
++  if(&rmx1901_usb_calls) {
++    snprintf(b,sizeof(b),"USB n=%u f=%x g=%08x m=%08x u=%08x s=%08x",
++      rmx1901_usb_calls,rmx1901_usb_flags,
++      rmx1901_usb_vals[0],rmx1901_usb_vals[1],rmx1901_usb_vals[2],rmx1901_usb_vals[3]);
++    line(27,b,0xff00ffcc);
++    snprintf(b,sizeof(b),"USB2 id=%08x gs=%08x dsts=%08x pl=%08x pw=%08x",
++      rmx1901_usb_vals[4],rmx1901_usb_vals[5],rmx1901_usb_vals[6],rmx1901_usb_vals[7],
++      rmx1901_usb_flags);
++    line(28,b,0xff00ffcc);
++  }
+   if(!__atomic_exchange_n(&exit_lock,1,__ATOMIC_ACQUIRE)) {
+     exit_snapshot=exit_records;
+     __atomic_store_n(&exit_lock,0,__ATOMIC_RELEASE);

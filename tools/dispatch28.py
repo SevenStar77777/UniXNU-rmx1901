@@ -46,6 +46,13 @@ import json
 # m105 was a control, not a probe: m100 source on today's toolchain booted, so the toolchain is
 # fine and the freeze belongs to m101 onwards.
 #
+# m108 reads the two suspicious PHY registers bytewide, because a word that is one byte repeated
+# four times is a byte lane, not a register, and the entire PLL question is one bit. Then, on the
+# second entry only, it clears POWER_DOWN (bit 0 of 0x210) and reads both registers back: the
+# vendor layout puts PLL_STATUS at 0x1a0 with PLL_LOCKED = BIT(5) and PORT_POWERDOWN at 0x210 with
+# POWER_DOWN = BIT(0), so the panel's 0x64 means the PLL is already locked and 0x23 means the PHY is
+# still disabled. That write waits for the second pass so a stall cannot hide the reads behind it.
+#
 # m107 stops treating 0x64646464/0x23232323 as a register value. The m106 build ran to 103 s and
 # printed ahb=00000001 noc=00000001 ag=00000001, so the GCC side answers and the AHB2PHY clock bit
 # is set; the QUSB2 window still answers with a byte filler pattern. m107 asks that map for its own
@@ -112,6 +119,7 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-usb-peek-m104.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m106.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m107.patch && "
+       "git apply -v patches/package/rmx1901-usb-peek-m108.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
        "grep -c 'st=%u/%u w=%u/%u/%u' package/BootProgress.c && "
        "grep -c 'f=%llx b=%llx' package/BootProgress.c && "
@@ -139,6 +147,8 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "test -z \"$(grep -n 'phy2Map\\|0x88eb000ULL' package/Rmx1971Pmgr.cpp)\" && "
        "grep -c 'p4 va=%llx pa=%llx' package/Rmx1971Pmgr.cpp && "
        "grep -c 'p7 a4=%08x b0=%08x b4=%08x' package/Rmx1971Pmgr.cpp && "
+       "grep -c 'p8 bw=%08x/%08x n=%u' package/Rmx1971Pmgr.cpp && "
+       "grep -c 'p9 w=%u b0=%08x a0=%08x' package/Rmx1971Pmgr.cpp && "
        "python3 tools/lint-rmx1901-kits.py")
 
 print(json.dumps({"ref": "main", "inputs": {

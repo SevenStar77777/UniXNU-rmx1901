@@ -38,12 +38,18 @@ import json
 # of when it printed. The panel's own monitor thread calls rmx1901_usb_peek_entry() at 6 s and
 # the peek's boot_progress_stage() puts its two lines in the history block every page shows.
 #
-# m105 is a control, not a probe: it rebuilds m100's source -- m99 and m100 only, none of
-# m101/m103/m104 -- with today's toolchain, because p100 boots on the handset while every
-# payload built after it dies at 2 s and the two kernels differ in 700 KB of __TEXT_EXEC that
-# forty lines of new code cannot explain. If this kernel boots, the trigger is our patch
-# series and has to be bisected one file at a time; if it hangs like the others, the build
-# environment moved under us between run 48737816934 and today.
+# m101 keeps the m100 call and adds the two reads it asked for: the AHB2PHY CBCR at GCC 0x6a004 and
+# the candidate second PHY window at 0x88eb000, because 0x88e2000 answered with a repeating
+# 0x64/0x23 filler pattern. m103 moves the answer off two fixed rows (the process block repaints
+# rows 24-30 later in the same frame) onto a third stage line. m104 drops the globals m101 added.
+#
+# m105 was a control, not a probe: m100 source on today's toolchain booted, so the toolchain is
+# fine and the freeze belongs to m101 onwards.
+#
+# m106 removes the one hardware access that m101 added and m100 never had: the map of 0x88eb000.
+# m100 already reads GCC 0x6a004 for ahb2 and ran to 160 s, so mapping an address outside the
+# windows this board documents is the only remaining suspect for a freeze that starts the moment
+# the 6 s probe runs -- what the panel shows is just the last frame it drew, at 2 s.
 PRE = ("cd \"$DEVICE_DIR\" && "
        "{ grep -q 'm36-p1-sysctl-thread' patches/xnu/series || "
        "printf '%s\\n' 'zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m36-p1-sysctl-thread.patch' >> patches/xnu/series; } && "
@@ -95,6 +101,10 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "git apply -v patches/package/rmx1901-windowkick-m26.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m99.patch && "
        "git apply -v patches/package/rmx1901-usb-peek-m100.patch && "
+       "git apply -v patches/package/rmx1901-usb-peek-m101.patch && "
+       "git apply -v patches/package/rmx1901-usb-peek-m103.patch && "
+       "git apply -v patches/package/rmx1901-usb-peek-m104.patch && "
+       "git apply -v patches/package/rmx1901-usb-peek-m106.patch && "
        "grep -c 'm22: the kick now also calls' package/BootProgress.c && "
        "grep -c 'st=%u/%u w=%u/%u/%u' package/BootProgress.c && "
        "grep -c 'f=%llx b=%llx' package/BootProgress.c && "
@@ -118,7 +128,8 @@ PRE = ("cd \"$DEVICE_DIR\" && "
        "grep -c 'rmx1901_usb_peek_late' package/Rmx1971Pmgr.cpp && "
        "grep -c 'rmx1901_usb_peek_entry' package/Rmx1971Pmgr.cpp && "
        "grep -c 'rmx1901_usb_peek_done' package/BootProgress.c && "
-       "test -z \"$(grep -n 'usb-peek3\\|rmx1901_usb_vals\\|USB2 id=' package/Rmx1971Pmgr.cpp package/BootProgress.c)\" && "
+       "grep -c 'usb-peek3 ahb=%08x noc=%08x ag=%08x' package/Rmx1971Pmgr.cpp && "
+       "test -z \"$(grep -n 'phy2Map\\|0x88eb000ULL' package/Rmx1971Pmgr.cpp)\" && "
        "python3 tools/lint-rmx1901-kits.py")
 
 print(json.dumps({"ref": "main", "inputs": {

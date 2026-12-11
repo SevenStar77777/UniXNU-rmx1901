@@ -1,0 +1,33 @@
+# Board preflight: runs scripts/preflight.py on the files that decide whether a build is
+# flashable. Separate from launch.yaml / kick.yml on purpose -- it never dispatches a kernel
+# build and never edits a release, it only turns red when the tree describes a boot that
+# cannot come up.
+
+name: device preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dts/**'
+      - 'board.toml'
+      - 'patches/xnu/**'
+      - 'scripts/preflight.py'
+      - '.github/workflows/preflight.yml'
+  pull_request:
+    paths:
+      - 'dts/**'
+      - 'board.toml'
+      - 'patches/xnu/**'
+      - 'scripts/preflight.py'
+  workflow_dispatch:
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: python
+        run: python3 --version
+      - name: board rules
+        run: python3 scripts/preflight.py .

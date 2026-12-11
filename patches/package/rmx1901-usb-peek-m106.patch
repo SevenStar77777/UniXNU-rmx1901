@@ -1,0 +1,43 @@
+--- a/package/Rmx1971Pmgr.cpp
++++ b/package/Rmx1971Pmgr.cpp
+@@ -234,12 +234,9 @@
+     pll = rmxPeekRead32(phy, 0x1a0);  // QUSB2PHY_PLL_COMMON_STATUS_ONE, bit0 PLL_LOCK
+     pwd = rmxPeekRead32(phy, 0x210);  // QUSB2PHY_PWR_CTRL1
+   }
+-  IOMemoryMap *phy2Map = nullptr;
+-  uintptr_t phy2 = rmxPeekMapSize(0x88eb000ULL, 0x400ULL, &phy2Map);
+-  uint32_t alt = 0xffffffffu;
+-  if (phy2 != 0) {
+-    alt = rmxPeekRead32(phy2, 0x1a0);
+-  }
++  // m106: the 0x88eb000 window is gone. m101/m103/m104 all froze the moment this ran, while the
++  // m100 build that reads GCC 0x6a004 already (ahb2, below) ran to 160 s, so a map of that second
++  // window is the one new hardware access in this series and the only thing left to blame.
+ 
+   rmx1901_usb_peek[0] = 1;
+   rmx1901_usb_peek[1] = gdscr;
+@@ -268,11 +265,10 @@
+   IOLog("rmx1901-usb-peek: %s gctl=%08x dsts=%08x core=%u\n", second, gctl, dsts,
+         rmx1901_usb_peek[15]);
+   // m103: the third line carries what m101 asked for and what the two fixed rows never showed:
+-  // ahb = GCC AHB2PHY CBCR at 0x6a004, alt = the 0x88eb000 window's PLL_STATUS, and the two GCC
+-  // reads that were only in the IOLog copy (noc/aggre).
++  // ahb = GCC AHB2PHY CBCR at 0x6a004, plus the two GCC reads that were only in the IOLog copy
++  // (noc/aggre).
+   char third[128];
+-  snprintf(third, sizeof third, "usb-peek3 ahb=%08x alt=%08x noc=%08x ag=%08x",
+-           ahb2, alt, noc, aggre);
++  snprintf(third, sizeof third, "usb-peek3 ahb=%08x noc=%08x ag=%08x", ahb2, noc, aggre);
+   boot_progress_stage(first);
+   boot_progress_stage(second);
+   boot_progress_stage(third);
+@@ -286,9 +282,6 @@
+   if (phyMap != nullptr) {
+     phyMap->release();
+   }
+-  if (phy2Map != nullptr) {
+-    phy2Map->release();
+-  }
+ }
+ 
+ // m100: the one entry the panel calls. sheng_pmgr_run() below has no caller in the series, which

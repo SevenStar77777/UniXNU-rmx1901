@@ -21,7 +21,7 @@
  // native-ufs-probe=2 answers one question and then panics; this answers the same question and
  // keeps the machine alive, so the numbers stay on a photographable screen.
  static void rmx1901_ufs_peek_run(void)
-@@ -291,20 +298,69 @@
+@@ -291,20 +298,99 @@
    // event-buffer physical address would make the controller write into memory we do not own.
    uint32_t gctlBefore = 0xdeadbeefu, gctlAfter = 0xdeadbeefu, gstsAfter = 0xdeadbeefu;
    uint32_t dcfgAfter = 0xdeadbeefu, dstsAfter = 0xdeadbeefu, cfgBefore = 0xdeadbeefu;
@@ -32,6 +32,8 @@
 +  // sampling for 200 ms and OR every link state that appears into a mask. An empty mask is the
 +  // first hand-written proof that nothing on the other end reacted; any bit names the state.
 +  uint32_t cfgAfter = 0xdeadbeefu, dtenAfter = 0xdeadbeefu;
++  // m112: two status words that carry the core's own opinion about the far end of the cable.
++  uint32_t ostsAfter = 0xdeadbeefu, ltssmAfter = 0xdeadbeefu, csPoll = 0xffffffffu;
 +  uint32_t lsMask = 0, soLast = 0, dstLast = 0xdeadbeefu, ecPeak = 0;
    if (core != 0) {
      gctlBefore = rmxPeekRead32(core, 0xc110);  // DWC3_GCTL
@@ -40,10 +42,33 @@
 -      // PRTCAPDIR (bits 13:12) = 1 puts the core in device mode; SUSPHY (bit 6 of GUSB2PHYCFG0)
 -      // must be clear or the UTMI PHY is told to suspend; DCFG keeps address 0 and high speed.
 -      rmxPeekWrite32(core, 0xc110, (gctlBefore & ~(3u << 12)) | (1u << 12));
-+      // m110: DWC3_GCTL_PRTCAP_HOST is 1 and DWC3_GCTL_PRTCAP_DEVICE is 2 (core.h). m109 wrote 1,
-+      // which selected host mode, and GSTS bit 0 came back 1 -- the core agreed, we were the host.
-+      rmxPeekWrite32(core, 0xc110, (gctlBefore & ~(3u << 12)) | (2u << 12));
-       rmxPeekWrite32(core, 0xc200, cfgBefore & ~(1u << 6));
+-      rmxPeekWrite32(core, 0xc200, cfgBefore & ~(1u << 6));
++      // m112: the two resets Linux always performs and we never did. __dwc3_set_mode() pulses
++      // GCTL.CORESOFTRESET (BIT11, core.h) for 100 ms before it writes PRTCAPDIR, and then
++      // dwc3_core_soft_reset() writes DCTL.CSFTRST (BIT30) with RUN_STOP cleared and polls until
++      // that bit clears itself. m110 walked the role from host straight to device with neither
++      // reset, so the UTMI side may simply still be halted from the host-mode excursion.
++      uint32_t dctlNow = rmxPeekRead32(core, 0xc704);
++      rmxPeekWrite32(core, 0xc704, (dctlNow | (1u << 30)) & ~(1u << 31));
++      csPoll = 0xffffffffu;
++      for (unsigned i = 0; i < 1000; i++) {
++        if ((rmxPeekRead32(core, 0xc704) & (1u << 30)) == 0) {
++          csPoll = i;
++          break;
++        }
++        IOSleep(1);
++      }
++      uint32_t gctlNow = rmxPeekRead32(core, 0xc110);
++      rmxPeekWrite32(core, 0xc110, gctlNow | (1u << 11));
++      IOSleep(100);
++      gctlNow = rmxPeekRead32(core, 0xc110);
++      rmxPeekWrite32(core, 0xc110, (gctlNow & ~(1u << 11) & ~(3u << 12)) | (2u << 12));
++      IOSleep(10);
++      // m110: DWC3_GCTL_PRTCAP_DEVICE is 2 (core.h). dwc3_gadget_run_stop() clears SUSPHY (BIT6)
++      // and ENBLSLPM (BIT8) before it sets RUN_STOP, and m111 came back with ENBLSLPM still set,
++      // so clear both here instead of only SUSPHY.
++      uint32_t cfgNow = rmxPeekRead32(core, 0xc200);
++      rmxPeekWrite32(core, 0xc200, cfgNow & ~((1u << 6) | (1u << 8)));
 +      // Event buffer first: the core writes transfer events here, and it must be memory we own.
 +      if (rmxPeekEvtBuf == nullptr) {
 +        IOBufferMemoryDescriptor *buf = IOBufferMemoryDescriptor::withOptions(kIODirectionInOut, 4096, 4096);
@@ -89,13 +114,19 @@
 +      cfgAfter = rmxPeekRead32(core, 0xc200);
 +      dtenAfter = rmxPeekRead32(core, 0xc708);
 +      evtCount = rmxPeekRead32(core, 0xc40c) & 0xfffu;
++      // m112: OSTS (0xcc10) is the OTG block's view of the cable -- VBUSVLD BIT(1), BSESVLD
++      // BIT(2), CONIDSTS BIT(0), PERIPHERALSTATE BIT(4), DEVRUNSTP BIT(13) -- and GDBGLTSSM
++      // (0xc164) is the link-state machine's own counter, so a halted datapath shows up even when
++      // the event queue stays empty.
++      ostsAfter = rmxPeekRead32(core, 0xcc10);
++      ltssmAfter = rmxPeekRead32(core, 0xc164);
 +      if ((evtCount != 0) && (rmxPeekEvtBuf != nullptr)) {
 +        evtWord = *reinterpret_cast<volatile uint32_t *>(rmxPeekEvtBuf->getBytesNoCopy());
 +      }
      }
    }
  
-@@ -351,6 +407,18 @@
+@@ -351,6 +437,22 @@
    char tenth[128], eleventh[128];
    snprintf(tenth, sizeof tenth, "pA gctl=%08x c0=%08x", gctlAfter, gstsAfter);
    snprintf(eleventh, sizeof eleventh, "pB dc=%08x ds=%08x", dcfgAfter, dstsAfter);
@@ -107,14 +138,18 @@
 +  // the ring stay on one page. cfg is GUSB2PHYCFG0 read back after RUN_STOP, tn is DEVTEN; ls is
 +  // the OR of every DSTS.USBLNKST seen during the 200 ms window and pk is the highest event count
 +  // that window ever showed, so a lost event cannot be mistaken for an absent host.
-+  char fifteenth[128], sixteenth[128], seventeenth[128];
++  char fifteenth[128], sixteenth[128], seventeenth[128], eighteenth[128], nineteenth[128];
 +  snprintf(fifteenth, sizeof fifteenth, "pF cfg=%08x tn=%08x", cfgAfter, dtenAfter);
 +  snprintf(sixteenth, sizeof sixteenth, "pG ls=%04x so=%d", lsMask, (int)soLast);
 +  snprintf(seventeenth, sizeof seventeenth, "pH pk=%u d=%08x", ecPeak, dstLast);
++  // m112: cs is how many microseconds DCTL.CSFTRST took to clear (0xffffffff = never), ck is GCTL
++  // afterwards, os is OSTS and lt is GDBGLTSSM.
++  snprintf(eighteenth, sizeof eighteenth, "pS cs=%u ck=%08x", csPoll, gctlAfter);
++  snprintf(nineteenth, sizeof nineteenth, "pT os=%08x lt=%08x", ostsAfter, ltssmAfter);
    boot_progress_stage(first);
    boot_progress_stage(second);
    boot_progress_stage(third);
-@@ -362,6 +430,12 @@
+@@ -362,6 +464,14 @@
    boot_progress_stage(ninth);
    boot_progress_stage(tenth);
    boot_progress_stage(eleventh);
@@ -124,6 +159,8 @@
 +  boot_progress_stage(fifteenth);
 +  boot_progress_stage(sixteenth);
 +  boot_progress_stage(seventeenth);
++  boot_progress_stage(eighteenth);
++  boot_progress_stage(nineteenth);
  
    if (gccMap != nullptr) {
      gccMap->release();

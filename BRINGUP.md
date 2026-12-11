@@ -19,7 +19,7 @@
 | 根卷挂载 / Data 持久化 | 部分 | `data-persist=2` + seed ramdisk 提供 Data；**写入后重启一致未在设备上验过** |
 | exec / launchd 进用户态 | **未通过** | `Process 1 exec of launchd.release failed, errno 8`（ENOEXEC） |
 | 平台匹配 / CPU 与中断（文档第 1 步） | 基本满足 | `ArmDTPlatform`、`ArmCpu` 过 `-Werror` 与 ios17 对象审计；GIC-500、19.2 MHz、PSCI 与 DTS 自洽 |
-| E/P 簇 | 属性已加，调度器未接 | `de66b8d` 给 8 个 cpu 节点加了 `unixnu,cluster-type`；amp 补丁还不在序列里 |
+| E/P 簇 | **未落地（属性已回滚）** | 需先有 `native-smp-type-clusters.patch` + `MAX_CPU_CLUSTERS=2`，再给 DTS 加 `unixnu,cluster-type`，最后才是 Edge 策略补丁 |
 | 内存与 DMA（文档第 2 步） | 未收口 | 无 SMMU，DMA 走身份映射；DRAM 三个口径仍不一致 |
 | 块设备与 OS 服务（文档第 3 步） | 六项有归档，两项缺席 | `AppleKeyStoreState`、`ShengPreflight` 不在 `[components] include` 里 |
 | 显示（DSI/DPU） | 未实现 | `porting.toml` 的 `display` 仍是 `planned` |
@@ -82,6 +82,7 @@
 7. **U-Boot fastboot gadget 写大镜像要分块**：`fastboot -S 4194304 flash <part> <img>`，不分块会 `AdbWriteEndpointSync failed (121)`。
 8. **DTS 里故意不放 `gcc@100000`**：`arm-io` 基址取所有 `unixnu,adt-name` 节点地址下对齐 16 MiB，加一个 0x100000 的节点会把基址从 `0x17000000` 拉到 `0x100000`，内核里每个寄存器偏移全部平移。时钟控制器按基址偏移访问。
 9. **UFS 缺 `clocks`/`clock-names` 会让 `ufs_qcom_init()` 返回 `-2`**，必须在 DTS 恢复这两项。
+10. **`unixnu,cluster-type` 不能单独上线**：`MAX_CPU_CLUSTERS` 还是 1 时，拓扑解析器会按 `phys_cluster_id = (cluster_type == P)` 写 `cluster_phys_to_logical[1]`，越界栈写，release 构建不 assert，内核在控制台起来前就死。必须先落 `native-smp-type-clusters.patch` 并把 `MAX_CPU_CLUSTERS` 改成 2。
 
 ---
 
@@ -122,7 +123,7 @@ fastboot reboot
 - 存储：`UFS step=10`、`requests=384`，`verify/read/verified` 计时仍为 0（面板计时器未接，不代表没读）。
 - 用户态：`pid1 init` 干净退出两次，始终停在 exec；`launchd.release` 的 `errno 8` 已经定量复现。
 - 面板与日志：`m136-vfsops-pointer`、`m140-logpage` 用于把日志翻页与 vfsops 指针带上屏。
-- 簇：`de66b8d` 已给 8 个 cpu 节点加 `unixnu,cluster-type`（6×E / 2×P）。
+- 簇：暂无。`de66b8d` 加属性的尝试已由 `ec6af31` 撤销，原因见坑 10。
 
 ---
 
@@ -130,13 +131,15 @@ fastboot reboot
 
 主线（另一条会话在推）：exec / launchd 的 `errno 8`；USB 只作为日志通道的备选，见 `notes/usb-21h461.md`。
 
-按平台页四步收尾，本仓库这边该做的：
+按平台页四步收尾，本仓库这边该做的，按依赖排序：
 
 | 优先级 | 工作 | 完成标准 |
 |---|---|---|
-| P0 | **amp 调度补丁** | `unixnu,cluster-type` 真正被 Edge 调度器读到，UI 负载落在 P 频域 |
-| P1 | **内存口径收口** | DTS `reg`、`dram_size`、`owned_memory_size`、U-Boot EFI 图四者一致，并把结论写进 `porting.toml` |
-| P1 | **SMMU 决策落地** | 明确记录“不实现 `ArmSmmu4K`”及依据（QCOM SMMU-500、`ufshc` 无 `iommus`、DMA 身份映射已实测可用），而不是留白 |
+| P0 | **簇拓扑补丁**（`native-smp-type-clusters.patch` 等价物 + `MAX_CPU_CLUSTERS=2`） | 拓扑解析器能安全接受 2 个簇，且不越界 |
+| P1 | **DTS `unixnu,cluster-type`** | ADT 里每个 cpu 节点带 `cluster-type`，属性为 E/P |
+| P2 | **Edge 策略补丁**（amp） | UI 与固定优先级线程留在 P 簇，UI 负载落在 P 频域 |
+| P1 | **内存口径收口** | DTS `reg`、`dram_size`、`owned_memory_size`、U-Boot EFI 图四者一致，结论写进 `porting.toml` |
+| P1 | **SMMU 决策落地** | 明确记录“不实现 `ArmSmmu4K`”及依据（QCOM SMMU-500、`ufshc` 无 `iommus`、DMA 身份映射已实测可用） |
 | P2 | **`AppleKeyStoreState` / `ShengPreflight`** | 要么接进 `[components] include` 并补初始化调用方，要么写明不适用及理由 |
 | P3 | **显示**：DSI + DPU，复用 `cont_splash_region` | 屏上是内核帧缓冲内容，而不是 U-Boot 残留 |
 | P4 | **输入**：Synaptics S3706 | 触摸事件可读 |
@@ -150,6 +153,7 @@ fastboot reboot
 3. **无 SMMU**：所有主设备直接发物理地址，依赖固件没给它们建表。
 4. **固件层是 U-Boot**：官方要求的 UEFI 图形/输入/块设备协议不完整，显示与输入只能自己从 MMIO 起。
 5. **USB 的 Apple 路径永久关闭**：21H461 的 kernelcache 无 chained fixups，且 17.7.11 是 iPad7,1 的最后一版。
+6. **DTS 属性与内核补丁必须成对上线**：`cluster-type`、`iommus` 这类属性会被 ADT 原样带进内核，但内核侧的数组与拓扑容量是编死的；任何一项单独改都会变成栈/数组越界而不是编译错。本仓已在本轮撞过一次。
 
 ---
 

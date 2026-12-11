@@ -1,6 +1,1 @@
-{
-  "unixnu_ref": "main",
-  "steps": "kernel payload",
-  "defconfig": "rmx1901_defconfig",
-  "data_seed_url": "https://github.com/SevenStar77777/UniXNU-rmx1901/releases/download/data-seed-21H461/data.dbr"
-}
+__LAUNCH__

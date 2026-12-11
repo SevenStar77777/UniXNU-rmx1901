@@ -1,7 +1,9 @@
-launch=null
-steps=kernel payload
-pre_bytes=5412
+dispatch28=failed
+launch=
+steps=
+pre_bytes=
+dispatch=failed
 run_id=48791363238
 conclusion=success
 kernel=out/kernel/kernel.macho bytes=52797440 sha=c7084990a2b346c1574ef082a55a3e2eb58eebf72a02b2187bbdc1c8a5a636ee
-https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-48791363238
+a release with the same tag name already exists: kernel-48791363238

@@ -1,1 +1,77 @@
-__PATCH__
+--- a/package/Rmx1971Pmgr.cpp
++++ b/package/Rmx1971Pmgr.cpp
+@@ -81,6 +81,12 @@
+   return *reinterpret_cast<volatile uint32_t *>(base + offset);
+ }
+ 
++// m109 needs a 32-bit store: the vendor driver writes these two blocks the same way it reads them.
++static void rmxPeekWrite32(uintptr_t base, uint32_t offset, uint32_t value)
++{
++  *reinterpret_cast<volatile uint32_t *>(base + offset) = value;
++}
++
+ // native-ufs-probe=2 answers one question and then panics; this answers the same question and
+ // keeps the machine alive, so the numbers stay on a photographable screen.
+ static void rmx1901_ufs_peek_run(void)
+@@ -267,9 +273,12 @@
+     // 0x23 has bit 0 set: the bootloader left the PLL locked and the PHY disabled. Clearing bit 0
+     // of 0x210 is the first write this series makes, so it waits for the second pass.
+     if (nth >= 2) {
+-      volatile uint32_t *w = reinterpret_cast<volatile uint32_t *>(phy);
+-      w[0x210 / 4] = pwd & ~1u;
++      rmxPeekWrite32(phy, 0x210, pwd & ~1u);
+       wrote = 1;
++      // m109: the vendor driver sleeps 150 us after clearing POWER_DOWN because the PLL re-locks.
++      // m108 read the status with no delay and saw 0x17171717 (bit 5 clear) instead of the 0x64 the
++      // bootloader left, which is the PLL mid-restart, not a failure. Wait one millisecond.
++      IOSleep(1);
+       after210 = rmxPeekRead32(phy, 0x210);
+       after1a0 = rmxPeekRead32(phy, 0x1a0);
+     }
+@@ -278,6 +287,27 @@
+   // m100 build that reads GCC 0x6a004 already (ahb2, below) ran to 160 s, so a map of that second
+   // window is the one new hardware access in this series and the only thing left to blame.
+ 
++  // m109: no DMA, no run bit, just the three static registers that decide the role, because a wrong
++  // event-buffer physical address would make the controller write into memory we do not own.
++  uint32_t gctlBefore = 0xdeadbeefu, gctlAfter = 0xdeadbeefu, gstsAfter = 0xdeadbeefu;
++  uint32_t dcfgAfter = 0xdeadbeefu, dstsAfter = 0xdeadbeefu, cfgBefore = 0xdeadbeefu;
++  if (core != 0) {
++    gctlBefore = rmxPeekRead32(core, 0xc110);  // DWC3_GCTL
++    cfgBefore = rmxPeekRead32(core, 0xc200);   // DWC3_GUSB2PHYCFG(0)
++    if (nth >= 2) {
++      // PRTCAPDIR (bits 13:12) = 1 puts the core in device mode; SUSPHY (bit 6 of GUSB2PHYCFG0)
++      // must be clear or the UTMI PHY is told to suspend; DCFG keeps address 0 and high speed.
++      rmxPeekWrite32(core, 0xc110, (gctlBefore & ~(3u << 12)) | (1u << 12));
++      rmxPeekWrite32(core, 0xc200, cfgBefore & ~(1u << 6));
++      rmxPeekWrite32(core, 0xc700, 0x0);
++      IOSleep(1);
++      gctlAfter = rmxPeekRead32(core, 0xc110);
++      gstsAfter = rmxPeekRead32(core, 0xc118);
++      dcfgAfter = rmxPeekRead32(core, 0xc700);
++      dstsAfter = rmxPeekRead32(core, 0xc70c);
++    }
++  }
++
+   rmx1901_usb_peek[0] = 1;
+   rmx1901_usb_peek[1] = gdscr;
+   rmx1901_usb_peek[2] = master;
+@@ -318,6 +348,9 @@
+   char eighth[128], ninth[128];
+   snprintf(eighth, sizeof eighth, "p8 bw=%08x/%08x n=%u", bw1a0, bw210, nth);
+   snprintf(ninth, sizeof ninth, "p9 w=%u b0=%08x a0=%08x", wrote, after210, after1a0);
++  char tenth[128], eleventh[128];
++  snprintf(tenth, sizeof tenth, "pA gctl=%08x c0=%08x", gctlAfter, gstsAfter);
++  snprintf(eleventh, sizeof eleventh, "pB dc=%08x ds=%08x", dcfgAfter, dstsAfter);
+   boot_progress_stage(first);
+   boot_progress_stage(second);
+   boot_progress_stage(third);
+@@ -327,6 +360,8 @@
+   boot_progress_stage(seventh);
+   boot_progress_stage(eighth);
+   boot_progress_stage(ninth);
++  boot_progress_stage(tenth);
++  boot_progress_stage(eleventh);
+ 
+   if (gccMap != nullptr) {
+     gccMap->release();

@@ -21,11 +21,18 @@
  // native-ufs-probe=2 answers one question and then panics; this answers the same question and
  // keeps the machine alive, so the numbers stay on a photographable screen.
  static void rmx1901_ufs_peek_run(void)
-@@ -291,20 +298,48 @@
+@@ -291,20 +298,69 @@
    // event-buffer physical address would make the controller write into memory we do not own.
    uint32_t gctlBefore = 0xdeadbeefu, gctlAfter = 0xdeadbeefu, gstsAfter = 0xdeadbeefu;
    uint32_t dcfgAfter = 0xdeadbeefu, dstsAfter = 0xdeadbeefu, cfgBefore = 0xdeadbeefu;
 +  uint32_t dctlAfter = 0xdeadbeefu, evtCount = 0, evtWord = 0;
++  // m111: m110 proved the role, the run bit and the buffer, but a single 20 ms sample cannot tell
++  // "the host never saw the pull-up" from "the host saw it and the event was lost". A host resets a
++  // device within a few milliseconds of connect, and that reset flips DSTS.USBLNKST, so keep
++  // sampling for 200 ms and OR every link state that appears into a mask. An empty mask is the
++  // first hand-written proof that nothing on the other end reacted; any bit names the state.
++  uint32_t cfgAfter = 0xdeadbeefu, dtenAfter = 0xdeadbeefu;
++  uint32_t lsMask = 0, soLast = 0, dstLast = 0xdeadbeefu, ecPeak = 0;
    if (core != 0) {
      gctlBefore = rmxPeekRead32(core, 0xc110);  // DWC3_GCTL
      cfgBefore = rmxPeekRead32(core, 0xc200);   // DWC3_GUSB2PHYCFG(0)
@@ -61,12 +68,26 @@
 -      IOSleep(1);
 +      rmxPeekWrite32(core, 0xc708, 0x1u | 0x2u);   // DEVTEN: disconnect | connect
 +      rmxPeekWrite32(core, 0xc704, 1u << 31);      // DCTL RUN_STOP: pull up and answer the host
-+      IOSleep(20);
++      // m111: 200 x 1 ms. DSTS is read here, never cached: USBLNKST (bits 21:18) and SOFFN (17:4)
++      // are the only two fields in this core that move on their own without an event.
++      for (unsigned i = 0; i < 200; i++) {
++        uint32_t d = rmxPeekRead32(core, 0xc70c);
++        uint32_t c = rmxPeekRead32(core, 0xc40c) & 0xfffu;
++        dstLast = d;
++        lsMask |= 1u << ((d >> 18) & 0xfu);
++        soLast = (d >> 4) & 0x3fffu;
++        if (c > ecPeak) {
++          ecPeak = c;
++        }
++        IOSleep(1);
++      }
        gctlAfter = rmxPeekRead32(core, 0xc110);
        gstsAfter = rmxPeekRead32(core, 0xc118);
        dcfgAfter = rmxPeekRead32(core, 0xc700);
        dstsAfter = rmxPeekRead32(core, 0xc70c);
 +      dctlAfter = rmxPeekRead32(core, 0xc704);
++      cfgAfter = rmxPeekRead32(core, 0xc200);
++      dtenAfter = rmxPeekRead32(core, 0xc708);
 +      evtCount = rmxPeekRead32(core, 0xc40c) & 0xfffu;
 +      if ((evtCount != 0) && (rmxPeekEvtBuf != nullptr)) {
 +        evtWord = *reinterpret_cast<volatile uint32_t *>(rmxPeekEvtBuf->getBytesNoCopy());
@@ -74,7 +95,7 @@
      }
    }
  
-@@ -351,6 +386,10 @@
+@@ -351,6 +407,18 @@
    char tenth[128], eleventh[128];
    snprintf(tenth, sizeof tenth, "pA gctl=%08x c0=%08x", gctlAfter, gstsAfter);
    snprintf(eleventh, sizeof eleventh, "pB dc=%08x ds=%08x", dcfgAfter, dstsAfter);
@@ -82,16 +103,27 @@
 +  snprintf(twelfth, sizeof twelfth, "pC pa=%llx n=%u", rmxPeekEvtPhys, (unsigned)(rmxPeekEvtBuf != nullptr));
 +  snprintf(thirteenth, sizeof thirteenth, "pD dctl=%08x ec=%u", dctlAfter, evtCount);
 +  snprintf(fourteenth, sizeof fourteenth, "pE ev=%08x", evtWord);
++  // m111: three new lines, and they are the ones placed last, because only the newest ~7 lines of
++  // the ring stay on one page. cfg is GUSB2PHYCFG0 read back after RUN_STOP, tn is DEVTEN; ls is
++  // the OR of every DSTS.USBLNKST seen during the 200 ms window and pk is the highest event count
++  // that window ever showed, so a lost event cannot be mistaken for an absent host.
++  char fifteenth[128], sixteenth[128], seventeenth[128];
++  snprintf(fifteenth, sizeof fifteenth, "pF cfg=%08x tn=%08x", cfgAfter, dtenAfter);
++  snprintf(sixteenth, sizeof sixteenth, "pG ls=%04x so=%d", lsMask, (int)soLast);
++  snprintf(seventeenth, sizeof seventeenth, "pH pk=%u d=%08x", ecPeak, dstLast);
    boot_progress_stage(first);
    boot_progress_stage(second);
    boot_progress_stage(third);
-@@ -362,6 +401,9 @@
+@@ -362,6 +430,12 @@
    boot_progress_stage(ninth);
    boot_progress_stage(tenth);
    boot_progress_stage(eleventh);
 +  boot_progress_stage(twelfth);
 +  boot_progress_stage(thirteenth);
 +  boot_progress_stage(fourteenth);
++  boot_progress_stage(fifteenth);
++  boot_progress_stage(sixteenth);
++  boot_progress_stage(seventeenth);
  
    if (gccMap != nullptr) {
      gccMap->release();

@@ -1,0 +1,44 @@
+--- a/package/Rmx1971Pmgr.cpp
++++ b/package/Rmx1971Pmgr.cpp
+@@ -281,8 +281,15 @@
+   IOLog("rmx1901-usb-peek: %s noc=%08x aggre=%08x ahb2=%08x\n", first, noc, aggre, ahb2);
+   IOLog("rmx1901-usb-peek: %s gctl=%08x dsts=%08x core=%u\n", second, gctl, dsts,
+         rmx1901_usb_peek[15]);
++  // m103: the third line carries what m101 asked for and what the two fixed rows never showed:
++  // ahb = GCC AHB2PHY CBCR at 0x6a004, alt = the 0x88eb000 window's PLL_STATUS, and the two GCC
++  // reads that were only in the IOLog copy (noc/aggre).
++  char third[128];
++  snprintf(third, sizeof third, "usb-peek3 ahb=%08x alt=%08x noc=%08x ag=%08x",
++           ahb2, alt, noc, aggre);
+   boot_progress_stage(first);
+   boot_progress_stage(second);
++  boot_progress_stage(third);
+ 
+   if (gccMap != nullptr) {
+     gccMap->release();
+--- a/package/BootProgress.c
++++ b/package/BootProgress.c
+@@ -655,21 +655,8 @@
+   snprintf(b,sizeof(b),"last IRQ PC=%llx PSR=%llx SP=%llx (sample, not a fault diagnosis)",last_pc,last_psr,last_sp); line(4,b,0xffffffff);
+   unsigned latest = visible->history_count ? (visible->history_count-1)%BP_HISTORY : 0;
+   snprintf(b,sizeof(b),"stage: %.106s",visible->history[latest].text); line(5,b,0xff00ffff);
+-  // m101: rows 27/28 are unused by every other writer, so the USB answer stays on screen on every
+-  // page instead of scrolling in a 184 line ring: n = probe entries, f = windows mapped,
+-  // g/m/u/s = GCC GDSCR/master CBCR/mock-UTMI/sleep, id/gs/dsts/pl/pw = DWC3 GSNPSID/GSTS/DSTS
+-  // and QUSB2 PLL_STATUS/POWERDOWN.
+-  if(&rmx1901_usb_calls) {
+-    snprintf(b,sizeof(b),"USB n=%u f=%x g=%08x m=%08x u=%08x s=%08x ahb=%08x",
+-      rmx1901_usb_calls,rmx1901_usb_flags,
+-      rmx1901_usb_vals[0],rmx1901_usb_vals[1],rmx1901_usb_vals[2],rmx1901_usb_vals[3],
+-      rmx1901_usb_vals[8]);
+-    line(27,b,0xff00ffcc);
+-    snprintf(b,sizeof(b),"USB2 id=%08x gs=%08x dc=%08x pl=%08x pw=%08x alt=%08x",
+-      rmx1901_usb_vals[4],rmx1901_usb_vals[5],rmx1901_usb_vals[6],rmx1901_usb_vals[7],
+-      rmx1901_usb_flags,rmx1901_usb_vals[9]);
+-    line(28,b,0xff00ffcc);
+-  }
++  // m103: rows 27/28 are repainted by the process block later in the same frame, so drawing
++  // them here never survived; the two new reads travel on a third boot_progress_stage line.
+   if(!__atomic_exchange_n(&exit_lock,1,__ATOMIC_ACQUIRE)) {
+     exit_snapshot=exit_records;
+     __atomic_store_n(&exit_lock,0,__ATOMIC_RELEASE);

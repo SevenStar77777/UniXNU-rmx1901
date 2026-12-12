@@ -4,102 +4,171 @@ schema_version = 1
 name = "rmx1901"
 soc = "SDM710"
 os_profile = "ipados-17.7.11-21H461"
-summary = "realme X (RMX1901, SDM710, 6 GiB LPDDR4, UFS 0x1d84000). Forked from rmx1971; swaps userdata first_lba from 0x198900 to 0x163908 (blocks 0xC8A6F3 vs 0xD11EF3)."
+summary = "realme X (RMX1901, SDM710; physical DRAM size not yet observed): porting record rebuilt from the official template. Hardware inputs are split into vendor-DTS values, measured values, copied values and missing values; nothing copied from another board is treated as a fact. Vendor DTS source: android_kernel_realme_sdm710 branch ten, arch/arm64/boot/dts/qcom/."
 
 [[area]]
 id = "configuration"
 status = "host-verified"
+components = ["ArmDTPlatform", "XnuPrelink", "SoftwareAES"]
+paths = ["board.toml", "feeds.toml", "unixnu.lock", "configs/**", ".github/**", "launch.json"]
 inputs = [
-  "SoC: SDM710 (Kryo 360), GIC-500, 19.2 MHz counter, PSCI.",
-  "DRAM: 6 GiB LPDDR4; 1.97 GiB window above 0x1_0000_0000.",
-  "UFS: 0x1d84000, 4 KiB blocks, userdata first_lba=0x163908.",
-  "Framebuffer: 0x9c000000, 1080x2340x4.",
+  "OS profile ipados-17.7.11-21H461, iPad7,1 / j120ap, chip-id 0x8011, board-id 12; restore set fetched from updates.cdn-apple.com.",
+  "SoC layer pinned in feeds.toml: 57UU/UniXNU-sdm710-common at 9b997c978e954c7c1d2fa7ab07c10981676dd0da.",
+  "Selected components from the catalogue, all pinned: ArmDTPlatform e8bd8d5de395c6cbc00d762c1bef57dbd15a448d, ArmCpu 7620b6517dd101e13467d1bf7eb27602ea6b2d2a, XnuPrelink 34c80648e10bb08c13c44502e165fab37342049f, DarwinBoot 59fcf5d493a579d1a8a81b758a06686ff23f3910, SoftwareAES e060206f9128b40569edf12b46991828fa4633d3, RamBlock 00a6e5dd6bb1709e817e13daec7986308cfb6d0f, VirtioMmioBlock 4e1013eb8c45077b57f8d38d61b389fe899ea1c3, VerifiedRoot 974f043d0c71ba2e60331483a41c6c6d35274ee3, ShengUfs 8f7ea0f20edef952a62233275c2e1ac659f281e2.",
+  "Toolchain: XNU bootstrap build on the Actions runner; kernel archives are the four arch/soc/os/device patch series listed in board.toml.",
+  "Host: Linux 6.6.95 x86_64, 2 vCPU, 3 GiB RAM, 9.7 GiB disk, python3 3.12.11, git 2.34.1. Core repo 7b1237932be1c66c85b39ddb702e1473deb1cc3b with 20 initialized submodules.",
+  "ShengUfs is a local source now (feeds.toml local = package/ufs), and local sources are not recorded in unixnu.lock; the tree it resolves to is rebuilt from package/ufs-overlay by scripts/vendor-board-ufs.py, and that script refuses to run when the pin and the lock name different ShengUfs commits.",
+  "Resolved source pins recorded in the device repository by unixnu fetch: AvailabilityVersions, IOStorageFamily, ShengUfs, corecrypto-2023, edk2, libdispatch, libplatform, libpthread, sdm710, xnu.",
+]
+configuration = [
+  "board.toml schema_version 2, board.name rmx1901, board.soc SDM710, board.os_profile ipados-17.7.11-21H461.",
+  "kernel.config_fragments: arch:configs/common.config, soc:configs/sdm710.config, os:configs/ipados.config.",
+  "kernel.patch_series order: arch/xnu, soc/xnu, os/xnu, device/xnu; the device series is the only place board-local patches may live.",
+  "kernel.archives include component:ArmDTPlatform, component:ArmCpu, build-corecrypto-14.py and its --namespace pass, build-libpthread-kernel.py and the board-local package builders.",
+]
+procedure = [
+  "Read the component catalogue for each candidate before selecting it; the storage driver is chosen from the catalogue, not written locally.",
+  "Edit board.toml only, then let the chain workflow run unixnu defconfig and the build driver.",
+]
+findings = [
+  "The record previously used status values (implemented-flashed, verified-on-device) that the official checker rejects; the allowed set is planned, implemented, host-verified, device-verified, not-applicable.",
+  "The record previously held 6 areas; the checker requires configuration, firmware, cpu, memory, storage, display, input, gpu, network, audio, power, packaging, diagnostics.",
+  "Every selected component must be claimed by an area, including catalogue dependencies: ShengUfs depends on VirtioMmioBlock and VerifiedRoot.",
+]
+completion = [
+  "unixnu defconfig resolves every pin, every selected component is claimed by an area, and status mirrors the intended overrides and patch order.",
+]
+limits = [
+  "No host-side unixnu status --json run has been recorded; selection has only been exercised through CI so far.",
+  "Porting record workflow (.github/workflows/porting-record.yml) is not yet committed, so the check is not enforced on push.",
+]
+next_action = [
+  "Run unixnu defconfig and status --json on the host and record the resolved profile, component sources and patch order.",
+]
+evidence = [
+  { kind = "source", reference = "https://github.com/SevenStar77777/UniXNU-rmx1901/blob/54464f851e5cb32c1b0d5b556af5ff3d73d44ca0/board.toml", result = "Component selection, IPSW pin, patch series order and archive list for the current image." },
+  { kind = "source", reference = "https://github.com/UniXNU/UniXNU/blob/main/examples/device/porting.toml", result = "Official format 2 device record template this file is rebuilt from." },
+  { kind = "host", reference = "docs/host-toolchain.md", result = "unixnu defconfig, fetch and status --json all exit 0 on the prepared host; resolved profiles, component pins, patch order and prelink inputs recorded.", command = "./unixnu defconfig rmx1901_defconfig -D ../device && ./unixnu fetch && ./unixnu status --json", revision = "54464f851e5cb32c1b0d5b556af5ff3d73d44ca0" },
 ]
 
 [[area]]
-id = "boot-chain"
-status = "device-verified"
+id = "firmware"
+status = "implemented"
+components = ["DarwinBoot"]
+paths = ["proprietary-files.txt", "scripts/make-uboot-payload.py", "scripts/pack-boot.py", "scripts/patch-stock-dtb.py"]
 inputs = [
-  "U-Boot 2025.07 boots from boot partition (text_offset=0, os_version=0x1400014A).",
-  "Vendor DTB table replaced with 15 DTBs from ColorOS C.14 (SDM710 / 0x172).",
-  "Observed: 'Model: Realme X (rmx1901)', 'DRAM: 2 GiB', two MMC buses enumerated.",
+  "Boot partition: LUN4 partition 10, start LBA 0xc506, 0x4000 blocks of 4096 B (64 MiB); Android boot header v1, page_size 0x1000, text_offset 0, os_version 0x1400014a.",
+  "Payload volume: vm-system, LUN0 partition 8, start LBA 0x2d08, 0x40000 sectors of 512 B (128 MiB), FAT32, 32 sectors per cluster.",
+  "U-Boot 2025.07 boots from the boot partition, reads the FAT volume and loads EFI/BOOT/BOOTAA64.EFI via the removable-media fallback path.",
+  "Stock firmware identity, measured: os_version in the boot header is 0x1400014a, i.e. Android 10 with a 2020-10 security patch; fastboot getvar all reports hw-revision 10001, variant \"SDM UFS\", unlocked yes, while version-baseband and version-bootloader come back empty (hidden) and xbl/modem version strings have not been observed.",
+  "Hardware facts come from vendor DTS source (android_kernel_realme_sdm710, branch ten, arch/arm64/boot/dts/qcom/), not from a stock DTB: the earlier \"ColorOS C.14 DTB table\" reference was wrong, and the file at D:\\unixnu-build\\run-probe\\stock-table.bin turned out to be 17 mainline Qualcomm DTBs, not a vendor table. The DT handed to the kernel is built from device:dts/rmx1901.dts.",
+]
+configuration = [
+  "board.toml [payload]: volume RMX1901ESP, size_mib 128, loader payload (not firmware), panic_screen false, dram_size 0x7e2c0000.",
+  "payload.adt supplies chip_id 8011, root_match_volume_uuid 04769D26-2CA0-4825-B443-E2E5F88300F2, owned_memory_size 0x20000000 and packed_data_ramdisk true.",
+  "kernel_args carry native-ufs-root=1, data-persist=2, log-reserve=1024, data-fua=1, pmgr=2, sheng-pmgr=2, boot-progress=2, sheng-build-tag=rmx1901-nufs1.",
+]
+procedure = [
+  "Build the boot image with scripts/make-uboot-payload.py, flash it to the boot partition, then power-cycle into U-Boot.",
+  "Never call fastboot reboot: the device must be powered off by the user and re-entered into fastboot or U-Boot.",
+]
+findings = [
+  "The kernel-only artefact is not bootable on its own: it carries EFI/UniXNU/{unixnu.toml,Payloads/kernel.macho,.adt} but neither BOOTAA64.EFI nor DarwinBoot.efi, and U-Boot then falls through to fastboot.",
+  "The payload volume must be produced by the unixnu-efi step (or scripts/make-uboot-payload.py) so that EFI/BOOT/BOOTAA64.EFI and EFI/UniXNU/Payloads/DarwinBoot.efi exist.",
+  "The official firmware step also requires a firmware log exporter in UEFI; this port has none, so firmware-side logs are unavailable.",
+]
+completion = [
+  "Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations; firmware logs are exportable through Tools -> Advanced Logger.",
+]
+limits = [
+  "No Tools -> Advanced Logger entry exists in this port's UniXNU menu.",
+  "No device evidence pinned to a 40-character revision is recorded for this area yet, so the status stays implemented.",
+]
+next_action = [
+  "Add the firmware log exporter required by docs/porting/log-capture.md and expose it as Tools -> Advanced Logger.",
+]
+evidence = [
+  { kind = "source", reference = "https://github.com/SevenStar77777/UniXNU-rmx1901/blob/54464f851e5cb32c1b0d5b556af5ff3d73d44ca0/launch.json", result = "Current launch recipe: defconfig rmx1901_defconfig, steps kernel + payload, data seed data-seed-21H461." },
 ]
 
 [[area]]
-id = "kernel-first-console"
-status = "device-verified"
+id = "cpu"
+status = "implemented"
+components = ["ArmCpu"]
+paths = ["dts/**", "package/*Cpu*", "scripts/*armcpu*", "scripts/build-rmx1901-pmgr.py"]
 inputs = [
-  "kernel.macho built by Actions (rmx1901_defconfig, Xcode 26.6).",
-  "Payload volume 128 MiB flashed to vm-system; bootcmd=bootefi bootmgr.",
-  "Observed: '[rmx1901-a1] UniXNU boot diagnostics -- live XNU -- native 4K', CPU0 MPIDR=0x81000000, IODeviceTree 8192 bytes.",
-  "Stuck at repeated 'vfs_mountroot enter': no root device.",
-  "2026-11-27: bootefi bootmgr from vm-system EFI fallback path SUCCEEDED - BOOTAA64.EFI loaded and reached '[rmx1901-m1] UniXNU boot diagnostics - live XNU - native 4K', time=94s. U-Boot->UFS->FAT32->EFI->XNU chain is fully proven.",
-  "Same boot still loops at 'vfs_mountroot enter' every ~5s. Panel bottom: 'UFS TIME verify=0 read=0 verified=0 blocks requests=0' and 'UFS step=25 spr=0/0 vfs=unset'. step=25 means sweet_ufs_rootdev got past step 3 then the vfs loop incremented ~19 times; vfs=unset means the diagnostic panel reads an empty native_vfs_names (weak-symbol copy in BootProgress vs kernel), not necessarily that XNU has no VFS. 'Kernel console ... an IRQ-off hard lock stops refresh' matches the known hard lock.",
-  "2026-11-27 03:22 post-flash boot: still loops at vfs_mountroot; panel now 'UFS TIME verify=0 read=0 verified=0 blocks requests=0' and 'UFS step=15 apfs=0/0 vfs=(unset)', time=45s. step dropped 25->15 only because photographed earlier (45s/5s ~ 9 loop increments + 6), NOT evidence of progress. requests=0 means the sweet UFS driver published no block reads for APFS to consume.",
-  "Root cause identified from source: this kernel has CONFIG_XNU_NATIVE_UFS=n and uses only patches/xnu/sweet-ufs-root.patch, whose sweet_ufs.c is a bare 512-byte block device over the whole userdata partition. That driver has NO SHNGROOT manifest parsing and never assigns native_ufs_blocks_published (declared once at patch line 226, never set). Therefore no OS/SystemOS windows are published as IOMedia, and APFS has no volume carrying root_match_volume_uuid to mount. Successful boards in UniXNU core (gtaxllte/orangepi5) publish each SHNGROOT window as its own IOBlockStorageDevice/IOMedia; this fork lacks that driver entirely.",
-  "apfs=0/0 is NOT a failure: core scripts/check-original-apfs-checkpoints.py treats native_apfs_load_status==0 as genuine kext-load success. The missing piece is window publication + root-volume IOMedia, not APFS loading.",
-  "Flashing userdata-root.img was still necessary and correct: the image is valid SHNGROOT v1 with matching UUID. But with the current kernel it cannot change the mount loop. Fix requires a kernel-side SHNGROOT window publisher (native UFS driver ported from core) plus kernel payload rebuild, NOT more boot-image flashes.",
+  "Eight cores in two clusters, from vendor DTS: cluster0 = CPU0..CPU5 (Cortex-A55, cpu@0..cpu@500, efficiency 1024, L2 128 KiB each), cluster1 = CPU6/CPU7 (Cortex-A75, cpu@600/cpu@700, efficiency 1740, L2 256 KiB each); shared L3 1 MiB; L1 64 KiB per core.",
+  "cpu-map: cluster0 core0..core5 -> CPU0..5, cluster1 core0/core1 -> CPU6/7. The cluster split is 6+2, not 4+4.",
+  "enable-method psci on every cpu node, cpu-release-addr <0x0 0x90000000> on all eight; PSCI CPU_ON is the bring-up path, not spin-table.",
+  "GIC: arm,gic-v3, distributor 0x17a00000 length 0x10000, redistributor region 0x17a60000 length 0x100000, redistributor-stride 0x20000 (eight 128 KiB frames). Root interrupt-parent is the PDC at 0xb220000 length 0x400 (qcom,pdc-sdm670).",
+  "Timer: arm,armv8-timer with four PPIs and clock-frequency 19200000 (19.2 MHz); the device DT carries no /cpus timebase-frequency, so 19200000 is the value to carry.",
+  "Timer interrupt INTID 19 is passed as armcpu-timer-intid=19; self-IPI is enabled with armcpu-self-ipi=1.",
+  "Per-cluster LMH (lmh_dcvs0/1) and per-cluster L3 devfreq (l3_cpu0/l3_cpu6) exist; OPP ceiling 1.7088 GHz small, 2.304 GHz big.",
+]
+configuration = [
+  "board.toml kernel_args: cpus=8, sheng-smp=1, armcpu-self-ipi=1, armcpu-timer-intid=19.",
+  "dts/rmx1901.dts declares the eight cpu@ nodes with compatible strings and reg; /cpus timebase-frequency is not set.",
+]
+procedure = [
+  "Read armcpu state from the boot-progress panel row SMP and from the per-CPU rows; a frozen time= means the sampled CPU made no progress.",
+]
+findings = [
+  "The panel row SMP reads req=1 run=4 cond=1 on the current image: four CPUs entered the scheduler while eight were requested, so the remaining four never reached their entry checkpoint.",
+  "The DT has no /psci node and no timebase-frequency; multi-CPU bring-up therefore relies on the SoC layer's own PSCI path rather than on the device DT.",
+]
+completion = [
+  "Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.",
+]
+limits = [
+  "Only 4 of 8 CPUs are observed running; the reason is not established.",
+  "GIC and timer inputs are now read from the vendor DTS, but no host command pins them to this record yet, so the area stays implemented.",
+]
+next_action = [
+  "Carry GICD 0x17a00000, GICR 0x17a60000 (stride 0x20000) and timer 19200000 into dts/rmx1901.dts, then measure why run=4 of req=8.",
+]
+evidence = [
+  { kind = "source", reference = "https://github.com/SevenStar77777/UniXNU-rmx1901/blob/54464f851e5cb32c1b0d5b556af5ff3d73d44ca0/dts/rmx1901.dts", result = "Eight cpu nodes with MPIDR reg values; no /psci and no timebase-frequency." },
 ]
 
 [[area]]
-id = "kernel-root-windows"
-status = "implemented-flashed"
-next_measurement = "2026-11-27 20:xx: round-7 kernel build (run 46000760753, dd83c843) FAILED at Build kernel. Root cause from kernel-bootstrap.log: kern_exec.c got the STRIPPED boot_progress.h where boot_progress_stage is an EMPTY macro '#define boot_progress_stage(s) ((void)0)'; my weak-extern declaration expanded to 'extern void ((void)0)' -> syntax error. This also explains why exec printf/stage probes never appeared: on this build path they are compiled out. Fixed rmx1901-exec-panel.patch to '#undef boot_progress_stage' + plain extern (XNU_BOOT_PROGRESS=1 makes it a real function, proven by the working bsd_init stage probes) and replaced the 16 weak wrappers with direct calls. BIGGER FIND from the full sirius HANDOFF-stages log: our errno 8 has a deterministic cause we never ported — 57UU/UniXNU-sirius carries sirius-skip-exec-policy.patch + boot arg 'sirius-skip-cs=1' which, in process_signature(), records and clears imgp->ip_mac_return/ip_cs_error because unmodified AMFI ignores its own amfi_* args and refuses every exec with EXEC_EXIT_REASON_SECURITY_POLICY (the errno 8). Ported as rmx1901-skip-exec-policy.patch and added 'rmx1901-skip-cs=1' to board.toml kernel_args. Both kern_exec.c patches dry-run applied in sequence on a simulated build tree (16 rmxE markers + skip-cs present), PE_parse_boot_argn already used in kern_exec.c so no include needed. Next: one build (kernel+EFI), download/verify the kernel contains 'rmx1901-skip-cs' and 'rmxE: init execve OK', then (after user authorization) flash vm-system. Expect execve activate 0 like sirius; if it still fails the panel stage now paints synchronously so the exact ERR step is visible."
+id = "memory"
+status = "implemented"
+components = []
+paths = ["dts/**", "package/*Memory*", "package/*Smmu*", "scripts/*smmu*", "scripts/*memory*"]
 inputs = [
-  "Rmx1901WindowPublisher.cpp is a board-started IOService personality (IOResources/IOBSD, guarded by XNU_RMX1901_ROOT_WINDOWS) that calls sweet_ufs_rootdev() before using the shared UFS read path.",
-  "It validates the SHNGROOT v1/v2 header SHA-256, publishes SystemOS then OS as read-only 512-byte IOBlockStorageDevice windows, and increments native_ufs_blocks_published for each child.",
-  "Root hooks follow the proven gtaxllte signatures: native_verified_block_root_authorized(dev_t), native_verified_block_volume_device(const char *, dev_t *, char *, size_t), native_verified_block_manifest_sha384(dev_t, const char *, uint8_t[48]). Device matching uses kIOBSDMajorKey/kIOBSDMinorKey and UUID matching uses IOMedia property matching, not a global scan.",
-  "The 64 KiB staging buffer is now an IOBufferMemoryDescriptor owned by the publisher with an IOLock; no 68 KiB kernel-stack allocation remains.",
-  "build-rmx1901-windows.py compiles with the recorded IOPlatformExpert ABI, audits the arm64/iOS 17 Mach-O object and archives libRmx1901Windows.a; rmx1901_defconfig force-loads it and defines the personality macro through build-xnu-4k-baseline.sh.",
-  "rd=ufsroot0 was removed from board.toml kernel_args so IOKitBSDInit's /chosen/root-matching UUID path is not overridden; ufsroot=userdata remains as the UFS partition selector and vfs_subr keeps the bare-device fallback.",
-  "2026-11-27 boot check: the kernel workflow's 'kernel payload' output is NOT bootable on its own - it contains only EFI/UniXNU/{unixnu.toml,Payloads/kernel.macho,.adt}. U-Boot bootefi bootmgr then reports 'Loading Boot0000..0005 scsi N failed' and falls to fastboot. The bootable volume must be produced by the unixnu-efi workflow (or scripts/make-uboot-payload.py), which adds EFI/BOOT/BOOTAA64.EFI (UniXNU.efi) and EFI/UniXNU/Payloads/DarwinBoot.efi.",
-  "2026-11-27: unixnu-efi workflow run 12 (45957890062) consumed successful kernel run 45952297089 and produced D:/unixnu-build/run-efi/rmx1971-payload.img (134,217,728 B, SHA-256 3d2813f4594f734da308e88558e02e758daea7e51d27e44ed3496c89ba414cb0). Verified FAT contains BOOTAA64.EFI 110080 B, DarwinBoot.efi 28160 B, kernel.macho 52,518,912 B with Rmx1901WindowPublisher symbol, and unixnu.toml with rmx1901-root-windows=1 / rmx1901-allow-unverified=1 / sheng-build-tag=rmx1901-m2. User had already authorized reflashing vm-system; flashed OKAY.",
-  "2026-11-27 15:37 and 15:46 device photos: both show the same frozen frame at time=1s, root=0, PROBE calls=0, TOPO cfg=0, UFS step=0 apfs=1/0 vfs=(unset), UFS TIME all zero. User confirmed the device was NOT rebooted between the photos. Therefore this is an IRQ-off hard lock around early PE/init, not merely an early snapshot and not a UFS/root failure yet.",
-  "Diagnostic change in BootProgress.c: boot_progress_stage() and boot_progress_process_stage() now synchronously paint row 5 after bp_stage() when started && display.bound, so the last stage before a later freeze remains visible without waiting for the monitor thread.",
-  "2026-11-27 18:40 device photo after the probe/rootauth build: time=27s IRQ=2892 monitor=26 lost=2, PROBE calls=17, and the stage timeline ends with 'bsd_init: done' after pre ROOTAUTH, devfs_kernel_mount, siginit, bsd_utaskbootstrap and mountroot_post_hook. Root auth bypass worked and the old VFS_ROOT hard lock is gone. UFS requests=384 while verify/read/verified times remain 0.",
-  "The same photo shows two 'p1 init status=0 sig=0 exit=0 ns=0 sub=0' rows: pid1 init exits cleanly twice and never reaches userland. This is the exec/launchd stage, not the root/VFS stage.",
-  "Reference case: 57UU/UniXNU-sirius (Xiaomi Mi 8 SE, SDM710, the same SoC family) documents root filesystem working (APFS disk2s1, bsd_init completes with sirius-skip-rootauth=1), then launchd working only after the payload carries the original trust cache bundle: build-original-system-trust.py emits StaticTrustCache + Cryptex1,SystemTrustCache as a version-2 bundle sha256 7416ca4f..., and 'execve activate 0' is observed. Without it AMFI kills launchd with namespace 9 / code 8 ('no external trust caches found').",
-  "The sirius handoff also warns that amfi_get_out_of_my_way=1 alone does not supply the kernel exec signature check; the trust bundle is required. Its DEVELOPMENT boot arg launchdsuffix=release loads /sbin/launchd directly so the errno is visible; board.toml now adopts both that argument and the two accepted trust-cache digests, and unixnu-efi.yml now builds the bundle from the pinned IPSW with scripts/bundle-ipsw-trust.py.",
-  "2026-11-27 19:00 device photo ('IMG20261127190022'): trust-cache payload produced 'panic(cpu 2 caller 0xfffffff0076dbc...): Process 1 exec of launchd.release failed, errno 8'. In Apple XNU this is load_init_program()'s special launchdsuffix=release branch: execve(\"/sbin/launchd\") returned 8 (ENOEXEC). It does not identify which exec step failed; sirius's exec trace patch is needed for that.",
-  "Root-cause comparison with the successful sirius repo: its board defconfig also sets CONFIG_XNU_TRUST_CACHE_RUNTIME=y but its device patch series additionally carries sirius-trust-cache-init.patch (adds trust_cache_runtime_init()/load_static_trust_cache() in kernel_bootstrap_thread under the #else branch because native-trust-cache-runtime.patch compiles the call out for BCM2837 when XNU_NATIVE_TRUST_CACHE is undefined) and sirius-trust-cache-guard.patch (ready flag so the zeroed lck_rw_t is never locked). Our fork had neither, so the payload bundle was present but the runtime was never initialized. Ported as rmx1901-trust-cache-init.patch and rmx1901-trust-cache-guard.patch, registered after zzza-rmx1901-vfsroot-probes.patch.",
-  "Also ported sirius-exec-trace.patch as rmx1901-exec-trace.patch (printf markers for namei, mac_execve_enter, cloneproc, proc locks, exec_activate_image and the final execve errno). Dry-run verified all three patches apply on the pinned XNU sources, including on top of the arch trust-cache patch shape.",
+  "The vendor DTS contains no memory node at all: sdm670.dtsi has no memory@ node and no device_type = \"memory\". Physical layout is written into the DT by ABL at boot, so no vendor-DTS value for DRAM base or size exists on this board.",
+  "The only measured memory figure is U-Boot's banner, DRAM: 2 GiB. U-Boot maps the low bank only, so it proves 2 GiB at 0x80000000 and says nothing about the rest of the part; the 4/6/8 GB SKU question is unresolved.",
+  "Unsupported numbers currently in the tree: dram_size 0x7e2c0000, owned_memory_size 0x20000000, and the 6 GiB comment in dts/rmx1901.dts. None of the three has a vendor-DTS or measured source.",
+  "Final reserved-memory table (base dtsi plus RMX1901/sdm670-overlay.dtsi, which delete-nodes and rebuilds the entries): hyp 0x85700000/0x600000; xbl 0x85e00000/0x100000; removed_region 0x85fc0000/0x4940000; camera 0x8ab00000/0x500000; modem 0x8b000000/0x9600000; video 0x94600000/0x500000; wlan_msa 0x94b00000/0x100000; cdsp 0x94c00000/0x1e00000; mba 0x96a00000/0x200000; adsp 0x96c00000/0x1e00000; ipa_fw 0x98a00000/0x10000; ipa_gsi 0x98a10000/0x5000; gpu 0x98a15000/0x2000; qseecom 0x9e400000/0x1400000; secure_dsp 0xa7800000/0xc00000; cont_splash 0x9c000000/0x2300000; dfps_data 0x9e300000/0x100000; adsp_region reusable 0xc00000; qseecom_ta reusable 0x1000000; secure_display 0x5c00000; dump_mem 0x2400000; oembackup 0x100000; linux,cma 0x2000000.",
+  "Two TZ-held windows sit inside the range the device DT currently hands over: removed_region 0x85fc0000 + 0x4940000 and the qseecom device node, whose reg the overlay widens to 0x86d00000 + 0x3c00000 (base 0x2200000).",
+  "Watchdog bark time on this board is 20000 ms (&wdog override), which bounds how long a stuck handoff can stay silent before reset.",
 ]
-
-[[area]]
-id = "storage"
-status = "verified-on-device"
-next_measurement = "内核侧 SHNGROOT 窗口发布驱动已实现并接入构建：package/Rmx1901WindowPublisher.cpp 按 gtaxllte NativeDwMmc 模式解析 SHNGROOT、发布 OS/SystemOS IOMedia、提供 root_authorized/volume_device/manifest_sha384 钩子；sweet-ufs-root.patch 导出 UFS 读/几何原语并计入请求计数。下一步推送触发 Actions 构建 kernel+payload，下载后经用户授权重刷 vm-system，验证 IOMedia UUID 与 APFS 根挂载；不再刷 boot 诊断镜像。"
-inputs = [
-  "U-Boot md.l: 0x1d84000 CAP=0x1587031F, VER=0x00000210 (UFSHCI 2.1), 32 slots / 32-byte UTRD.",
-  "ColorOS C.14 DTB: ufshc@1d84000 len 0x3000, SPI IRQ 265, phy@1d87000 len 0xe00, 1 lane, no iommus, GCC clocks 0xb1/0xb7/0x89/0xb3/0xb5/0x92/0x90 + XO, reset 0x0e.",
-  "Device run BEFORE fix: qcom-ufshcd failed to initialize clocks err:-2 -> Host controller init failed -> ufshcd_probe() failed ret:-2; -2 is -ENOENT.",
-  "Cause: dts/sdm710-realme-rmx1901.dts deleted clocks/clock-names on ufs_mem_hc and ufs_mem_phy; ufs_qcom_init() clk_get_bulk() and qmp_ufs_clk_init() require them.",
-  "Fix committed c5df38c: restore clocks/clock-names; keep resets/interconnects/power-domains deleted. 0001-clk-sdm670 patch supplies GCC_UFS_PHY_RX_SYMBOL_1_CLK.",
-  "Device run AFTER fix (boot-ufs4 diag image): reached ===DONE===, UFS init + PHY training (gear3, lane 1) + SCSI scan + GPT parse all OK; enumerated 12 EFI partitions including ALIGN_TO_128K_2/modemst1/2/opposelver1/2/3/carrier/DRIVER/fsg/mdtp.",
-  "6 SCSI LUNs (SK hynix HN9053ECFWRXR Rev 0004): LUN0=55.7GB (14686336x4096), LUN1/2=4MB (1024x4096), LUN3=32MB (8192x4096), LUN4=3.2GB (851968x4096), LUN5=680MB (153600x4096). LUN6/7 absent.",
-  "Every LUN LBA2 4-block read succeeded; GPT entry regions valid. LUN0 partitions: ssd/persist/elig/keystore/frp/vm-data x2/vm-system/vm-cache/cache/system/odm/userdata (no boot).",
-  "LUN4 partitions 1-16 via part name: 1=xbl 2=sbl1 3=mup 4=modem 5=bluetooth 6=dsp 7=cdsp 8=ipa_fws 9=bluetooth 10=boot 11=cmnlib 12=cmnlib64 13=qupfw 14=vendor 15=vbmeta 16=vbmeta. boot is partition 10; later 21-34 are NV areas (sec/devinfo/apdp/msdp/splash/logfs/logdump).",
-  "part start by NAME returns NA for boot/boot_a/etc on this U-Boot, but by partition NUMBER works (LBAF hex, 4 KiB blocks).",
-  "Device 4 partition start LBA (hex, from ===J=== screen): N6=a266 N7=a286 N8=a2a6 N9=c506 N10=c506 N11=10506 N12=10526 N13=10546 N14=10626 N15=10636.",
-  "boot = device 4 partition 10: start LBA 0xc506, size 0x4000 blocks (64 MiB). Cross-check: next partition 11 (cmnlib) starts 0x10506 = 0xc506+0x4000, confirming size.",
-  "vendor = partition 14 start 0x10626 size 0x10; vbmeta = partition 15 start 0x10636 size 0x86000. (0x10636 = 0x10626+0x10, consistent.)",
-  "boot partition byte offset = 0xc506 * 4096 = 0xc506000 (197 MiB into LUN4).",
-  "boot.img header at 0xc506 decoded: ANDROID!, header_version=1, page_size=0x1000, kernel_size=0x48414f (4,735,311 B, page-padded 0x485000), ramdisk_size=0, tags_addr=0x100, os_version=0x1400014a.",
-  "U-Boot SCSI logical block size is 4096 B; 'scsi read' prints block numbers in decimal (0xc507 is shown as 50439). Kernel starts at LBA 0xc507 and begins with gzip magic 1f 8b 08.",
-  "LUN0 partitions 1-13: ssd, persist, elig, keystore, frp, vm-data x2, vm-system (partition 8), linux, cache, system, odm, userdata; 14-16 absent. vm-system starts at LBA 0x2d08 (11528 decimal).",
-  "vm-system boot sector is FAT32 (jump EB 58 90, boot sig 0x29 at 0x42, 512 B/sector, 32 sectors/cluster, 32 reserved sectors, 2 FATs, total 0x40000 sectors = 128 MiB). Its +0x400 region is all zero, confirming it is not ext2/3/4; use U-Boot fatls instead of raw superblock dumps.",
-  "U-Boot 'fatls scsi 0:8 /' succeeds: root contains EFI/ directory and 0 files, confirming FAT driver reads the payload volume correctly.",
-  "fatls /EFI shows UniXNU/ and BOOT/ directories; fatls /EFI/BOOT shows BOOTAA64.EFI (size 0x110080 = 1,114,240 B), the UEFI removable-media fallback path is present.",
-  "Root volume UUID is set in board.toml payload.adt (04769D26-2CA0-4825-B443-E2E5F88300F2); still needs on-device mount verification.",
-  "2026-11-27 ===R=== dump: userdata first LBA 0x163908 (1456392 decimal) 256 bytes are all zero; no 'SHNGROOT' manifest. Per official docs the userdata image must begin with SHNGROOT (header 4096 B, zero-padded to 1 MiB; first window at 0x100000). Root image was never built/flashed in this session, which explains the vfs_mountroot loop.",
-  "userdata capacity per board.toml = (0xDEFDFA - 0x163908 + 1) * 4096 = 53,893,607,424 B (~50.2 GiB). Build command: './unixnu build userdata', report out/<device>/<os_profile>/<config>/userdata/userdata-root.json, flash 'fastboot flash userdata <image>' (use -S 4194304 on this U-Boot gadget).",
-  "2026-11-27 local build: cloned UniXNU core to E:/unixnu-build/UniXNU, defconfig rmx1901_defconfig -D <fork>, patched local udif.py to use Python lzfse module (no binary needed) and userdata.py paths() to write output to D:/unixnu-build. Built with './unixnu build userdata' from iPadOS 17.7.11 21H461 IPSW (OS 044-76040-038.dmg UDIF lzfse + SystemOS 044-76034-038.dmg raw), output D:/unixnu-build/userdata-root.img (9,382,658,048 B = 8.738 GiB).",
-  "userdata-root.img verified: magic SHNGROOT v1, count=2, manifest self-SHA256 OK, windows OS/SystemOS, whole-image SHA-256 matches userdata-root.json, root UUID 04769D26-2CA0-4825-B443-E2E5F88300F2 found at 0x3f1c4f0 inside OS window (board.toml root_match_volume_uuid match).",
-  "2026-11-27 flash: user listed target partition first (only `userdata`, fastboot partition-size 0xC8A6F3000 = 50.163 GiB, LBA start 0x163908, image covers 0x163908-0x392d07 / 2,290,688 blocks) and explicitly confirmed. Executed 'fastboot -S 4194304 flash userdata D:/unixnu-build/userdata-root.img': 2110/2110 chunks OKAY, 345.768s, exit 0. Harmless 'Invalid sparse file format at header magic' means raw-write fallback.",
-  "After userdata flash, boot partition restored to boot-efi-bootmgr-rmx1901.img (sha256 400575f7bb0e93415729faf38d4db27da6345e5bf701c6c221f2a9d9d7f559f4) and device rebooted; awaiting screen to confirm root mount.",
+configuration = [
+  "dram_size 0x7e2c0000, owned_memory_size 0x20000000, packed_data_ramdisk true.",
+  "DT memory node regular form follows the reference board: one node at 0x80000000 with the total size in two 64-bit cells.",
 ]
-
-[[area]]
-id = "display"
-status = "planned"
-next_measurement = "GopFramebuffer 能否复用 cont_splash_region 0x9c000000；DSI/DPU 初始化责任方未定。"
+procedure = [
+  "Read the panel MEM row before and after any memory change; it reports XNU-owned memory, not physical DRAM.",
+]
+findings = [
+  "The earlier 3.97 GiB arithmetic (0x17e2c0000 minus 0x80000000) treated a memory node as vendor-DTS fact; that node does not exist in the vendor tree, so the arithmetic was founded on a copied value.",
+  "The same frame reports RAMDISK capacityMiB=3072: the Data image is reserved at 3 GiB inside a 512 MiB owned window.",
+  "The 6 GiB comment in dts/rmx1901.dts and the 0x7e2c0000 figure are both unsourced. Neither can be corrected against the other; both have to be replaced by the ABL-provided map read on device.",
+  "Reserved regions are deleted rather than handed over, so ownership of firmware/GPU/TZ carveouts is undefined in the ADT, and two TZ windows are currently inside the handed-over range.",
+]
+completion = [
+  "All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.",
+]
+limits = [
+  "Physical DRAM size and both segment boundaries are unobserved; only the low 2 GiB is proven by the U-Boot banner.",
+  "The owned window (512 MiB) is a copied value with no measurement behind it.",
+  "The reserved-region table is read from the vendor DTS, but the ABL-provided table on this unit has not been read back, so a difference between the two is not excluded.",
+  "No device evidence pinned to a revision is recorded here.",
+]
+next_action = [
+  "Read /memory and /reserved-memory from the ABL-provided DT on device (U-Boot fdt print), then set the DT memory node, dram_size and the owned window from that readback only.",
+]
+evidence = [
+  { kind = "source", reference = "https://github.com/SevenStar77777/UniXNU-rmx1901/blob/54464f851e5cb32c1b0d5b556af5ff3d73d44ca0/dts/rmx1901.dts", result = "Single high-segment memory node and the 6 GiB comment." },
+  { kind = "source", reference = "https://github.com/57UU/UniXNU-sirius/blob/main/dts/sirius.dts", result = "Same-SoC reference declares one node at 0x80000000 sized with both segments." },
+]

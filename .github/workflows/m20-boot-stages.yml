@@ -1,0 +1,100 @@
+name: m20 boot stages
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Write the patch and the record
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, pathlib, tomllib
+          text = """
+          ZGlmZiAtLWdpdCBhL29zZm1rL2FybTY0L3NsZWguYyBiL29zZm1rL2FybTY0L3NsZWguYwotLS0gYS9vc2Ztay9hcm02NC9z
+          bGVoLmMKKysrIGIvb3NmbWsvYXJtNjQvc2xlaC5jCkBAIC0xNzUwLDE5ICsxNzUwLDI1IEBACiAJCSNkZWZpbmUgUk1YX0tB
+          X0RFQyh2KSBkbyB7IGNoYXIgX2RbMjRdOyBpbnQgX2ogPSAwOyB1bnNpZ25lZCBsb25nIGxvbmcgX3QgPSAodW5zaWduZWQg
+          bG9uZyBsb25nKSh2KTsgZG8geyBfZFtfaisrXSA9IChjaGFyKSgnMCcgKyAoaW50KShfdCAlIDEwVUxMKSk7IF90IC89IDEw
+          VUxMOyB9IHdoaWxlIChfdCAhPSAwVUxMKTsgd2hpbGUgKF9qID4gMCkgeyBib290X3Byb2dyZXNzX3B1dGMoX2RbLS1fal0p
+          OyB9IH0gd2hpbGUgKDApCiAJCXN0YXRpYyB1bnNpZ25lZCBsb25nIGxvbmcgcm14X2thX247CiAJCXJteF9rYV9uKys7Ci0J
+          CWlmIChybXhfa2FfbiA8PSA2VUxMIHx8IChybXhfa2FfbiAmIDB4N2ZVTEwpID09IDBVTEwpIHsKLQkJCVJNWF9LQV9QVVQo
+          IktBIG49Iik7CisJCWlmIChybXhfa2FfbiA8PSA4VUxMIHx8IChybXhfa2FfbiAmIDB4M2ZVTEwpID09IDBVTEwpIHsKKwkJ
+          CVJNWF9LQV9QVVQoIktBICIpOwogCQkJUk1YX0tBX0RFQyhybXhfa2Ffbik7CiAJCQlSTVhfS0FfUFVUKCIgcGM9Iik7CiAJ
+          CQlSTVhfS0FfSEVYKGdldF9zYXZlZF9zdGF0ZV9wYyhzdGF0ZSksIDE2KTsKLQkJCVJNWF9LQV9QVVQoIiBmYXI9Iik7Ci0J
+          CQlSTVhfS0FfSEVYKGZhdWx0X2FkZHIsIDE2KTsKIAkJCVJNWF9LQV9QVVQoIiBlc3I9Iik7CiAJCQlSTVhfS0FfSEVYKGVz
+          ciwgOCk7Ci0JCQlSTVhfS0FfUFVUKCIgZmM9Iik7Ci0JCQlSTVhfS0FfSEVYKGZhdWx0X2NvZGUsIDQpOwotCQkJUk1YX0tB
+          X1BVVCgiIHRoPSIpOwotCQkJUk1YX0tBX0RFQygodW5zaWduZWQgbG9uZyBsb25nKSh2bV9vZmZzZXRfdCl0aHJlYWQpOwor
+          CQkJUk1YX0tBX1BVVCgiXG4iKTsKKwkJCVJNWF9LQV9QVVQoIktBIGZhcj0iKTsKKwkJCVJNWF9LQV9IRVgoZmF1bHRfYWRk
+          ciwgMTYpOworCQkJUk1YX0tBX1BVVCgiIGxyPSIpOworCQkJUk1YX0tBX0hFWChnZXRfc2F2ZWRfc3RhdGVfbHIoc3RhdGUp
+          LCAxNik7CisJCQlSTVhfS0FfUFVUKCJcbiIpOworCQkJUk1YX0tBX1BVVCgiS0EgcjA9Iik7CisJCQlSTVhfS0FfSEVYKGdl
+          dF9zYXZlZF9zdGF0ZV9yZWcoc3RhdGUsIDApLCAxNik7CisJCQlSTVhfS0FfUFVUKCIgcjE9Iik7CisJCQlSTVhfS0FfSEVY
+          KGdldF9zYXZlZF9zdGF0ZV9yZWcoc3RhdGUsIDEpLCAxNik7CisJCQlSTVhfS0FfUFVUKCIgcjI9Iik7CisJCQlSTVhfS0Ff
+          SEVYKGdldF9zYXZlZF9zdGF0ZV9yZWcoc3RhdGUsIDIpLCAxNik7CiAJCQlSTVhfS0FfUFVUKCJcbiIpOwogCQl9CiAJCSN1
+          bmRlZiBSTVhfS0FfUFVUCmRpZmYgLS1naXQgYS9vc2Ztay9rZXJuL3N0YXJ0dXAuYyBiL29zZm1rL2tlcm4vc3RhcnR1cC5j
+          Ci0tLSBhL29zZm1rL2tlcm4vc3RhcnR1cC5jCisrKyBiL29zZm1rL2tlcm4vc3RhcnR1cC5jCkBAIC02OSw2ICs2OSwxMCBA
+          QAogI2luY2x1ZGUgPGRlYnVnLmg+CiAjaW5jbHVkZSA8bWFjaF9rZHAuaD4KIAorLyogcm14MTkwMSBtMjA6IG1hcmsgdGhl
+          IGZldGlzaCBwb2ludHMgYmV0d2VlbiBsb2NrZG93biBhbmQgdGhlIGZpcnN0IHVzZXIgdGhyZWFkLiAqLworZXh0ZXJuIHZv
+          aWQgYm9vdF9wcm9ncmVzc19zdGFnZShjb25zdCBjaGFyICp0ZXh0KTsKKyNkZWZpbmUgUk1YMjAocykgYm9vdF9wcm9ncmVz
+          c19zdGFnZShzKQorCiAjaW5jbHVkZSA8bWFjaC9ib29sZWFuLmg+CiAjaW5jbHVkZSA8bWFjaC9tYWNoaW5lLmg+CiAjaW5j
+          bHVkZSA8bWFjaC90aHJlYWRfYWN0Lmg+CkBAIC03OTQsMTcgKzc5OCwyMSBAQAogCiAjaWZkZWYgIElPS0lUCiAJa2VybmVs
+          X2Jvb3RzdHJhcF9sb2coIlBFX2xvY2tkb3duX2lva2l0Iik7CisJUk1YMjAoInJteDIwOiBpb2tpdCBlbnRlciIpOwogCVBF
+          X2xvY2tkb3duX2lva2l0KCk7CisJUk1YMjAoInJteDIwOiBpb2tpdCBtYXRjaGVkIik7CiAjZW5kaWYKIAkvKgogCSAqIG1h
+          eF9jcHVzIG11c3QgYmUgbmFpbGVkIGRvd24gYnkgdGhlIHRpbWUgUEVfbG9ja2Rvd25faW9raXQoKSBmaW5pc2hlcywKIAkg
+          KiBhdCB0aGUgbGF0ZXN0CiAJICovCiAJdm1fc2V0X3Jlc3RyaWN0aW9ucyhtYWNoaW5lX2luZm8ubWF4X2NwdXMpOworCVJN
+          WDIwKCJybXgyMDogcmVzdHJpY3Rpb25zIGRvbmUiKTsKIAogCiAjaWYgS1BFUkYKIAlrcGVyZl9pbml0X2Vhcmx5KCk7CisJ
+          Uk1YMjAoInJteDIwOiBrcGVyZiBkb25lIik7CiAjZW5kaWYKIAogCS8qCkBAIC04MTIsNiArODIwLDcgQEAKIAkgKi8KICNp
+          ZmRlZiAgTUFDSF9CU0QKIAlic2RfaW5pdCgpOworCVJNWDIwKCJybXgyMDogYnNkX2luaXQgcmV0dXJuZWQiKTsKICNlbmRp
+          ZgogCiAKQEAgLTgxOSwxMCArODI4LDEzIEBACiAJICogR2V0IHJpZCBvZiBwYWdlcyB1c2VkIGZvciBlYXJseSBib290IHRy
+          YWNpbmcuCiAJICovCiAJa2RlYnVnX2ZyZWVfZWFybHlfYnVmKCk7CisJUk1YMjAoInJteDIwOiBrZGVidWcgZnJlZWQiKTsK
+          IAogCXNlcmlhbF9rZXlib2FyZF9pbml0KCk7ICAgICAgICAgLyogU3RhcnQgc2VyaWFsIGtleWJvYXJkIGlmIHdhbnRlZCAq
+          LworCVJNWDIwKCJybXgyMDoga2V5Ym9hcmQgZG9uZSIpOwogCiAJdm1fcGFnZV9pbml0X2xvY2FsX3EobWFjaGluZV9pbmZv
+          Lm1heF9jcHVzKTsKKwlSTVgyMCgicm14MjA6IHBhZ2VxIGRvbmUiKTsKIAogCXRocmVhZF9iaW5kKFBST0NFU1NPUl9OVUxM
+          KTsKIApAQCAtODMyLDYgKzg0NCw3IEBACiAJICogYW55IHJlbWFpbmluZyB2bV9wYWdlcyB0aGF0IHdlcmUgZGVsYXllZCBl
+          YXJsaWVyIGJ5IHBtYXBfc3RhcnR1cCgpLgogCSAqLwogCXZtX2ZyZWVfZGVsYXllZF9wYWdlcygpOworCVJNWDIwKCJybXgy
+          MDogZGVsYXllZCBwYWdlcyBkb25lIik7CiAKIAkvKgogCSAqCUJlY29tZSB0aGUgcGFnZW91dCBkYWVtb24uCmRpZmYgLS1n
+          aXQgYS9wZXhwZXJ0L2FybS9wZV9pbml0LmMgYi9wZXhwZXJ0L2FybS9wZV9pbml0LmMKLS0tIGEvcGV4cGVydC9hcm0vcGVf
+          aW5pdC5jCisrKyBiL3BleHBlcnQvYXJtL3BlX2luaXQuYwpAQCAtMzkwLDggKzM5MCwxMiBAQAogCSAqIGFnYWluc3QgYSBr
+          ZXJuZWwgd2hpY2ggaGFzIG5vdCB5ZXQgZW5hYmxlZCB0aGUgZnVsbCBzZXQgb2YgYXZhaWxhYmxlCiAJICogaGFyZHdhcmUg
+          cHJvdGVjdGlvbnMuCiAJICovCisJZXh0ZXJuIHZvaWQgYm9vdF9wcm9ncmVzc19zdGFnZShjb25zdCBjaGFyICp0ZXh0KTsK
+          Kwlib290X3Byb2dyZXNzX3N0YWdlKCJybXgyMDogbG9jayB6YWxsb2MgZW50ZXIiKTsKIAl6YWxsb2NfaW9raXRfbG9ja2Rv
+          d24oKTsKKwlib290X3Byb2dyZXNzX3N0YWdlKCJybXgyMDogbWF0Y2hpbmcgZW50ZXIiKTsKIAlTdGFydElPS2l0TWF0Y2hp
+          bmcoKTsKKwlib290X3Byb2dyZXNzX3N0YWdlKCJybXgyMDogbWF0Y2hpbmcgZG9uZSIpOwogfQogCiB2b2lkCg==
+          """
+          blob = "".join(text.split())
+          patch = base64.b64decode(blob)
+          want = "10a768d7cb986d8392adfd4ce179c137ff305c3d9e3932a4d7ec385e229e918e"
+          assert hashlib.sha256(patch).hexdigest() == want, "patch sha mismatch"
+          target = pathlib.Path('patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch')
+          target.write_bytes(patch)
+          add = {
+            '  "The m19 image carries native-ufs-probe=2 in board.toml.': 'The m20 push adds .github/workflows/m20-boot-stages.yml, a one-shot job that writes patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch and records it here; board.toml is untouched.',
+            '  "The current image panics at about 2.5 s in NativeUfs.cpp:434': 'The m19 console ends at the sixth kernel abort: pc fffffff007a5299c is _bzero+0x1c in kernel 48941447293, far fffffff815610000 is a kernel map page, esr 9600004f is a write permission fault at level 3, and no panic text follows. The stage list still ends at PE_lockdown_ikit with UFS step 0, appfs -1 and vfs unset, so native-ufs-probe=2 never printed. a20 adds stage marks around PE_lockdown_iokit and after each startup step up to vm_free_delayed_pages, and prints pc, esr, far, lr, r0, r1 and r2 on three short lines per abort, because the panel draws only 90 of 120 columns.',
+            '  "Only kernel and payload steps have ever run; package, firmware, userdata and boot image': 'The a20 stage marks cost one stage line per step and the stage pane shows six lines, so only the last six steps stay visible, which is enough to name the step where the boot stops.',
+          }
+          t = pathlib.Path('porting.toml')
+          s = t.read_text()
+          for anchor, line in add.items():
+              assert s.count(anchor) == 1, anchor
+              s = s.replace(anchor, line + chr(10) + anchor, 1)
+          t.write_text(s)
+          tomllib.loads(s)
+          print('record ok')
+          PY
+      - name: Commit
+        run: |
+          git config user.name "rmx1901-record-bot"
+          git config user.email "rmx1901-record-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing staged"; exit 0; fi
+          git commit -m "m20: stage marks after lockdown and the abort caller probe (record kept)"
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || exit 1
+            git push && exit 0
+            sleep 5
+          done
+          exit 1

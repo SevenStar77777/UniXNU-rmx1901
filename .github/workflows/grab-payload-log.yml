@@ -1,9 +1,8 @@
 name: grab payload log
 
 # One-off capture. The m19 kernel run failed in "Build payload" and Actions logs
-# are auth-only, so this step copies that one step's tail into the job summary,
-# which is publicly readable without an account. It builds nothing and touches no
-# other file.
+# are auth-only, so this step both publishes the tail as public step annotations
+# and tries to append it to the report ledger. It builds nothing.
 on:
   push:
     paths:
@@ -11,27 +10,45 @@ on:
   workflow_dispatch:
 
 permissions:
+  contents: write
   actions: read
 
 jobs:
   grab:
     runs-on: ubuntu-latest
     steps:
-      - name: capture the failing step
+      - uses: actions/checkout@v4
+
+      - name: capture and publish
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: "48937843006"
           JOB_ID: "150515392650"
           STEP: "Build payload"
         run: |
-          set -euo pipefail
-          gh run view --job "$JOB_ID" --repo "$GITHUB_REPOSITORY" --log > /tmp/full.log || true
-          echo "log lines: $(wc -l < /tmp/full.log)"
+          set -uo pipefail
+          gh run view --job "$JOB_ID" --repo "$GITHUB_REPOSITORY" --log > /tmp/full.log 2>/tmp/gh.log || true
+          echo "full=$(wc -l < /tmp/full.log) gh=$(wc -l < /tmp/gh.log)"
           awk -F'\t' -v step="$STEP" '$2==step { sub(/^[^\t]*\t[^\t]*\t/, ""); print }' /tmp/full.log > /tmp/step.log || true
-          echo "step lines: $(wc -l < /tmp/step.log)"
+          echo "step=$(wc -l < /tmp/step.log)"
+          tail -n 12 /tmp/step.log | while IFS= read -r line; do
+            line=${line//'%'/'%25'}
+            echo "::error title=payload::$line"
+          done
           {
-            echo "### capture of run $RUN_ID job $JOB_ID step \"$STEP\""
-            echo '```'
-            tail -n 300 /tmp/step.log
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+            echo
+            echo "== grab-payload-log == run $RUN_ID job $JOB_ID step \"$STEP\", tail 400 =="
+            tail -n 400 /tmp/step.log
+            echo "== end of capture =="
+          } >> 33-report.txt
+          git config user.name "unixnu-bot"
+          git config user.email "unixnu-bot@users.noreply.github.com"
+          git add 33-report.txt
+          git commit -m "log: capture the failing step of $RUN_ID" || true
+          if ! git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main 2>/tmp/push.log; then
+            tail -n 6 /tmp/push.log | while IFS= read -r line; do
+              line=${line//'%'/'%25'}
+              echo "::error title=push::$line"
+            done
+            exit 1
+          fi

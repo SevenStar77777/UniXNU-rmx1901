@@ -1,0 +1,123 @@
+--- a/GccUfs.h
++++ b/GccUfs.h
+@@ -1,32 +1,57 @@
+ // SPDX-License-Identifier: BSD-2-Clause-Patent
+-// SM8550 GCC registers used by UFS, transcribed as facts from the public
+-// Linux gcc-sm8550.c clock driver. No write is performed by NativeUfs yet.
++// GCC registers used by UFS on realme X (RMX1901, SDM710).
++//
++// Transcribed from the vendor kernel's own clock driver for this SoC:
++// android_kernel_realme_sdm710 @ ten, drivers/clk/qcom/gcc-sdm845.c, which carries
++// the sdm670 descriptor ({ .compatible = "qcom,gcc-sdm670" }, line 4082) and is
++// therefore the authoritative table for this board's GCC. The DT confirms the
++// binding: clock_gcc in sdm670.dtsi is compatible "qcom,gcc-sdm670", syscon,
++// reg 0x100000 length 0x1f0000.
++//
++// Every offset below differs from the SM8550 transcription this file used to carry
++// except the UFS PHY GDSCR; the previous values point at SM8550 branch registers that
++// on this board are other branches or unrelated GCC registers. Provenance for each
++// value is the .halt_reg or .clkr.enable_reg field of the named clock.
+ #ifndef NATIVE_UFS_GCC_UFS_H
+ #define NATIVE_UFS_GCC_UFS_H
+ 
+-// Physical windows from the sheng board DT (clock-controller@100000, ufshc@1d84000).
++// Physical windows from the vendor DT (clock-controller@100000, ufshc@1d84000).
+ #define GCC_BASE                      0x00100000ULL
+ #define UFS_HC_BASE                   0x01d84000ULL
+ #define UFS_HC_SIZE                   0x3000ULL
+ 
++// qcom,gdsc@0x177004 in msm-gdsc-sdm845.dtsi: 0x100000 + 0x77004. Same as SM8550.
+ #define GCC_UFS_PHY_GDSCR             0x77004
+-#define GCC_UFS_MEM_PHY_GDSCR         0x9e000
++// gcc_ufs_phy_gdsc is the only UFS power domain on this board. The SM8550 UFS memory
++// PHY GDSCR at 0x9e000 has no counterpart here; 0x9e000 is an unrelated GCC register
++// on this SoC, so the inspection must not read it as a power state.
++#define NATIVE_UFS_HAS_MEM_PHY_GDSC   0
+ 
+-#define GCC_UFS_PHY_AXI_ENABLE        0x77018
+-#define GCC_UFS_PHY_AHB_ENABLE        0x77024
+-#define GCC_UFS_PHY_TX_SYMBOL0_ENABLE 0x77028
+-#define GCC_UFS_PHY_RX_SYMBOL0_ENABLE 0x7702c
+-#define GCC_UFS_PHY_UNIPRO_CORE_ENABLE 0x77068
+-#define GCC_UFS_PHY_ICE_CORE_ENABLE   0x77074
+-#define GCC_UFS_PHY_PHY_AUX_ENABLE    0x770b0
+-#define GCC_UFS_PHY_RX_SYMBOL1_ENABLE 0x770cc
+-// bus_aggr_clk in the board DT: gcc_aggre_ufs_phy_axi_clk, halt/enable 0x770e4, HW clock gating bit1
+-#define GCC_AGGRE_UFS_PHY_AXI_ENABLE  0x770e4
++// gcc_ufs_phy_axi_clk     .halt_reg 0x7700c   (BRANCH_HALT, hwcg_bit 1)
++#define GCC_UFS_PHY_AXI_ENABLE        0x7700c
++// gcc_ufs_phy_ahb_clk     .halt_reg 0x77010   (BRANCH_HALT, hwcg_bit 1)
++#define GCC_UFS_PHY_AHB_ENABLE        0x77010
++// gcc_ufs_phy_tx_symbol_0_clk .clkr.enable_reg 0x77014 (clk_gate2, BIT(0), udelay 500)
++#define GCC_UFS_PHY_TX_SYMBOL0_ENABLE 0x77014
++// gcc_ufs_phy_rx_symbol_0_clk .clkr.enable_reg 0x77018 (clk_gate2, BIT(0), udelay 500)
++#define GCC_UFS_PHY_RX_SYMBOL0_ENABLE 0x77018
++// gcc_ufs_phy_unipro_core_clk .halt_reg 0x77054 (BRANCH_HALT, hwcg_bit 1)
++#define GCC_UFS_PHY_UNIPRO_CORE_ENABLE 0x77054
++// gcc_ufs_phy_ice_core_clk .halt_reg 0x77058  (BRANCH_HALT, hwcg_bit 1)
++#define GCC_UFS_PHY_ICE_CORE_ENABLE   0x77058
++// gcc_ufs_phy_phy_aux_clk .halt_reg 0x7708c   (BRANCH_HALT, hwcg_bit 1)
++#define GCC_UFS_PHY_PHY_AUX_ENABLE    0x7708c
++// gcc_ufs_phy_rx_symbol_1_clk .clkr.enable_reg 0x770a8 (clk_gate2, BIT(0), udelay 500)
++#define GCC_UFS_PHY_RX_SYMBOL1_ENABLE 0x770a8
++// gcc_aggre_ufs_phy_axi_clk .halt_reg 0x82024 (BRANCH_HALT, hwcg_bit 1). This is
++// bus_aggr_clk in the DT: it sits in the AGGRE_NOC part of the same GCC window, not
++// next to the UFS PHY branches; the DT window (0x100000 length 0x1f0000) covers it.
++#define GCC_AGGRE_UFS_PHY_AXI_ENABLE  0x82024
+ 
+ #define GCC_UFS_BRANCH_ENABLE_BIT     0x1U
+ 
+-// gcc_ufs_phy_ahb_clk and gcc_aggre_ufs_phy_axi_clk set hwcg_bit=1 in gcc-sm8550.c, so CLK_OFF=1 on
+-// an idle branch is normal (hardware 2026-10-17 read ahb=80000003).
++// Every UFS branch above sets hwcg_bit=1 in gcc-sdm845.c, so CLK_OFF=1 on an idle
++// branch is normal and the enable bit, not CLK_OFF, gates a read.
+ // The reset and RPMh/TCSR/QMP-PHY programming are not represented here: their
+ // semantics are not qualified and NativeUfs must not write them speculatively.
+ #endif
+--- a/NativeUfs.cpp
++++ b/NativeUfs.cpp
+@@ -187,12 +187,22 @@
+ 
+ void NativeUfs::inspect (void)
+ {
+-  OSSharedPtr<IOMemoryMap> gccMap, memPhyMap, hcMap;
++  OSSharedPtr<IOMemoryMap> gccMap, hcMap;
++#if NATIVE_UFS_HAS_MEM_PHY_GDSC
++  OSSharedPtr<IOMemoryMap> memPhyMap;
+   uintptr_t gcc = mapPhys (GCC_BASE + 0x77000, 0x1000, gccMap);
+   uintptr_t memPhy = mapPhys (GCC_BASE + 0x9e000, 0x1000, memPhyMap);
+   if (!gcc || !memPhy) {
+     panic ("NATIVE_UFS inspect: GCC map failed gcc=%p memphy=%p", (void *) gcc, (void *) memPhy);
+   }
++#else
++  // This board has no UFS memory PHY GDSCR (see GccUfs.h); 0x9e000 is an unrelated GCC
++  // register here, so it is neither mapped nor reported as a power state.
++  uintptr_t gcc = mapPhys (GCC_BASE + 0x77000, 0x1000, gccMap);
++  if (!gcc) {
++    panic ("NATIVE_UFS inspect: GCC map failed gcc=%p", (void *) gcc);
++  }
++#endif
+   uint32_t gdsc = read32 (gcc, GCC_UFS_PHY_GDSCR - 0x77000);
+   uint32_t axi = read32 (gcc, GCC_UFS_PHY_AXI_ENABLE - 0x77000);
+   uint32_t ahb = read32 (gcc, GCC_UFS_PHY_AHB_ENABLE - 0x77000);
+@@ -200,7 +210,11 @@
+   uint32_t txs = read32 (gcc, GCC_UFS_PHY_TX_SYMBOL0_ENABLE - 0x77000);
+   uint32_t rxs = read32 (gcc, GCC_UFS_PHY_RX_SYMBOL0_ENABLE - 0x77000);
+   uint32_t aux = read32 (gcc, GCC_UFS_PHY_PHY_AUX_ENABLE - 0x77000);
++#if NATIVE_UFS_HAS_MEM_PHY_GDSC
+   uint32_t memGdsc = read32 (memPhy, 0);
++#else
++  uint32_t memGdsc = 0xffffffffU;
++#endif
+   // GDSCR bit31 PWR_ON; CBCR bit31 CLK_OFF.
+   bool powered = (gdsc & 0x80000000U) != 0;
+   // Hardware 2026-10-17: AXI running, AHB enabled but CLK_OFF (bit31). With bit1 (HW gating)
+@@ -221,7 +235,7 @@
+     }
+   }
+   panic ("NATIVE_UFS inspect\n"
+-         "gdsc=%08x memphygdsc=%08x\n"
++         "gdsc=%08x memphygdsc=%08x (ffffffff: no such domain on this board)\n"
+          "axi=%08x ahb=%08x unipro=%08x\n"
+          "txsym=%08x rxsym=%08x aux=%08x\n"
+          "hc_read=%u cap=%08x ver=%08x\n"

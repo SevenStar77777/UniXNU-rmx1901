@@ -1,0 +1,69 @@
+name: m21 series
+on:
+  push:
+    paths: ['.github/workflows/m21-series.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Append a20 to the series and record it
+        run: |
+          python3 - <<'PY'
+          import pathlib, tomllib
+          name = 'zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch'
+          ser = pathlib.Path('patches/xnu/series')
+          s = ser.read_text(encoding='utf-8')
+          if name in s:
+              print('series already lists it')
+          else:
+              if not s.endswith(chr(10)):
+                  s += chr(10)
+              s += '# m20: kernel 48948050333 compiled without a20 because the build resolves this series, not the patches directory; listing it here is what makes the patch real.' + chr(10)
+              s += name + chr(10)
+              ser.write_text(s, encoding='utf-8')
+              print('series appended')
+          add = {
+            'configuration': 'The a20 patch reached patches/xnu but not a kernel: run 48948050333 at cedaf53 built kernel.macho 52797440 bytes whose only differences from the m19 kernel are the 45 bytes of Mach-O uuid and code signature, and the payload beside it carries that kernel. m21 is a one-shot job that appends the file to patches/xnu/series and records the three findings in the same commit.',
+            'storage': 'The build resolves patches/xnu/series, so a patch file that is only present in patches/xnu is never applied: kernel #355 differs from the m19 kernel in 45 bytes, the uuid and signature, and carries none of the a20 stage marks. m21 appends zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch to the series after the tlb patch.',
+            'packaging': 'Kernel #355 at cedaf53 is a uuid-only rebuild of the m19 kernel, 45 bytes apart, with no a20 stage marks and no new probe rows, so its payload volume is not worth a flash. The series line is the only change that makes a20 observable on the panel.',
+          }
+          t = pathlib.Path('porting.toml')
+          s = t.read_text(encoding='utf-8')
+          for area, text in add.items():
+              if text in s:
+                  print('finding already in', area)
+                  continue
+              marker = 'id = "' + area + '"'
+              i = s.index(marker)
+              j = s.index('findings = [' + chr(10), i)
+              ins = j + len('findings = [' + chr(10))
+              s = s[:ins] + '  "' + text + '",' + chr(10) + s[ins:]
+              print('finding added to', area)
+          tomllib.loads(s)
+          t.write_text(s, encoding='utf-8')
+          print('record ok')
+          PY
+      - name: Commit
+        run: |
+          git config user.name "rmx1901-record-bot"
+          git config user.email "rmx1901-record-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing staged"; exit 0; fi
+          git commit -m "m21: list the a20 boot-stage patch in the xnu series (record kept)"
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || exit 1
+            git push && break
+            sleep 5
+          done
+      - name: Dispatch chain33
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run chain33.yml --repo "$GITHUB_REPOSITORY" --ref main

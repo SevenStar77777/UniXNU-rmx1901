@@ -1,0 +1,41 @@
+name: m26 pin plast
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/m26-pinplast.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: pin P_LAST to the real glob last
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          name = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch"
+          p = Path("patches/xnu") / name
+          assert p.exists(), name
+          last = sorted(Path("patches/xnu").glob("*.patch"))[-1].name
+          print("glob_last", last)
+          assert last == name, "glob last moved: " + last
+          w = Path(".github/workflows/chain33.yml")
+          t = w.read_text()
+          t2 = re.sub(r"(?m)^  P_LAST: .*$", "  P_LAST: " + name, t, count=1)
+          if t2 != t:
+              w.write_text(t2)
+          print([l for l in t2.splitlines() if l.strip().startswith("P_LAST:")])
+          PY
+          git config user.name rmx1901-bot
+          git config user.email bot@users.noreply.github.com
+          git add -A
+          git commit -m "m26: P_LAST -> a21 (glob last, 32z)" || echo nothing
+          git push

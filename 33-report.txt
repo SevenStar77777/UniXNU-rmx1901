@@ -2628,3 +2628,34 @@ conclusion=failure
 2026-12-12T06:02:21.4473620Z unixnu: CONFIG_XNU_OWNER_DATA_MOUNT requires --data-ramdisk FILE (or [build] data_ramdisk); persistent Data still needs its original seed to publish the volume
 2026-12-12T06:02:21.4946210Z ##[error]Process completed with exit code 1.
 == end of capture ==
+
+== m19b edit attempt ==
+xcode anchor count: 1
+dispatch body patched
+paths anchor count: 1
+finding anchor count: 1
+record patched
+edit.py rc=0
+seed: https://github.com/SevenStar77777/UniXNU-rmx1901/releases/download/data-seed-21H461/data.dbr
+dispatch rc=0
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import tomllib; d=tomllib.load(open('porting.toml','rb')); a=[x for x in d['area'] if x['id']=='packaging'][0]; print('paths:', a['paths']); assert 'tools/dispatch28.py' in a['paths']
+                      ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/tomllib/_parser.py", line 133, in load
+    return loads(s, parse_float=parse_float)
+  File "/usr/lib/python3.14/tomllib/_parser.py", line 174, in loads
+    pos = key_value_rule(src, pos, out, header, parse_float)
+  File "/usr/lib/python3.14/tomllib/_parser.py", line 403, in key_value_rule
+    pos, key, value = parse_key_value_pair(src, pos, parse_float)
+                      ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/tomllib/_parser.py", line 446, in parse_key_value_pair
+    pos, value = parse_value(src, pos, parse_float)
+                 ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/tomllib/_parser.py", line 695, in parse_value
+    return parse_array(src, pos, parse_float)
+  File "/usr/lib/python3.14/tomllib/_parser.py", line 505, in parse_array
+    raise TOMLDecodeError("Unclosed array", src, pos)
+tomllib.TOMLDecodeError: Unclosed array (at line 449, column 3)
+record rc=1
+== end ==

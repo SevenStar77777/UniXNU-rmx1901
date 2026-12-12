@@ -39,4 +39,17 @@ jobs:
             exit 0
           fi
           git commit -m "vendor: rebuild package/ufs from ShengUfs@$SHENGUFS"
-          git push
+          # The chain33 report job pushes its own ledger commit on the same branch,
+          # so a bare push loses the race (run 48936617089: bot commit at 05:31:07Z,
+          # this job's checkout at 05:31:15Z, push rejected one second later).
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || git rebase --abort || true
+            if git push; then
+              echo "vendor: pushed on attempt $i"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "vendor: push was rejected three times"
+          exit 1

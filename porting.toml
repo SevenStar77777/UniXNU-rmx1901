@@ -34,13 +34,15 @@ findings = [
   "The record previously used status values (implemented-flashed, verified-on-device) that the official checker rejects; the allowed set is planned, implemented, host-verified, device-verified, not-applicable.",
   "The record previously held 6 areas; the checker requires configuration, firmware, cpu, memory, storage, display, input, gpu, network, audio, power, packaging, diagnostics.",
   "Every selected component must be claimed by an area, including catalogue dependencies: ShengUfs depends on VirtioMmioBlock and VerifiedRoot.",
+  "The first vendor-board-ufs run on d5a0d2c died in its commit step: the chain33 report bot pushed 425adb9 at 05:31:07Z while this job had checked the tree out at 05:31:15Z, so git push was rejected non-fast-forward (run 48936617089, step 'Commit if changed', 1 s). The step now fetches and rebases up to three times before pushing, the same shape the chain33 report step already uses; scripts/vendor-board-ufs.py was not involved, it reported 36 files match SHA256SUMS on that same run.",
+  "Device documentation failed on d5a0d2c for a second, unrelated reason: the official checker refuses a push that touches an owned file without also changing that area's findings or evidence, and package/ufs-overlay/board.patch arrived alone. It also refuses the bot ledgers (33-report.txt, 33-gate.txt) as files with no owner area, which made every chain33 report commit red. Those ledgers are now excluded by the workflow's path filter instead of being claimed by an area, because their content changes on every build and no area's findings can move with them.",
 ]
 completion = [
   "unixnu defconfig resolves every pin, every selected component is claimed by an area, and status mirrors the intended overrides and patch order.",
 ]
 limits = [
-  "No host-side unixnu status --json run has been recorded; selection has only been exercised through CI so far.",
-  "Porting record workflow (.github/workflows/porting-record.yml) is not yet committed, so the check is not enforced on push.",
+  "The host run in the evidence below covers defconfig, fetch and status --json; the storage probe (native-ufs-probe=2) has not run on the unit, so no step of the storage stage is observed yet.",
+  "The record workflow is committed and enforced on push; a local rerun of the official checker with --base 425adb9 reports all 13 areas clean.",
 ]
 next_action = [
   "Run unixnu defconfig and status --json on the host and record the resolved profile, component sources and patch order.",
@@ -186,7 +188,7 @@ inputs = [
   "userdata: first_lba 0x163908, last_lba 0xdefdfa, 4 KiB blocks, about 50.2 GiB; SHNGROOT v1 image with windows OS and SystemOS, root UUID 04769D26-2CA0-4825-B443-E2E5F88300F2.",
   "ShengUfs at 8f7ea0f20edef952a62233275c2e1ac659f281e2 provides NativeUfs, SmmuTakeover, RootCommands and RootTransportLayout; its own verified device set is sheng (SM8550).",
   "GccUfs.h upstream transcribes the SM8550 UFS clock branches. This board's clock_gcc is compatible qcom,gcc-sdm670 (reg 0x100000 length 0x1f0000), and the vendor kernel's drivers/clk/qcom/gcc-sdm845.c:4082 carries exactly that descriptor, so it is this board's authoritative table. Eleven of the twelve offsets differ: axi 0x77018->0x7700c, ahb 0x77024->0x77010, tx_symbol0 0x77028->0x77014, rx_symbol0 0x7702c->0x77018, unipro 0x77068->0x77054, ice 0x77074->0x77058, phy_aux 0x770b0->0x7708c, rx_symbol1 0x770cc->0x770a8, aggre_axi 0x770e4->0x82024; GDSCR 0x77004 is unchanged, and the SM8550 memory-PHY GDSCR at 0x9e000 has no counterpart on this board.",
-  "The component recipe (build-arm-driver.py ShengUfs) compiles the source tree and has no patch hook, and GccUfs.h is a quoted include, so it cannot be overridden from outside. ShengUfs is therefore pinned by feeds.toml to package/ufs: the same revision, 15 files untouched, GccUfs.h rewritten from the table above and inspect() gated by NATIVE_UFS_HAS_MEM_PHY_GDSC (0 on this board).",
+  "The component recipe (build-arm-driver.py ShengUfs) compiles the source tree and has no patch hook, and GccUfs.h is a quoted include, so it cannot be overridden from outside. ShengUfs is therefore pinned by feeds.toml to package/ufs: the same revision, 16 files untouched, GccUfs.h rewritten from the table above and inspect() gated by NATIVE_UFS_HAS_MEM_PHY_GDSC (0 on this board).",
   "Storage topology on this board, from vendor DTS: the UFS controller node ufshc@1d84000 carries no iommus property, and no iommus property for UFS exists anywhere in the vendor tree (all 16 RMX1901 dtsi plus every SoC dtsi were searched). UFS is not an apps_smmu client here.",
   "apps_smmu on this board is qcom,qsmmu-v500 at 0x15000000 length 0x80000 with TCU 0x150c2000 length 0x18, qcom,skip-init, use-3-lvl-tables, no-asid-retention, disable-atos, six TBUs (anoc_1/2, mnoc_hf_0/1, mnoc_sf_0, compute_dsp, adsp) with stream-id-range starts 0x0/0x400/0x800/0xc00/0x1000/0x1400/0x1800. Unlike UFS, WLAN is a client: iommus = <&apps_smmu 0x0040 0x1>.",
   "Rail sequence for the controller comes from sdm670-mtp.dtsi: vcc = pm660l_l4 at 2.96 V / 600 mA, vccq2 = pm660_l8, qcom,vddp-ref-clk = pm660_l1, vdd-hba = ufs_phy_gdsc (fixed regulator); PHY vdda-phy = pm660l_l1 0.88 V / 62.9 mA, vdda-pll = pm660_l1 1.2 V / 18.3 mA. The driver does not own these; XBL leaves them on.",

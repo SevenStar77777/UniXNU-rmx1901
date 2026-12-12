@@ -1,6 +1,17 @@
 name: Device documentation
 
-on: [push, pull_request]
+on:
+  push:
+    # The build bot writes these ledgers on every chain run and commits them itself.
+    # They are not record material, so a bot report push must not turn the record
+    # check red: the official checker rejects any changed file that no area owns,
+    # and no area's findings can move with a file that changes every build.
+    paths-ignore:
+      - '33-report.txt'
+      - '33-gate.txt'
+      - '*-report.txt'
+      - '*-gate.txt'
+  pull_request:
 
 permissions:
   contents: read

@@ -1,0 +1,43 @@
+name: m29 pin from glob
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/m29-pin.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: set P_LAST to the real glob last and dispatch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          d = Path("patches/xnu")
+          last = sorted(d.glob("*.patch"))[-1].name
+          print("glob_last", last)
+          assert "a21-kextsum-skip" in last, last
+          w = Path(".github/workflows/chain33.yml")
+          t = w.read_text()
+          t2 = re.sub(r"(?m)^  P_LAST: .*$", "  P_LAST: " + last, t, count=1)
+          w.write_text(t2)
+          for l in t2.splitlines():
+              if l.strip().startswith("P_LAST:"):
+                  print("pin", l)
+          PY
+          git config user.name rmx1901-bot
+          git config user.email bot@users.noreply.github.com
+          git add -A
+          git commit -m "m29: P_LAST = real glob last (a21)" || echo nothing
+          git push
+          gh workflow run chain33.yml
+          sleep 20
+          gh run list --workflow=chain33.yml --limit 2 --json databaseId,status,headSha --jq '.[]'

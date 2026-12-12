@@ -2727,3 +2727,14 @@ changed=patches/xnu/series patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a
 relevant=2
 guard plast_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch relevant=2
 build_skipped=plast_not_last_patch
+chain33 m19 controller access (native-ufs-probe=2)
+head=460f091
+pan=1
+plast_bytes=707 plast_sha=dce6eac7c995460692de88d57f00b96cec2c30ccf0688b255a1f243967c7f33b
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch
+plast_is_last=0
+probe=board.toml:1
+changed=.github/workflows/m28-build.yml 
+relevant=0
+guard plast_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch relevant=0
+build_skipped=plast_not_last_patch

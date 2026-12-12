@@ -2716,3 +2716,14 @@ run_id=48951159146
 conclusion=success
 kernel=out/kernel/kernel.macho bytes=52797440 sha=801716f8264b104b8ef39580e78b51ba1200fc20b43197313d514b03340cc664
 https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-48951159146
+chain33 m19 controller access (native-ufs-probe=2)
+head=333c10a
+pan=1
+plast_bytes=707 plast_sha=dce6eac7c995460692de88d57f00b96cec2c30ccf0688b255a1f243967c7f33b
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch
+plast_is_last=0
+probe=board.toml:1
+changed=patches/xnu/series patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch 
+relevant=2
+guard plast_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch relevant=2
+build_skipped=plast_not_last_patch

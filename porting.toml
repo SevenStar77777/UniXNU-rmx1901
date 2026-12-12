@@ -36,6 +36,8 @@ findings = [
   "Every selected component must be claimed by an area, including catalogue dependencies: ShengUfs depends on VirtioMmioBlock and VerifiedRoot.",
   "The first vendor-board-ufs run on d5a0d2c died in its commit step: the chain33 report bot pushed 425adb9 at 05:31:07Z while this job had checked the tree out at 05:31:15Z, so git push was rejected non-fast-forward (run 48936617089, step 'Commit if changed', 1 s). The step now fetches and rebases up to three times before pushing, the same shape the chain33 report step already uses; scripts/vendor-board-ufs.py was not involved, it reported 36 files match SHA256SUMS on that same run.",
   "Device documentation failed on d5a0d2c for a second, unrelated reason: the official checker refuses a push that touches an owned file without also changing that area's findings or evidence, and package/ufs-overlay/board.patch arrived alone. It also refuses the bot ledgers (33-report.txt, 33-gate.txt) as files with no owner area, which made every chain33 report commit red. Those ledgers are now excluded by the workflow's path filter instead of being claimed by an area, because their content changes on every build and no area's findings can move with them.",
+  "No kernel has been dispatched since amp-clusters entered glob order: the chain33 ledger shows glob_last=...zzz-rmx1901-amp-clusters.patch with p16_is_last=0 and build_skipped=p16_not_last_patch for c9d00b5, 5578efc, d5a0d2c and 9b34d26, because the gate pin still named the 16b decmpfs-entry patch. The pin now names the patch that really is last, and the report keys are plast_ so the ledger stops reading like a decmpfs round.",
+  "The m19 image carries native-ufs-probe=2 in board.toml. That argument is the read-only controller-access observation of docs/porting/ufs.md step 2 and must be removed from any image that has to go past the storage stage.",
 ]
 completion = [
   "unixnu defconfig resolves every pin, every selected component is claimed by an area, and status mirrors the intended overrides and patch order.",
@@ -45,7 +47,7 @@ limits = [
   "The record workflow is committed and enforced on push; a local rerun of the official checker with --base 425adb9 reports all 13 areas clean.",
 ]
 next_action = [
-  "Run unixnu defconfig and status --json on the host and record the resolved profile, component sources and patch order.",
+  "Read the m19 panel capture and record the GCC and host-controller numbers it prints, then remove native-ufs-probe=2 from board.toml.",
 ]
 evidence = [
   { kind = "source", reference = "https://github.com/SevenStar77777/UniXNU-rmx1901/blob/54464f851e5cb32c1b0d5b556af5ff3d73d44ca0/board.toml", result = "Component selection, IPSW pin, patch series order and archive list for the current image." },
@@ -213,6 +215,7 @@ findings = [
   "The component catalogue itself declares ShengUfs as hardware SM8550 UFS controller with board_dependencies SM8550 clocks and SMMU and verified_devices sheng, so using it here is a deliberate reuse of an SM8550 driver on an SDM710 board, not an SDM710-specific implementation.",
   "The clock table was the first silent defect: with the upstream offsets, the inspect() gate read other branches, so a read-only probe could not answer whether this board's controller is reachable even when it is. Upstream build, upstream binutils and the catalogue audit all pass either way, because the wrong values are still valid C.",
   "The board copy is a source fork, not a patch: unixnu status reports origin local (feeds) for ShengUfs. package/ufs is generated, not hand-edited: package/ufs-overlay holds board.patch (the two files), BOARD.md and SHA256SUMS, and scripts/vendor-board-ufs.py rebuilds the tree from UniXNU/ShengUfs@8f7ea0f and refuses to finish unless all 36 files match those digests.",
+  "The generated tree is committed now: 9b34d26 carries package/ufs, 36 files, every digest matching package/ufs-overlay/SHA256SUMS, written by the vendor-board-ufs job after it fetched ShengUfs@8f7ea0f itself. The feeds local source therefore resolves on any fresh checkout and the kernel build no longer depends on that workflow having run first.",
 ]
 completion = [
   "Host: register, clock, link and SMMU facts match the board inventory.",
@@ -221,11 +224,11 @@ completion = [
 ]
 limits = [
   "The takeover path assumes UFS sits behind apps_smmu; the vendor tree says it does not. Whether XBL left UFS at SMMU bypass has not been read from IDR0/IDR1/sCR0.",
-  "The corrected clock table is host-recorded only: no image built from it has run on the unit, so controller access is still unobserved.",
+  "The corrected clock table has an image in flight (m19) but no observation yet: until the panel prints the inspect() row, controller access is unobserved.",
   "Clock parent rates, power domains and HCE/HCS handoff state are still missing.",
 ]
 next_action = [
-  "Build and flash an image from this record and run native-ufs-probe=2 (read-only, one register pass, no commands): the probe prints gdsc, the six branch states, hc_read, cap, ver, is, hcs, hce and utrlba, which is the first observation of controller access.",
+  "Flash the m19 image and read the native-ufs-probe=2 row: gdsc, the six branch states, hc_read, cap, ver, is, hcs, hce and utrlba are the first observation of controller access.",
 ]
 evidence = [
   { kind = "source", reference = "package/ufs-overlay/board.patch", result = "The entire board delta: GccUfs.h rewritten to the SDM670/SDM845 offsets and inspect() gated by NATIVE_UFS_HAS_MEM_PHY_GDSC; nothing else in the tree differs from 8f7ea0f." },

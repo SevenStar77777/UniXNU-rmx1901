@@ -1,0 +1,119 @@
+diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
+--- a/osfmk/arm64/sleh.c
++++ b/osfmk/arm64/sleh.c
+@@ -1750,19 +1750,25 @@
+ 		#define RMX_KA_DEC(v) do { char _d[24]; int _j = 0; unsigned long long _t = (unsigned long long)(v); do { _d[_j++] = (char)('0' + (int)(_t % 10ULL)); _t /= 10ULL; } while (_t != 0ULL); while (_j > 0) { boot_progress_putc(_d[--_j]); } } while (0)
+ 		static unsigned long long rmx_ka_n;
+ 		rmx_ka_n++;
+-		if (rmx_ka_n <= 6ULL || (rmx_ka_n & 0x7fULL) == 0ULL) {
+-			RMX_KA_PUT("KA n=");
++		if (rmx_ka_n <= 8ULL || (rmx_ka_n & 0x3fULL) == 0ULL) {
++			RMX_KA_PUT("KA ");
+ 			RMX_KA_DEC(rmx_ka_n);
+ 			RMX_KA_PUT(" pc=");
+ 			RMX_KA_HEX(get_saved_state_pc(state), 16);
+-			RMX_KA_PUT(" far=");
+-			RMX_KA_HEX(fault_addr, 16);
+ 			RMX_KA_PUT(" esr=");
+ 			RMX_KA_HEX(esr, 8);
+-			RMX_KA_PUT(" fc=");
+-			RMX_KA_HEX(fault_code, 4);
+-			RMX_KA_PUT(" th=");
+-			RMX_KA_DEC((unsigned long long)(vm_offset_t)thread);
++			RMX_KA_PUT("\n");
++			RMX_KA_PUT("KA far=");
++			RMX_KA_HEX(fault_addr, 16);
++			RMX_KA_PUT(" lr=");
++			RMX_KA_HEX(get_saved_state_lr(state), 16);
++			RMX_KA_PUT("\n");
++			RMX_KA_PUT("KA r0=");
++			RMX_KA_HEX(get_saved_state_reg(state, 0), 16);
++			RMX_KA_PUT(" r1=");
++			RMX_KA_HEX(get_saved_state_reg(state, 1), 16);
++			RMX_KA_PUT(" r2=");
++			RMX_KA_HEX(get_saved_state_reg(state, 2), 16);
+ 			RMX_KA_PUT("\n");
+ 		}
+ 		#undef RMX_KA_PUT
+diff --git a/osfmk/kern/startup.c b/osfmk/kern/startup.c
+--- a/osfmk/kern/startup.c
++++ b/osfmk/kern/startup.c
+@@ -69,6 +69,10 @@
+ #include <debug.h>
+ #include <mach_kdp.h>
+ 
++/* rmx1901 m20: mark the fetish points between lockdown and the first user thread. */
++extern void boot_progress_stage(const char *text);
++#define RMX20(s) boot_progress_stage(s)
++
+ #include <mach/boolean.h>
+ #include <mach/machine.h>
+ #include <mach/thread_act.h>
+@@ -794,17 +798,21 @@
+ 
+ #ifdef  IOKIT
+ 	kernel_bootstrap_log("PE_lockdown_iokit");
++	RMX20("rmx20: iokit enter");
+ 	PE_lockdown_iokit();
++	RMX20("rmx20: iokit matched");
+ #endif
+ 	/*
+ 	 * max_cpus must be nailed down by the time PE_lockdown_iokit() finishes,
+ 	 * at the latest
+ 	 */
+ 	vm_set_restrictions(machine_info.max_cpus);
++	RMX20("rmx20: restrictions done");
+ 
+ 
+ #if KPERF
+ 	kperf_init_early();
++	RMX20("rmx20: kperf done");
+ #endif
+ 
+ 	/*
+@@ -812,6 +820,7 @@
+ 	 */
+ #ifdef  MACH_BSD
+ 	bsd_init();
++	RMX20("rmx20: bsd_init returned");
+ #endif
+ 
+ 
+@@ -819,10 +828,13 @@
+ 	 * Get rid of pages used for early boot tracing.
+ 	 */
+ 	kdebug_free_early_buf();
++	RMX20("rmx20: kdebug freed");
+ 
+ 	serial_keyboard_init();         /* Start serial keyboard if wanted */
++	RMX20("rmx20: keyboard done");
+ 
+ 	vm_page_init_local_q(machine_info.max_cpus);
++	RMX20("rmx20: pageq done");
+ 
+ 	thread_bind(PROCESSOR_NULL);
+ 
+@@ -832,6 +844,7 @@
+ 	 * any remaining vm_pages that were delayed earlier by pmap_startup().
+ 	 */
+ 	vm_free_delayed_pages();
++	RMX20("rmx20: delayed pages done");
+ 
+ 	/*
+ 	 *	Become the pageout daemon.
+diff --git a/pexpert/arm/pe_init.c b/pexpert/arm/pe_init.c
+--- a/pexpert/arm/pe_init.c
++++ b/pexpert/arm/pe_init.c
+@@ -390,8 +390,12 @@
+ 	 * against a kernel which has not yet enabled the full set of available
+ 	 * hardware protections.
+ 	 */
++	extern void boot_progress_stage(const char *text);
++	boot_progress_stage("rmx20: lock zalloc enter");
+ 	zalloc_iokit_lockdown();
++	boot_progress_stage("rmx20: matching enter");
+ 	StartIOKitMatching();
++	boot_progress_stage("rmx20: matching done");
+ }
+ 
+ void

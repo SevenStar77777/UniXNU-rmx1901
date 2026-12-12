@@ -37,6 +37,7 @@ findings = [
   "The first vendor-board-ufs run on d5a0d2c died in its commit step: the chain33 report bot pushed 425adb9 at 05:31:07Z while this job had checked the tree out at 05:31:15Z, so git push was rejected non-fast-forward (run 48936617089, step 'Commit if changed', 1 s). The step now fetches and rebases up to three times before pushing, the same shape the chain33 report step already uses; scripts/vendor-board-ufs.py was not involved, it reported 36 files match SHA256SUMS on that same run.",
   "Device documentation failed on d5a0d2c for a second, unrelated reason: the official checker refuses a push that touches an owned file without also changing that area's findings or evidence, and package/ufs-overlay/board.patch arrived alone. It also refuses the bot ledgers (33-report.txt, 33-gate.txt) as files with no owner area, which made every chain33 report commit red. Those ledgers are now excluded by the workflow's path filter instead of being claimed by an area, because their content changes on every build and no area's findings can move with them.",
   "No kernel has been dispatched since amp-clusters entered glob order: the chain33 ledger shows glob_last=...zzz-rmx1901-amp-clusters.patch with p16_is_last=0 and build_skipped=p16_not_last_patch for c9d00b5, 5578efc, d5a0d2c and 9b34d26, because the gate pin still named the 16b decmpfs-entry patch. The pin now names the patch that really is last, and the report keys are plast_ so the ledger stops reading like a decmpfs round.",
+  "The m20 push adds a one-shot job that writes patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch and records it here; board.toml is untouched.",
   "The m19 image carries native-ufs-probe=2 in board.toml. That argument is the read-only controller-access observation of docs/porting/ufs.md step 2 and must be removed from any image that has to go past the storage stage.",
 ]
 completion = [
@@ -206,6 +207,7 @@ procedure = [
   "Register peeks and panics must be read from the console ring, not from the six summary rows.",
 ]
 findings = [
+  "The m19 console ends at the sixth kernel abort: pc fffffff007a5299c is _bzero+0x1c in kernel 48941447293, far fffffff815610000 is a kernel map page, esr 9600004f is a write permission fault at level 3, and no panic text follows. The stage list still ends at PE_lockdown_ikit with UFS step 0, appfs -1 and vfs unset, so native-ufs-probe=2 never printed. a20 adds stage marks around PE_lockdown_iokit and after each startup step up to vm_free_delayed_pages, and prints pc, esr, far, lr, r0, r1 and r2 on three short lines per abort, because the panel draws only 90 of 120 columns.",
   "The current image panics at about 2.5 s in NativeUfs.cpp:434 with NATIVE_UFS smmu: SMMU stream mapping readback, before any UFS command is issued: the panel counts are CMD n=0 and UFS v=0ms r=0ms blk=0 reg=0.",
   "That message is produced only at the end of SmmuTakeover configureUfsSmmu: the three earlier readbacks (bypass disable, VA64 bypass, stream context) pass and the final SMR/S2CR readback does not.",
   "The stream id and the S2CR encoding are beside the point on this board: UFS is not an apps_smmu client, so no SMR/S2CR slot exists for it and the write-then-readback can only return a foreign value. This is a wrong-topology failure carried over from the SM8550 component, not a register-offset bug.",
@@ -444,6 +446,7 @@ procedure = [
   "Build in the official order kernel, package, firmware, payload, userdata, boot image; inspect every artefact, not only the first two."
 ]
 findings = [
+  "The a20 stage marks cost one stage line per step and the stage pane shows six lines, so only the last six steps stay visible, which is enough to name the step where the boot stops.",
   "Only kernel and payload steps have ever run; package, firmware, userdata and boot image are produced by hand or by one-off workflows.",
   "The ESP content is never inspected after a build, which is why a non-bootable kernel-only payload reached flashing once."
 ]

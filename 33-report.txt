@@ -2659,3 +2659,5 @@ Traceback (most recent call last):
 tomllib.TOMLDecodeError: Unclosed array (at line 449, column 3)
 record rc=1
 == end ==
+
+== m19b edit attempt: dispatch patched, record kept ==

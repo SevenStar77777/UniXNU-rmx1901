@@ -177,5 +177,6 @@ print(json.dumps({"ref": "main", "inputs": {
     "defconfig": "rmx1901_defconfig",
     "steps": "kernel payload",
     "xcode": "26.6",
+    "data_seed_url": "https://github.com/SevenStar77777/UniXNU-rmx1901/releases/download/data-seed-21H461/data.dbr",
     "pre_build": PRE,
 }}))

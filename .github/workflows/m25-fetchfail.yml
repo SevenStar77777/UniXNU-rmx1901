@@ -1,0 +1,39 @@
+name: m25 fetch fail log
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/m25-fetchfail.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: dump failed log
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          mkdir -p logs
+          {
+            echo "=== 48957043898 log-failed ==="
+            gh run view 48957043898 --log-failed 2>&1 | tail -120
+            echo "=== 48957056917 log ==="
+            gh run view 48957056917 --log 2>&1 | tail -60
+            echo "=== m24 48957043552 log-failed ==="
+            gh run view 48957043552 --log-failed 2>&1 | tail -40
+            echo "=== series tail ==="
+            tail -6 patches/xnu/series
+            echo "=== glob tail ==="
+            ls patches/xnu/*.patch | tail -4
+          } > logs/chain33-fail.txt
+          wc -l logs/chain33-fail.txt
+          git config user.name rmx1901-bot
+          git config user.email bot@users.noreply.github.com
+          git add logs/chain33-fail.txt
+          git commit -m "m25: dump chain33 failure log" || echo nothing
+          git push

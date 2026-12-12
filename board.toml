@@ -29,9 +29,11 @@ kit = "rmx1901"
 # https://unixnu.com/zh/concepts/userdata (Data 卷) and the payload kernel arguments
 # data-persist / log-reserve / data-fua below.
 #
-# ShengUfs's clock table (GccUfs.h) is still the SM8550 transcription and reads only:
-# this board gates UFS at 0x7700c / 0x82024, SM8550 at 0x77018 / 0x770e4 (Linux
-# gcc-sdm845.c enable_reg, SDM710 shares the SDM845 UFS clock tree).
+# ShengUfs's clock table (GccUfs.h) is transcribed from gcc-sm8550.c upstream. This
+# board gates UFS at 0x7700c / 0x77010 / 0x82024 (Linux gcc-sdm845.c, whose sdm670 descriptor
+# matches this DT's "qcom,gcc-sdm670"), SM8550 at 0x77018 / 0x77024 / 0x770e4. feeds.toml
+# therefore pins ShengUfs to package/ufs, the same tree with that table rewritten; the
+# offsets and their provenance are listed in package/ufs/BOARD.md.
 [components]
 include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "SoftwareAES", "VirtioMmioBlock", "RamBlock", "VerifiedRoot", "ShengUfs"]
 

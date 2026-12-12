@@ -2702,3 +2702,17 @@ guard plast_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch releva
 run_id=48950119309
 conclusion=failure
 --- errors ---
+chain33 m19 controller access (native-ufs-probe=2)
+head=0d57af1
+pan=1
+plast_bytes=707 plast_sha=dce6eac7c995460692de88d57f00b96cec2c30ccf0688b255a1f243967c7f33b
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch
+plast_is_last=1
+probe=board.toml:1
+changed=patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch porting.toml 
+relevant=1
+guard plast_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch relevant=1
+run_id=48951159146
+conclusion=success
+kernel=out/kernel/kernel.macho bytes=52797440 sha=801716f8264b104b8ef39580e78b51ba1200fc20b43197313d514b03340cc664
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-48951159146

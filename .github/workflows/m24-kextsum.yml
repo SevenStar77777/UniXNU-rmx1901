@@ -1,0 +1,64 @@
+name: m24 kextsum skip
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/m24-kextsum.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: write patch and dispatch chain33
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          name = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch"
+          body = "\n".join([
+              "diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp",
+              "--- a/libkern/c++/OSKext.cpp",
+              "+++ b/libkern/c++/OSKext.cpp",
+              "@@ -16328,6 +16328,11 @@",
+              " /* static */",
+              " void",
+              " OSKext::updateLoadedKextSummaries(void)",
+              " {",
+              "+\t/* rmx1901 a21: stock XNU takes a write permission fault (esr=0x9600004f) two",
+              "+\t * 4K pages into the kext summary buffer, dst=0xfffffff819bd9000, lr=this+0x1f4.",
+              "+\t * The buffer is reporting only; skipping it makes the next fault name its owner. */",
+              "+\tprintf(\"rmx21: kextsum skip buf=%p alloc=%lu n=%u\\n\", (void *)gLoadedKextSummaries, (unsigned long)sLoadedKextSummariesAllocSize, (unsigned)sLoadedKexts->getCount());",
+              "+\treturn;",
+              " \tkern_return_t result = KERN_FAILURE;",
+              " \tOSKextLoadedKextSummaryHeader *summaryHeader = NULL;",
+          ]) + "\n"
+          Path("patches/xnu").mkdir(parents=True, exist_ok=True)
+          Path("patches/xnu", name).write_text(body)
+          series = Path("patches/xnu/series")
+          lines = series.read_text().splitlines()
+          if name not in lines:
+              amp = [i for i, l in enumerate(lines) if "amp-clusters" in l]
+              if amp:
+                  lines.insert(amp[0], name)
+              else:
+                  lines.append(name)
+              series.write_text("\n".join(lines) + "\n")
+          last = sorted(Path("patches/xnu").glob("*.patch"))[-1].name
+          print("patch_bytes", Path("patches/xnu", name).stat().st_size)
+          print("glob_last", last)
+          print("gate_ok", "1" if last == "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch" else "0")
+          PY
+          git config user.name rmx1901-bot
+          git config user.email bot@users.noreply.github.com
+          git add -A
+          git commit -m "m24: a21 kextsum skip probe" || echo nothing-to-commit
+          git push
+          gh workflow run chain33.yml
+          sleep 15
+          gh run list --workflow=chain33.yml --limit 3

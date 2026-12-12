@@ -38,13 +38,12 @@ diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 diff --git a/osfmk/kern/startup.c b/osfmk/kern/startup.c
 --- a/osfmk/kern/startup.c
 +++ b/osfmk/kern/startup.c
-@@ -69,6 +69,10 @@
+@@ -69,6 +69,9 @@
  #include <debug.h>
  #include <mach_kdp.h>
  
-+/* rmx1901 m20: mark the fetish points between lockdown and the first user thread. */
-+extern void boot_progress_stage(const char *text);
-+#define RMX20(s) boot_progress_stage(s)
++/* rmx1901 m20: name the startup step in the stage pane, which keeps the last six rows. */
++#define RMX20(s) kernel_bootstrap_log(s)
 +
  #include <mach/boolean.h>
  #include <mach/machine.h>
@@ -101,19 +100,3 @@ diff --git a/osfmk/kern/startup.c b/osfmk/kern/startup.c
  
  	/*
  	 *	Become the pageout daemon.
-diff --git a/pexpert/arm/pe_init.c b/pexpert/arm/pe_init.c
---- a/pexpert/arm/pe_init.c
-+++ b/pexpert/arm/pe_init.c
-@@ -390,8 +390,12 @@
- 	 * against a kernel which has not yet enabled the full set of available
- 	 * hardware protections.
- 	 */
-+	extern void boot_progress_stage(const char *text);
-+	boot_progress_stage("rmx20: lock zalloc enter");
- 	zalloc_iokit_lockdown();
-+	boot_progress_stage("rmx20: matching enter");
- 	StartIOKitMatching();
-+	boot_progress_stage("rmx20: matching done");
- }
- 
- void

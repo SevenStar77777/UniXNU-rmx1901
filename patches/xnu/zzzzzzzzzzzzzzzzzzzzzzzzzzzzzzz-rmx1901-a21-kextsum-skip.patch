@@ -1,0 +1,15 @@
+diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp
+--- a/libkern/c++/OSKext.cpp
++++ b/libkern/c++/OSKext.cpp
+@@ -16328,6 +16328,11 @@
+ /* static */
+ void
+ OSKext::updateLoadedKextSummaries(void)
+ {
++	/* rmx1901 a21: stock XNU takes a write permission fault (esr=0x9600004f) two
++	 * 4K pages into the kext summary buffer, dst=0xfffffff819bd9000, lr=this+0x1f4.
++	 * The buffer is reporting only; skipping it makes the next fault name its owner. */
++	printf("rmx21: kextsum skip buf=%p alloc=%lu n=%u\n", (void *)gLoadedKextSummaries, (unsigned long)sLoadedKextSummariesAllocSize, (unsigned)sLoadedKexts->getCount());
++	return;
+ 	kern_return_t result = KERN_FAILURE;
+ 	OSKextLoadedKextSummaryHeader *summaryHeader = NULL;

@@ -1,0 +1,92 @@
+=== m31 direct kernel dispatch Sat Dec 12 09:53:37 UTC 2026 ===
+head=61e571e
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch
+series_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch
+plast_env=  P_LAST: zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch
+plast_in_series=1
+body={"ref": "main", "inputs": {"device_repository": "SevenStar77777/UniXNU-rmx1901", "device_ref": "main", "unixnu_ref": "main", "defconfig": "rmx1901_defconfig", "steps": "kernel payload", "xcode": "26.6", "data_seed_url": "https://github.com/SevenStar77777/UniXNU-rmx1901/releases/download/data-seed-21H461/data.dbr", "pre_build": "cd \"$DEVICE_DIR\" && { grep -q 'm36-p1-sysctl-thread' patches/xnu/ser
+run_id=48960151064
+conclusion=success
+=== log tail ===
+build	Build kernel	2026-12-12T09:55:11.4052320Z == kernel: patch offline-pgz-alignment-probe.patch
+build	Build kernel	2026-12-12T09:55:11.4144450Z == kernel: patch pgz-aligned-validation.patch
+build	Build kernel	2026-12-12T09:55:11.4255490Z == kernel: patch public-entitlements-header.patch
+build	Build kernel	2026-12-12T09:55:11.4376560Z == kernel: patch published-freezer-condition.patch
+build	Build kernel	2026-12-12T09:55:11.4494050Z == kernel: patch source-corecrypto14-bootstrap.patch
+build	Build kernel	2026-12-12T09:55:11.4579830Z == kernel: patch source-machine-layer.patch
+build	Build kernel	2026-12-12T09:55:11.4665090Z == kernel: patch source-pthread-bootstrap.patch
+build	Build kernel	2026-12-12T09:55:11.4752020Z == kernel: patch zzw-native-adreno-sandbox-grant.patch
+build	Build kernel	2026-12-12T09:55:11.4863630Z == kernel: patch zzwb-native-sandbox-grant-set-properties.patch
+build	Build kernel	2026-12-12T09:55:11.5064590Z == kernel: patch zzx-pmap-sync-64bit-pa.patch
+build	Build kernel	2026-12-12T09:55:11.5234260Z == kernel: patch zzy-native-gpu-addon-mount.patch
+build	Build kernel	2026-12-12T09:55:11.5386960Z == kernel: patch zzy-staged-system-apps.patch
+build	Build kernel	2026-12-12T09:55:11.5507410Z == kernel: patch zzyb-native-cryptex-os-view.patch
+build	Build kernel	2026-12-12T09:55:11.5640030Z == kernel: patch zzyc-owner-skip-launch-constraints.patch
+build	Build kernel	2026-12-12T09:55:11.5739100Z == kernel: patch native-smp-secondary.patch
+build	Build kernel	2026-12-12T09:55:11.5856420Z == kernel: patch sheng-platform-power.patch
+build	Build kernel	2026-12-12T09:55:11.5982250Z == kernel: patch zzz-boot-progress.patch
+build	Build kernel	2026-12-12T09:55:11.6161780Z == kernel: patch xnu-10063.141.1-security-init.patch
+build	Build kernel	2026-12-12T09:55:11.6289670Z == kernel: patch xnu-10063.141.1-sparse-index.patch
+build	Build kernel	2026-12-12T09:55:11.6397840Z == kernel: patch rmx1901-decmpfs-type4-zlib.patch
+build	Build kernel	2026-12-12T09:55:11.6534030Z == kernel: patch zzzzz-rmx1901-12ae-fetch.patch
+build	Build kernel	2026-12-12T09:55:11.6705300Z == kernel: patch zzzzzz-rmx1901-12af-rsrc-offset.patch
+build	Build kernel	2026-12-12T09:55:11.6889690Z == kernel: patch zzzzzzz-rmx1901-12ag-fork-walk.patch
+build	Build kernel	2026-12-12T09:55:11.7151000Z == kernel: patch zzzzzzzz-rmx1901-12ah-chunk-walk.patch
+build	Build kernel	2026-12-12T09:55:11.7538090Z == kernel: patch zzzzzzzzz-rmx1901-12ai-chunk-table.patch
+build	Build kernel	2026-12-12T09:55:11.7726890Z == kernel: patch zzzzzzzzzz-rmx1901-12aj-fix-t0off.patch
+build	Build kernel	2026-12-12T09:55:11.7897240Z == kernel: patch zzzzzzzzzzz-rmx1901-12ak-one-row.patch
+build	Build kernel	2026-12-12T09:55:11.8004000Z == kernel: patch zzzzzzzzzzzz-rmx1901-12al-exec-verdict.patch
+build	Build kernel	2026-12-12T09:55:11.8097690Z == kernel: patch zzza-rmx1901-vfsroot-probes.patch
+build	Build kernel	2026-12-12T09:55:11.8195750Z == kernel: patch rmx1901-trust-cache-guard.patch
+build	Build kernel	2026-12-12T09:55:11.8285350Z == kernel: patch rmx1901-trust-cache-init.patch
+build	Build kernel	2026-12-12T09:55:11.8369830Z == kernel: patch rmx1901-exec-panel.patch
+build	Build kernel	2026-12-12T09:55:11.8455040Z == kernel: patch rmx1901-skip-exec-policy.patch
+build	Build kernel	2026-12-12T09:55:11.8543480Z == kernel: patch rmx1901-post-exec-tlb-flush.patch
+build	Build kernel	2026-12-12T09:55:11.8620970Z == kernel: patch rmx1901-launchd-magic-probe.patch
+build	Build kernel	2026-12-12T09:55:11.8701800Z == kernel: patch rmx1901-launchd-read-probe.patch
+build	Build kernel	2026-12-12T09:55:11.8809950Z == kernel: patch rmx1901-decmpfs-state-probe.patch
+build	Build kernel	2026-12-12T09:55:11.8910310Z == kernel: patch rmx1901-decmpfs-result-probe.patch
+build	Build kernel	2026-12-12T09:55:11.9031920Z == kernel: patch zzzz-rmx1901-12ac-validate.patch
+build	Build kernel	2026-12-12T09:55:11.9129480Z == kernel: patch zzzzzzzzzzzzz-rmx1901-12al2-exec-verdict.patch
+build	Build kernel	2026-12-12T09:55:11.9218720Z == kernel: patch zzzzzzzzzzzzzzzz-rmx1901-12am-tag.patch
+build	Build kernel	2026-12-12T09:55:11.9300150Z == kernel: patch zzzzzzzzzzzzzzzzz-rmx1901-13an-tlb-flush.patch
+build	Build kernel	2026-12-12T09:55:11.9390270Z == kernel: patch zzzzzzzzzzzzzzzzzz-rmx1901-decmpfs-quiet.patch
+build	Build kernel	2026-12-12T09:55:11.9494750Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m28-rootfs-name.patch
+build	Build kernel	2026-12-12T09:55:11.9855970Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m31-p1-sysctl-mib.patch
+build	Build kernel	2026-12-12T09:55:11.9935530Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m32-p1-sysctl-copyerr.patch
+build	Build kernel	2026-12-12T09:55:12.0013420Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m33-p1-sysctl-stage.patch
+build	Build kernel	2026-12-12T09:55:12.0098360Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m34-p1-sysctl-geom-lock.patch
+build	Build kernel	2026-12-12T09:55:12.0182790Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m35-p1-sysctl-walk.patch
+build	Build kernel	2026-12-12T09:55:12.0263520Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch
+build	Build kernel	2026-12-12T09:55:12.0354820Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch
+build	Build kernel	2026-12-12T09:55:12.0443820Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m36-p1-sysctl-thread.patch
+build	Build kernel	2026-12-12T09:55:12.0532020Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m37-p1-sysctl-handler.patch
+build	Build kernel	2026-12-12T09:55:12.0613990Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m38-p1-sysctl-path.patch
+build	Build kernel	2026-12-12T09:55:12.0691800Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m39-p1-sysctl-name2oid.patch
+build	Build kernel	2026-12-12T09:55:12.0773440Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m40-p1-sysctl-img4.patch
+build	Build kernel	2026-12-12T09:55:12.0864430Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m41-p1-abort-msg.patch
+build	Build kernel	2026-12-12T09:55:12.0955770Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m42-p1-abort-digest.patch
+build	Build kernel	2026-12-12T09:55:12.1053610Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m43-p1-paths.patch
+build	Build kernel	2026-12-12T09:55:12.1140210Z == kernel: patch zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m44-cryptex-union.patch
+build	Build kernel	2026-12-12T10:01:56.7286600Z clang++: error: linker command failed with exit code 1 (use -v to see invocation)
+build	Build kernel	2026-12-12T10:01:56.7335110Z build-xnu-4k-baseline.sh: line 821: make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iphoneos}" ARCH_CONFIGS=ARM64 MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=17.0 -DXNU_TARGET_OS_IOS" DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,17.0" RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst" failed
+build	Build kernel	2026-12-12T10:06:43.3035730Z + python3 /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/kits/XnuPrelink/emit_prelink.py --kernel /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped.noctf --prelinked /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/ipsw/21H461/kernelcache.decompressed --slide=-0x1000000 --root com.apple.AppleFSCompression.AppleFSCompressionTypeZlib --root com.apple.driver.AppleARMPlatform --root com.apple.driver.AppleARMWatchdogTimer --root com.apple.driver.AppleAudioClockLibs --root com.apple.driver.AppleEffaceableStorage --root com.apple.driver.AppleIISController --root com.apple.driver.AppleM2ScalerCSCDriver --root com.apple.driver.AppleMobileFileIntegrity --root com.apple.driver.ApplePMGR --root com.apple.driver.IODARTFamily --root com.apple.filesystems.apfs --root com.apple.iokit.CoreAnalyticsFamily --root com.apple.iokit.IOAVFamily --root com.apple.iokit.IOAudio2Family --root com.apple.iokit.IOCECFamily --root com.apple.iokit.IOCryptoAcceleratorFamily --root com.apple.iokit.IOGPUFamily --root com.apple.iokit.IOHDCPFamily --root com.apple.iokit.IOMobileGraphicsFamily --root com.apple.iokit.IOReportFamily --root com.apple.iokit.IOSlowAdaptiveClockingFamily --root com.apple.iokit.IOStorageFamily --root com.apple.iokit.IOSurface --root com.apple.kec.Libm --root com.apple.kec.corecrypto --root com.apple.kext.AppleMatch --root com.apple.kext.CoreTrust --root com.apple.security.AppleImage4 --root com.apple.security.sandbox --root com.apple.iokit.IOHIDFamily --root com.apple.iokit.IOHIDEventDriver --early-security-init com.apple.driver.AppleMobileFileIntegrity=0xfffffff005ab4ae0 --output /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/.prelink-b96ltjg7/kernel.macho
+build	Build kernel	2026-12-12T10:06:47.8356940Z == kernel: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/kernel.macho sha256 ce0494164273ed1d409806788c5ca33ed4cc93585906585bdc7e9e4d0f570a83
+build	Upload the kernel and payload	﻿2026-12-12T10:06:52.0325330Z ##[group]Run actions/upload-artifact@v4
+build	Upload the kernel and payload	2026-12-12T10:06:52.0327750Z   path: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/kernel/kernel.macho
+build	Upload the kernel and payload	2026-12-12T10:06:52.5935430Z The least common ancestor is /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901. This will be the root directory of the artifact
+build	Upload the kernel and payload	2026-12-12T10:06:53.0247130Z Beginning upload of artifact content to blob storage
+build	Upload the kernel and payload	2026-12-12T10:06:59.7530740Z Finished uploading artifact content to blob storage!
+build	Upload the kernel and payload	2026-12-12T10:06:59.7536960Z SHA256 digest of uploaded artifact zip is 5c58b88e28b58e8ca830b4f31ed424cf3a22ba84701394c1a8a236b97ee1dd9b
+build	Upload the kernel and payload	2026-12-12T10:06:59.7548190Z Finalizing artifact upload
+build	Upload the kernel and payload	2026-12-12T10:07:00.2898950Z Artifact download URL: https://github.com/SevenStar77777/UniXNU-rmx1901/actions/runs/48960151064/artifacts/16611835221
+build	Upload the build logs	﻿2026-12-12T10:07:01.3841880Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+build	Upload the build logs	2026-12-12T10:07:02.1115530Z Uploading artifact: unixnu-rmx1901-logs-1.zip
+build	Upload the build logs	2026-12-12T10:07:02.1138600Z Beginning upload of artifact content to blob storage
+build	Upload the build logs	2026-12-12T10:07:04.1288680Z Finished uploading artifact content to blob storage!
+build	Upload the build logs	2026-12-12T10:07:04.1345060Z SHA256 digest of uploaded artifact is 30c1f6ae057fe91a5af7f082f362dc575b608ab01a65e2f2a76e3b536f6c31bd
+build	Upload the build logs	2026-12-12T10:07:04.1346080Z Finalizing artifact upload
+build	Upload the build logs	2026-12-12T10:07:04.6575760Z Artifact download URL: https://github.com/SevenStar77777/UniXNU-rmx1901/actions/runs/48960151064/artifacts/16611700722
+build	Complete job	2026-12-12T10:07:13.0280590Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+kernel=out/kernel/kernel.macho bytes=52797440 sha=ce0494164273ed1d409806788c5ca33ed4cc93585906585bdc7e9e4d0f570a83
+https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-48960151064

@@ -136,6 +136,13 @@ kernel_args = [
   "offline-apfs-load=1",
   "-apfs_shared_datavolume",
   "native-ufs-root=1",
+  # Step 2 of docs/porting/ufs.md is controller access, and this is the read-only
+  # observation for it: ShengUfs inspect() maps GCC 0x100000+0x77000, reads GDSCR and
+  # the six branch states, and only if the GDSC says powered and the AXI/AHB branches
+  # are enabled does it map the host at 0x1d84000 and read CAP/VER/IS/HCS/HCE/UTR LBA --
+  # then panics with those numbers. Nothing is written and no command is issued.
+  # This argument must be removed for any image that has to go past the storage stage.
+  "native-ufs-probe=2",
   # Data now follows the official model instead of the device-local device.
   # The Data disk is the seed ramdisk carried in the payload (PackedRAMDisk, declared
   # in [payload.adt] below); data-persist=2 writes the store window at the tail of the
@@ -159,7 +166,7 @@ kernel_args = [
   # errno 8 on the launchdsuffix=release path). rmx1901-skip-exec-policy.patch
   # records the answer and lets the image run when this arg is set.
   "rmx1901-skip-cs=1",
-  "sheng-build-tag=rmx1901-nufs1",
+  "sheng-build-tag=rmx1901-nufs2-probe",
 ]
 
 [payload.adt]

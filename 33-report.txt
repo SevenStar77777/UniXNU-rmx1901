@@ -2689,3 +2689,16 @@ run_id=48948050333
 conclusion=success
 kernel=out/kernel/kernel.macho bytes=52797440 sha=0d26ccee8d4ac0ea44dca1b4980972b0a3fcd362c0d73e4b61d31f17e1c396cf
 https://github.com/SevenStar77777/UniXNU-rmx1901/releases/tag/kernel-48948050333
+chain33 m19 controller access (native-ufs-probe=2)
+head=8c12cb0
+pan=1
+plast_bytes=707 plast_sha=dce6eac7c995460692de88d57f00b96cec2c30ccf0688b255a1f243967c7f33b
+glob_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch
+plast_is_last=1
+probe=board.toml:1
+changed=patches/xnu/series porting.toml 
+relevant=1
+guard plast_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch relevant=1
+run_id=48950119309
+conclusion=failure
+--- errors ---

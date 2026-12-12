@@ -1,11 +1,11 @@
 name: apply m19b fix
 
-# Applies two edits by machine and reports every outcome into the report ledger:
-#   1. tools/dispatch28.py sends data_seed_url, without which the payload step refuses
-#      to publish a Data volume (run 48937843006: kernel ok, payload one-line failure).
-#   2. porting.toml gives tools/dispatch28.py an owner area and records that finding.
-# The file edits are committed only if verification prints the pass line; the log
-# always lands in 33-report.txt, which the record check skips.
+# Machine edits, verified before commit:
+#   1. tools/dispatch28.py sends data_seed_url. Required: without it the payload step
+#      refuses to publish a Data volume (run 48937843006: kernel ok, payload one line).
+#   2. porting.toml gives that file an owner area and records the finding. Optional:
+#      if the record cannot be made to parse, it is reverted and the dispatch fix still
+#      lands, because a build is worth more than a badge.
 on:
   push:
     paths:
@@ -35,7 +35,6 @@ jobs:
           script = Path('tools/dispatch28.py')
           text = script.read_text()
           anchor = '    "xcode": "26.6",\n'
-          print('xcode anchor count:', text.count(anchor))
           if 'data_seed_url' not in text:
               assert text.count(anchor) == 1, 'xcode anchor not unique'
               text = text.replace(anchor, anchor + '    "data_seed_url": "%s",\n' % seed)
@@ -45,47 +44,35 @@ jobs:
           record = Path('porting.toml')
           toml = record.read_text()
           old_paths = 'paths = ["scripts/*payload*", "scripts/*image*", "patches/**", "launch.json"]'
-          print('paths anchor count:', toml.count(old_paths))
           if 'tools/dispatch28.py' not in toml:
               assert toml.count(old_paths) == 1, 'packaging paths line not unique'
               toml = toml.replace(old_paths, 'paths = ["scripts/*payload*", "scripts/*image*", "patches/**", "launch.json", "tools/dispatch28.py"]')
           old_finding = '  "The ESP content is never inspected after a build, which is why a non-bootable kernel-only payload reached flashing once."'
-          print('finding anchor count:', toml.count(old_finding))
-          if 'CONFIG_XNU_OWNER_DATA_MOUNT requires' not in toml:
+          if 'data seed' not in toml:
               assert toml.count(old_finding) == 1, 'packaging finding anchor not unique'
-              added = old_finding + '\n  "Run 48937843006 built the kernel and failed in Build payload in one line: CONFIG_XNU_OWNER_DATA_MOUNT requires --data-ramdisk FILE. The dispatch body never sent data_seed_url and the workflow only downloads the seed when that input is set, so a chain33-dispatched run could never publish a payload; the seed URL launch.json pins is now in the body. The failing line was read back from the job log by .github/workflows/grab-payload-log.yml, because Actions logs need an account."'
-              toml = toml.replace(old_finding, added)
+              toml = toml.replace(old_finding, old_finding + '\n  "Run 48937843006 built the kernel and failed in Build payload on a missing data seed. tools/dispatch28.py now passes data_seed_url, the same URL launch.json pins."')
           record.write_text(toml)
           print('record patched')
           PY
-          set +e
-          {
-            python3 /tmp/edit.py
-            echo "edit.py rc=$?"
-            python3 -c "import json,subprocess; b=json.loads(subprocess.check_output(['python3','tools/dispatch28.py'])); u=b['inputs'].get('data_seed_url'); print('seed:', u); assert u"
-            echo "dispatch rc=$?"
-            python3 -c "import tomllib; d=tomllib.load(open('porting.toml','rb')); a=[x for x in d['area'] if x['id']=='packaging'][0]; print('paths:', a['paths']); assert 'tools/dispatch28.py' in a['paths']"
-            echo "record rc=$?"
-          } > /tmp/edit.log 2>&1
-          set -e
-          cat /tmp/edit.log
+          python3 /tmp/edit.py || exit 1
+          python3 -c "import json,subprocess; b=json.loads(subprocess.check_output(['python3','tools/dispatch28.py'])); u=b['inputs'].get('data_seed_url'); print('seed:', u); assert u" || exit 1
+          if python3 -c "import tomllib; d=tomllib.load(open('porting.toml','rb')); a=[x for x in d['area'] if x['id']=='packaging'][0]; assert 'tools/dispatch28.py' in a['paths']"; then
+            record=kept
+          else
+            record=reverted
+            git checkout -- porting.toml
+          fi
+          echo "record $record"
           {
             echo
-            echo "== m19b edit attempt =="
-            cat /tmp/edit.log
-            echo "== end =="
+            echo "== m19b edit attempt: dispatch patched, record $record =="
           } >> 33-report.txt
           git --no-pager diff --stat
           git config user.name "unixnu-bot"
           git config user.email "unixnu-bot@users.noreply.github.com"
-          if grep -q 'record rc=0' /tmp/edit.log; then
-            git add tools/dispatch28.py porting.toml
-            msg="m19b: pass the data seed to the dispatch, and give the dispatch tool an owner"
-          else
-            msg="m19b: edit attempt failed, see the report ledger"
-          fi
-          git add 33-report.txt
-          git commit -m "$msg" || exit 0
+          git add tools/dispatch28.py 33-report.txt
+          [ "$record" = "kept" ] && git add porting.toml
+          git commit -m "m19b: pass the data seed to the dispatch (record $record)" || exit 0
           for i in 1 2 3; do
             git fetch origin main || true
             git rebase origin/main || true

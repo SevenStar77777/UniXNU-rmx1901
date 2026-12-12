@@ -1,0 +1,83 @@
+name: m22 fix20
+on:
+  push:
+    paths: ['.github/workflows/m22-fix20.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rewrite the a20 patch so it compiles
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, tomllib
+          p = pathlib.Path('patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch')
+          src = p.read_text(encoding='utf-8')
+          parts = [x for x in src.split('diff --git ') if x.strip()]
+          keep = [x for x in parts if x.startswith('a/osfmk/arm64/sleh.c') or x.startswith('a/osfmk/kern/startup.c')]
+          assert len(keep) == 2, [x.split(' ')[0] for x in keep]
+          startup = [x for x in keep if x.startswith('a/osfmk/kern/startup.c')][0]
+          old = ('+/* rmx1901 m20: mark the fetish points between lockdown and the first user thread. */' + chr(10) +
+                 '+extern void boot_progress_stage(const char *text);' + chr(10) +
+                 '+#define RMX20(s) boot_progress_stage(s)' + chr(10) + '+' + chr(10))
+          new = ('+/* rmx1901 m20: name the startup step in the stage pane, which keeps the last six rows. */' + chr(10) +
+                 '+#define RMX20(s) kernel_bootstrap_log(s)' + chr(10) + '+' + chr(10))
+          if old in startup:
+              startup = startup.replace(old, new)
+              assert startup.count('@@ -69,6 +69,10 @@') == 1
+              startup = startup.replace('@@ -69,6 +69,10 @@', '@@ -69,6 +69,9 @@')
+              print('startup macro block replaced')
+          else:
+              assert new in startup, 'macro block not found'
+              print('startup macro block already fixed')
+          out = ''
+          for x in keep:
+              out += 'diff --git ' + (startup if x.startswith('a/osfmk/kern/startup.c') else x)
+          if not out.endswith(chr(10)):
+              out += chr(10)
+          for h in re.finditer(r'@@ -(\d+),(\d+) \+(\d+),(\d+) @@\n(.*?)(?=\n@@ |\ndiff --git |\Z)', out, re.S):
+              body = h.group(5).split(chr(10))
+              ctx = sum(1 for l in body if l.startswith(' '))
+              rem = sum(1 for l in body if l.startswith('-'))
+              add = sum(1 for l in body if l.startswith('+'))
+              assert ctx + rem == int(h.group(2)) and ctx + add == int(h.group(4)), h.group(0)[:40]
+          print('hunks ok, bytes', len(out.encode()))
+          p.write_text(out, encoding='utf-8')
+          text = 'Patch a20 as first written could not compile: startup.c already includes a boot_progress.h that defines boot_progress_stage as a no-op macro, so the added extern declaration expanded to garbage and run 48950119309 died at startup.c:74 after 6m30s. The rewritten patch drops the pe_init.c marks and names the step with kernel_bootstrap_log, the call the stage pane already reads two lines above PE_lockdown_iokit, so no new symbol is introduced. Kernel #355 is the uuid-only build without the patch; kernel #356 is the compile failure.'
+          t = pathlib.Path('porting.toml')
+          s = t.read_text(encoding='utf-8')
+          if text in s:
+              print('finding already present')
+          else:
+              i = s.index('id = "storage"')
+              j = s.index('findings = [' + chr(10), i)
+              ins = j + len('findings = [' + chr(10))
+              s = s[:ins] + '  "' + text + '",' + chr(10) + s[ins:]
+              tomllib.loads(s)
+              t.write_text(s, encoding='utf-8')
+              print('finding added')
+          print('done')
+          PY
+      - name: Commit
+        run: |
+          git config user.name "rmx1901-record-bot"
+          git config user.email "rmx1901-record-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing staged"; exit 0; fi
+          git commit -m "m22: rewrite the a20 patch so startup.c compiles (record kept)"
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || exit 1
+            git push && break
+            sleep 5
+          done
+      - name: Dispatch chain33
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run chain33.yml --repo "$GITHUB_REPOSITORY" --ref main

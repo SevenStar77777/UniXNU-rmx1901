@@ -1,9 +1,9 @@
 name: grab payload log
 
 # One-off capture. The m19 kernel run failed in "Build payload" and Actions logs
-# are auth-only, so this copies that one step into the ledger the report job
-# already owns (33-report.txt), which the record check ignores on purpose.
-# It builds nothing and never touches the kernel pipeline.
+# are auth-only, so this step copies that one step's tail into the job summary,
+# which is publicly readable without an account. It builds nothing and touches no
+# other file.
 on:
   push:
     paths:
@@ -11,15 +11,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
   actions: read
 
 jobs:
   grab:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
       - name: capture the failing step
         env:
           GH_TOKEN: ${{ github.token }}
@@ -33,22 +30,8 @@ jobs:
           awk -F'\t' -v step="$STEP" '$2==step { sub(/^[^\t]*\t[^\t]*\t/, ""); print }' /tmp/full.log > /tmp/step.log || true
           echo "step lines: $(wc -l < /tmp/step.log)"
           {
-            echo
-            echo "== grab-payload-log == run $RUN_ID job $JOB_ID step \"$STEP\", tail 400 =="
-            tail -n 400 /tmp/step.log
-            echo "== end of capture =="
-          } >> 33-report.txt
-
-      - name: commit the capture
-        run: |
-          set -euo pipefail
-          git config user.name "unixnu-bot"
-          git config user.email "unixnu-bot@users.noreply.github.com"
-          git add 33-report.txt
-          git commit -m "log: capture the failing step of $RUN_ID" || exit 0
-          for i in 1 2 3; do
-            git fetch origin main
-            git rebase origin/main || true
-            git push origin HEAD:main && break
-            sleep 5
-          done
+            echo "### capture of run $RUN_ID job $JOB_ID step \"$STEP\""
+            echo '```'
+            tail -n 300 /tmp/step.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

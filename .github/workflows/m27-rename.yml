@@ -1,0 +1,62 @@
+name: m27 rename a21
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/m27-rename.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: rename so amp stays glob last
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          d = Path("patches/xnu")
+          amp = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch"
+          assert (d / amp).exists(), "amp patch missing"
+          zp = amp.split("-")[0]
+          new = zp + "-rmx1901-a21-kextsum-skip.patch"
+          olds = [p for p in d.glob("*a21-kextsum-skip.patch") if p.name != new]
+          body = None
+          if (d / new).exists():
+              body = (d / new).read_text()
+          elif olds:
+              body = olds[0].read_text()
+          assert body, "no a21 body found"
+          (d / new).write_text(body)
+          for p in olds:
+              p.unlink()
+              print("removed", p.name)
+          s = d / "series"
+          lines = s.read_text().splitlines()
+          out = []
+          for l in lines:
+              if l.endswith("a21-kextsum-skip.patch"):
+                  continue
+              out.append(l)
+          idx = [i for i, l in enumerate(out) if l.endswith("a20-boot-stages.patch")]
+          if idx:
+              out.insert(idx[0] + 1, new)
+          else:
+              out.append(new)
+          s.write_text("\n".join(out) + "\n")
+          last = sorted(d.glob("*.patch"))[-1].name
+          print("new", new, len((d / new).read_bytes()))
+          print("glob_last", last, "gate_ok", last == amp)
+          assert last == amp
+          print("series_tail", [l for l in out if l.endswith(".patch")][-2:])
+          PY
+          git config user.name rmx1901-bot
+          git config user.email bot@users.noreply.github.com
+          git add -A
+          git commit -m "m27: a21 patch renamed to the 31z prefix so the P_LAST gate stays on amp-clusters" || echo nothing
+          git push

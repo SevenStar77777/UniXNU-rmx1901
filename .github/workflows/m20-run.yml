@@ -1,0 +1,31 @@
+name: m20 run
+on:
+  push:
+    paths: ['.github/workflows/m20-run.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch the write job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run m20-boot-stages.yml --repo "$GITHUB_REPOSITORY" --ref main
+      - name: Wait for the patch, then dispatch chain33
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 90); do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch?ref=main" > /dev/null 2>&1; then
+              echo "patch landed"
+              gh workflow run chain33.yml --repo "$GITHUB_REPOSITORY" --ref main
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "patch did not land"
+          exit 1

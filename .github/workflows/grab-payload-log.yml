@@ -1,8 +1,12 @@
-name: grab payload log
+name: apply m19b fix
 
-# One-off capture. The m19 kernel run failed in "Build payload" and Actions logs
-# are auth-only, so this step both publishes the tail as public step annotations
-# and tries to append it to the report ledger. It builds nothing.
+# Two edits, applied by machine and verified before anything is committed:
+#   1. tools/dispatch28.py now sends data_seed_url, so a chain33 dispatch can build
+#      a payload at all (run 48937843006: kernel ok, payload died with
+#      "CONFIG_XNU_OWNER_DATA_MOUNT requires --data-ramdisk FILE").
+#   2. porting.toml gives tools/dispatch28.py an owner area and records that finding.
+# The commit only lands if the edited script still emits valid JSON with the seed and
+# the edited record still parses and claims the file; otherwise the job fails first.
 on:
   push:
     paths:
@@ -11,44 +15,61 @@ on:
 
 permissions:
   contents: write
-  actions: read
 
 jobs:
-  grab:
+  apply:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: capture and publish
+      - name: edit and verify
+        env:
+          SEED: https://github.com/SevenStar77777/UniXNU-rmx1901/releases/download/data-seed-21H461/data.dbr
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          seed = os.environ['SEED']
+          script = Path('tools/dispatch28.py')
+          text = script.read_text()
+          if 'data_seed_url' not in text:
+              anchor = '    "xcode": "26.6",\n'
+              assert text.count(anchor) == 1, 'xcode anchor not unique'
+              text = text.replace(anchor, anchor + '    "data_seed_url": "%s",\n' % seed)
+              script.write_text(text)
+
+          record = Path('porting.toml')
+          toml = record.read_text()
+          old_paths = 'paths = ["scripts/*payload*", "scripts/*image*", "patches/**", "launch.json"]'
+          if 'tools/dispatch28.py' not in toml:
+              assert toml.count(old_paths) == 1, 'packaging paths line not unique'
+              toml = toml.replace(old_paths, 'paths = ["scripts/*payload*", "scripts/*image*", "patches/**", "launch.json", "tools/dispatch28.py"]')
+          if 'CONFIG_XNU_OWNER_DATA_MOUNT requires' not in toml:
+              old_finding = '  "The ESP content is never inspected after a build, which is why a non-bootable kernel-only payload reached flashing once."'
+              assert toml.count(old_finding) == 1, 'packaging finding anchor not unique'
+              added = old_finding + '\n  "Run 48937843006 built the kernel and failed in Build payload in one line: CONFIG_XNU_OWNER_DATA_MOUNT requires --data-ramdisk FILE. The dispatch body never sent data_seed_url and the workflow only downloads the seed when that input is set, so a chain33-dispatched run could never publish a payload; the seed URL launch.json pins is now in the body. The failing line was read back from the job log by .github/workflows/grab-payload-log.yml, because Actions logs need an account."'
+              toml = toml.replace(old_finding, added)
+          record.write_text(toml)
+          print('edits applied')
+          PY
+          python3 -c "import json,subprocess; b=json.loads(subprocess.check_output(['python3','tools/dispatch28.py'])); u=b['inputs'].get('data_seed_url'); print('seed:', u); assert u"
+          python3 -c "import tomllib; d=tomllib.load(open('porting.toml','rb')); a=[x for x in d['area'] if x['id']=='packaging'][0]; print('paths:', a['paths']); assert 'tools/dispatch28.py' in a['paths']"
+          git --no-pager diff --stat
+
+      - name: commit
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: "48937843006"
-          JOB_ID: "150515392650"
-          STEP: "Build payload"
         run: |
-          set -uo pipefail
-          gh run view --job "$JOB_ID" --repo "$GITHUB_REPOSITORY" --log > /tmp/full.log 2>/tmp/gh.log || true
-          echo "full=$(wc -l < /tmp/full.log) gh=$(wc -l < /tmp/gh.log)"
-          awk -F'\t' -v step="$STEP" '$2==step { sub(/^[^\t]*\t[^\t]*\t/, ""); print }' /tmp/full.log > /tmp/step.log || true
-          echo "step=$(wc -l < /tmp/step.log)"
-          tail -n 12 /tmp/step.log | while IFS= read -r line; do
-            line=${line//'%'/'%25'}
-            echo "::error title=payload::$line"
-          done
-          {
-            echo
-            echo "== grab-payload-log == run $RUN_ID job $JOB_ID step \"$STEP\", tail 400 =="
-            tail -n 400 /tmp/step.log
-            echo "== end of capture =="
-          } >> 33-report.txt
+          set -euo pipefail
           git config user.name "unixnu-bot"
           git config user.email "unixnu-bot@users.noreply.github.com"
-          git add 33-report.txt
-          git commit -m "log: capture the failing step of $RUN_ID" || true
-          if ! git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main 2>/tmp/push.log; then
-            tail -n 6 /tmp/push.log | while IFS= read -r line; do
-              line=${line//'%'/'%25'}
-              echo "::error title=push::$line"
-            done
-            exit 1
-          fi
+          git add tools/dispatch28.py porting.toml
+          git commit -m "m19b: pass the data seed to the dispatch, and give the dispatch tool an owner" || exit 0
+          for i in 1 2 3; do
+            git fetch origin main || true
+            git rebase origin/main || true
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main && break
+            sleep 5
+          done

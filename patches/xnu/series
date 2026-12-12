@@ -149,3 +149,5 @@ zzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m35-p1-sysctl-walk.patch
 # proven to apply, so it stays out of the series: a red tree costs thirteen minutes per attempt.
 # Add the line below once it has been run once on a tree that already builds.
 # zzzzzzzzzzzzzzzzzzzzzz-rmx1901-sweet-ufs-weak.patch
+# m20: kernel 48948050333 compiled without a20 because the build resolves this series, not the patches directory; listing it here is what makes the patch real.
+zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch

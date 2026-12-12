@@ -31,6 +31,7 @@ procedure = [
   "Edit board.toml only, then let the chain workflow run unixnu defconfig and the build driver.",
 ]
 findings = [
+  "The a20 patch reached patches/xnu but not a kernel: run 48948050333 at cedaf53 built kernel.macho 52797440 bytes whose only differences from the m19 kernel are the 45 bytes of Mach-O uuid and code signature, and the payload beside it carries that kernel. m21 is a one-shot job that appends the file to patches/xnu/series and records the three findings in the same commit.",
   "The record previously used status values (implemented-flashed, verified-on-device) that the official checker rejects; the allowed set is planned, implemented, host-verified, device-verified, not-applicable.",
   "The record previously held 6 areas; the checker requires configuration, firmware, cpu, memory, storage, display, input, gpu, network, audio, power, packaging, diagnostics.",
   "Every selected component must be claimed by an area, including catalogue dependencies: ShengUfs depends on VirtioMmioBlock and VerifiedRoot.",
@@ -207,6 +208,7 @@ procedure = [
   "Register peeks and panics must be read from the console ring, not from the six summary rows.",
 ]
 findings = [
+  "The build resolves patches/xnu/series, so a patch file that is only present in patches/xnu is never applied: kernel #355 differs from the m19 kernel in 45 bytes, the uuid and signature, and carries none of the a20 stage marks. m21 appends zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch to the series after the tlb patch.",
   "The m19 console ends at the sixth kernel abort: pc fffffff007a5299c is _bzero+0x1c in kernel 48941447293, far fffffff815610000 is a kernel map page, esr 9600004f is a write permission fault at level 3, and no panic text follows. The stage list still ends at PE_lockdown_ikit with UFS step 0, appfs -1 and vfs unset, so native-ufs-probe=2 never printed. a20 adds stage marks around PE_lockdown_iokit and after each startup step up to vm_free_delayed_pages, and prints pc, esr, far, lr, r0, r1 and r2 on three short lines per abort, because the panel draws only 90 of 120 columns.",
   "The current image panics at about 2.5 s in NativeUfs.cpp:434 with NATIVE_UFS smmu: SMMU stream mapping readback, before any UFS command is issued: the panel counts are CMD n=0 and UFS v=0ms r=0ms blk=0 reg=0.",
   "That message is produced only at the end of SmmuTakeover configureUfsSmmu: the three earlier readbacks (bypass disable, VA64 bypass, stream context) pass and the final SMR/S2CR readback does not.",
@@ -446,6 +448,7 @@ procedure = [
   "Build in the official order kernel, package, firmware, payload, userdata, boot image; inspect every artefact, not only the first two."
 ]
 findings = [
+  "Kernel #355 at cedaf53 is a uuid-only rebuild of the m19 kernel, 45 bytes apart, with no a20 stage marks and no new probe rows, so its payload volume is not worth a flash. The series line is the only change that makes a20 observable on the panel.",
   "The a20 stage marks cost one stage line per step and the stage pane shows six lines, so only the last six steps stay visible, which is enough to name the step where the boot stops.",
   "Only kernel and payload steps have ever run; package, firmware, userdata and boot image are produced by hand or by one-off workflows.",
   "The ESP content is never inspected after a build, which is why a non-bootable kernel-only payload reached flashing once."

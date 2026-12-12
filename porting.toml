@@ -172,3 +172,321 @@ evidence = [
   { kind = "source", reference = "https://github.com/SevenStar77777/UniXNU-rmx1901/blob/54464f851e5cb32c1b0d5b556af5ff3d73d44ca0/dts/rmx1901.dts", result = "Single high-segment memory node and the 6 GiB comment." },
   { kind = "source", reference = "https://github.com/57UU/UniXNU-sirius/blob/main/dts/sirius.dts", result = "Same-SoC reference declares one node at 0x80000000 sized with both segments." },
 ]
+
+[[area]]
+id = "storage"
+status = "implemented"
+components = ["ShengUfs", "VirtioMmioBlock", "VerifiedRoot", "RamBlock"]
+paths = ["drivers/ShengUfs/**", "package/ufs/**", "package/ufs-overlay/**", "scripts/vendor-board-ufs.py", "feeds.toml", "patches/xnu/**", "package/*Ufs*", "package/*Window*", "package/*Storage*", "scripts/*ufs*", "scripts/*storage*", "scripts/*userdata*", "scripts/*root*"]
+inputs = [
+  "UFS host controller base 0x1d84000, length 0x3000; CAP 0x1587031f, VER 0x00000210 (UFSHCI 2.1), 32 request slots with 32-byte UTRD; SPI interrupt 265. Measured on device and cross-checked with the vendor DTB.",
+  "PHY at 0x1d87000 length 0xe00, one lane; gear3 training completed under the Linux diagnostic path, not under XNU.",
+  "GCC UFS branches 0xb1, 0xb7, 0x89, 0xb3, 0xb5, 0x92, 0x90 plus XO; reset 0x0e. From the vendor DTB. Gate registers 0x7700c and 0x82024 are only a comment in this repository, never measured.",
+  "Part: SK hynix HN9053ECFWRXR, six LUNs (55.7 GB, 4 MB, 4 MB, 32 MB, 3.2 GB, 680 MB), 4096-byte logical blocks.",
+  "userdata: first_lba 0x163908, last_lba 0xdefdfa, 4 KiB blocks, about 50.2 GiB; SHNGROOT v1 image with windows OS and SystemOS, root UUID 04769D26-2CA0-4825-B443-E2E5F88300F2.",
+  "ShengUfs at 8f7ea0f20edef952a62233275c2e1ac659f281e2 provides NativeUfs, SmmuTakeover, RootCommands and RootTransportLayout; its own verified device set is sheng (SM8550).",
+  "GccUfs.h upstream transcribes the SM8550 UFS clock branches. This board's clock_gcc is compatible qcom,gcc-sdm670 (reg 0x100000 length 0x1f0000), and the vendor kernel's drivers/clk/qcom/gcc-sdm845.c:4082 carries exactly that descriptor, so it is this board's authoritative table. Eleven of the twelve offsets differ: axi 0x77018->0x7700c, ahb 0x77024->0x77010, tx_symbol0 0x77028->0x77014, rx_symbol0 0x7702c->0x77018, unipro 0x77068->0x77054, ice 0x77074->0x77058, phy_aux 0x770b0->0x7708c, rx_symbol1 0x770cc->0x770a8, aggre_axi 0x770e4->0x82024; GDSCR 0x77004 is unchanged, and the SM8550 memory-PHY GDSCR at 0x9e000 has no counterpart on this board.",
+  "The component recipe (build-arm-driver.py ShengUfs) compiles the source tree and has no patch hook, and GccUfs.h is a quoted include, so it cannot be overridden from outside. ShengUfs is therefore pinned by feeds.toml to package/ufs: the same revision, 15 files untouched, GccUfs.h rewritten from the table above and inspect() gated by NATIVE_UFS_HAS_MEM_PHY_GDSC (0 on this board).",
+  "Storage topology on this board, from vendor DTS: the UFS controller node ufshc@1d84000 carries no iommus property, and no iommus property for UFS exists anywhere in the vendor tree (all 16 RMX1901 dtsi plus every SoC dtsi were searched). UFS is not an apps_smmu client here.",
+  "apps_smmu on this board is qcom,qsmmu-v500 at 0x15000000 length 0x80000 with TCU 0x150c2000 length 0x18, qcom,skip-init, use-3-lvl-tables, no-asid-retention, disable-atos, six TBUs (anoc_1/2, mnoc_hf_0/1, mnoc_sf_0, compute_dsp, adsp) with stream-id-range starts 0x0/0x400/0x800/0xc00/0x1000/0x1400/0x1800. Unlike UFS, WLAN is a client: iommus = <&apps_smmu 0x0040 0x1>.",
+  "Rail sequence for the controller comes from sdm670-mtp.dtsi: vcc = pm660l_l4 at 2.96 V / 600 mA, vccq2 = pm660_l8, qcom,vddp-ref-clk = pm660_l1, vdd-hba = ufs_phy_gdsc (fixed regulator); PHY vdda-phy = pm660l_l1 0.88 V / 62.9 mA, vdda-pll = pm660_l1 1.2 V / 18.3 mA. The driver does not own these; XBL leaves them on.",
+  "UFS is the only block device: &sdhc_1 (eMMC) and &sdhc_2 (SD) are both status = \"disabled\" in RMX1901/sdm670-mtp-overlay.dtsi. An inline-crypto block exists at ufs_ice@1d90000 length 0x8000.",
+]
+configuration = [
+  "kernel_args: native-ufs-root=1, ufsroot=userdata, data-persist=2, log-reserve=1024, data-fua=1.",
+  "Selected archives: component:ShengUfs, build-rmx1901-storage-bindings.py --component RamBlock and --component VirtioMmioBlock.",
+  "CONFIG_XNU_NATIVE_UFS=y is required by docs/porting/ufs.md; the value in the current defconfig has not been re-read since the component was selected.",
+]
+procedure = [
+  "Per docs/porting/ufs.md the order is: hardware inventory, controller access, DMA and commands, known block read, root volume, persistence, performance. Each step must be observed before the next one is attempted.",
+  "Register peeks and panics must be read from the console ring, not from the six summary rows.",
+]
+findings = [
+  "The current image panics at about 2.5 s in NativeUfs.cpp:434 with NATIVE_UFS smmu: SMMU stream mapping readback, before any UFS command is issued: the panel counts are CMD n=0 and UFS v=0ms r=0ms blk=0 reg=0.",
+  "That message is produced only at the end of SmmuTakeover configureUfsSmmu: the three earlier readbacks (bypass disable, VA64 bypass, stream context) pass and the final SMR/S2CR readback does not.",
+  "The stream id and the S2CR encoding are beside the point on this board: UFS is not an apps_smmu client, so no SMR/S2CR slot exists for it and the write-then-readback can only return a foreign value. This is a wrong-topology failure carried over from the SM8550 component, not a register-offset bug.",
+  "The panel prints 90 of the 120 ring columns, so the idx/bank/cba2r arguments of the panic are cut off on screen.",
+  "Because no UFS command is issued, no pid1 exists yet: the P1 row counters are all zero, and UFS step stays at 1 with apfs 0/0.",
+  "The blocked-IO log channel cannot replace console output: the board's UFS path is read-only, BootLog.c is not compiled on this board, and fastboot on this port has no fetch command.",
+  "The component catalogue itself declares ShengUfs as hardware SM8550 UFS controller with board_dependencies SM8550 clocks and SMMU and verified_devices sheng, so using it here is a deliberate reuse of an SM8550 driver on an SDM710 board, not an SDM710-specific implementation.",
+  "The clock table was the first silent defect: with the upstream offsets, the inspect() gate read other branches, so a read-only probe could not answer whether this board's controller is reachable even when it is. Upstream build, upstream binutils and the catalogue audit all pass either way, because the wrong values are still valid C.",
+  "The board copy is a source fork, not a patch: unixnu status reports origin local (feeds) for ShengUfs. package/ufs is generated, not hand-edited: package/ufs-overlay holds board.patch (the two files), BOARD.md and SHA256SUMS, and scripts/vendor-board-ufs.py rebuilds the tree from UniXNU/ShengUfs@8f7ea0f and refuses to finish unless all 36 files match those digests.",
+]
+completion = [
+  "Host: register, clock, link and SMMU facts match the board inventory.",
+  "Reads: SCSI capacity, GPT and known blocks are correct and the OS/SystemOS windows stay inside userdata.",
+  "Root: the configured volume mounts and launchd starts; writes survive reboot inside the allocated Data region.",
+]
+limits = [
+  "The takeover path assumes UFS sits behind apps_smmu; the vendor tree says it does not. Whether XBL left UFS at SMMU bypass has not been read from IDR0/IDR1/sCR0.",
+  "The corrected clock table is host-recorded only: no image built from it has run on the unit, so controller access is still unobserved.",
+  "Clock parent rates, power domains and HCE/HCS handoff state are still missing.",
+]
+next_action = [
+  "Build and flash an image from this record and run native-ufs-probe=2 (read-only, one register pass, no commands): the probe prints gdsc, the six branch states, hc_read, cap, ver, is, hcs, hce and utrlba, which is the first observation of controller access.",
+]
+evidence = [
+  { kind = "source", reference = "package/ufs-overlay/board.patch", result = "The entire board delta: GccUfs.h rewritten to the SDM670/SDM845 offsets and inspect() gated by NATIVE_UFS_HAS_MEM_PHY_GDSC; nothing else in the tree differs from 8f7ea0f." },
+  { kind = "source", reference = "package/ufs-overlay/SHA256SUMS", result = "Digest of all 36 files of the generated tree, checked by scripts/vendor-board-ufs.py during generation." },
+  { kind = "source", reference = "https://github.com/UniXNU/ShengUfs/blob/8f7ea0f20edef952a62233275c2e1ac659f281e2/NativeUfs.cpp", result = "Panic string and the four SMMU readbacks; stream constant and request-slot handling." },
+  { kind = "source", reference = "https://github.com/UniXNU/ShengUfs/blob/8f7ea0f20edef952a62233275c2e1ac659f281e2/SmmuTakeover.h", result = "SMR/S2CR write and readback encoding used by the takeover." },
+  { kind = "source", reference = "https://github.com/SevenStar77777/UniXNU-rmx1901/blob/54464f851e5cb32c1b0d5b556af5ff3d73d44ca0/board.toml", result = "Storage component selection, userdata geometry and storage kernel arguments." },
+  { kind = "source", reference = "https://github.com/rajatgupta1998/android_kernel_realme_sdm710/blob/ten/arch/arm64/boot/dts/qcom/sdm670.dtsi", result = "ufshc@1d84000 node with no iommus; ufsphy@1d87000; ufs_ice@1d90000; apps_smmu described in msm-arm-smmu-sdm670.dtsi as qcom,qsmmu-v500. Branch ten, no commit pin obtained." },
+  { kind = "source", reference = "https://github.com/rajatgupta1998/android_kernel_realme_sdm710/blob/ten/arch/arm64/boot/dts/qcom/sdm670-mtp.dtsi", result = "UFS and PHY rails (pm660l_l4, pm660_l8, pm660_l1, ufs_phy_gdsc) and the stock enable path; board overlay disables &sdhc_1 and &sdhc_2." },
+  { kind = "source", reference = "https://github.com/rajatgupta1998/android_kernel_realme_sdm710/blob/ten/drivers/clk/qcom/gcc-sdm845.c", result = "gcc_sdm670_desc at line 4082 (compatible qcom,gcc-sdm670) plus the halt_reg and enable_reg of every UFS branch: 0x7700c, 0x77010, 0x77014, 0x77018, 0x77054, 0x77058, 0x7708c, 0x770a8, 0x82024; the SDM670 GDSC list including ufs_phy_gdsc." },
+  { kind = "source", reference = "https://github.com/rajatgupta1998/android_kernel_realme_sdm710/blob/ten/arch/arm64/boot/dts/qcom/msm-gdsc-sdm845.dtsi", result = "qcom,gdsc@0x177004 named ufs_phy_gdsc, which is the only UFS power domain on this board (GCC 0x100000 + 0x77004)." },
+]
+
+[[area]]
+id = "display"
+status = "planned"
+components = []
+paths = ["package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "scripts/*display*", "scripts/*framebuffer*"]
+inputs = [
+  "UEFI provides a GOP framebuffer; the boot-progress panel is painted through it, so a linear framebuffer exists before the kernel starts.",
+  "Panel: Samsung AMS653TK01, DT node dsi_oppo18041samsung_ams653tk01_1080_2340_cmd_display, 1080x2340 at 60 Hz in command mode, physical 69 x 148 mm, clockrate 1107000000, phy timings [00 24 0A 0A 26 24 0A 0A 07 02 04 00], display-topology <1 0 1> (one DSI link, no split).",
+  "Timing: hfp 48 / hbp 48 / hpw 24, vbp 16 / vfp 20 / vpw 4; brightness is DCS (bl_ctrl_dcs, 1..1023) with no backlight IC; HDR enabled; status read 0x0A expecting 0x9F in hs mode for ESD.",
+  "Controller mdss_dsi_ctrl0 at 0xae94000 length 0x400 with disp_cc_base 0xaf08000 (qcom,dsi-ctrl-hw-v2.2); PHY mdss_dsi_phy0 at 0xae94400 length 0x7c0 with dyn_refresh 0xae94200 (qcom,dsi-phy-v3.0); controller vdda-1p2 = pm660_l1, PHY vdda-0p9 = pm660l_l1.",
+  "Board pins: TE = tlmm 10, reset = tlmm 26; panel vddio = pm660_l8, vdda-3p3 = pm660l_l6.",
+  "A second panel (Samsung AMS596W401, 1080x2280) exists in the vendor tree but is not attached to mdss_dsi0 on this board; it must not be used as the board panel.",
+]
+configuration = [
+  "Nothing configured yet: no framebuffer handoff arguments and no display package in board.toml."
+]
+procedure = [
+  "Follow the display stage after storage; the official order places display and brightness after storage and root."
+]
+findings = [
+  "The console ring is readable on screen, which proves the UEFI framebuffer works but says nothing about the kernel display path."
+]
+completion = [
+  "The kernel paints a full-resolution frame from its own display path, with correct stride, format, timing and backlight."
+]
+limits = [
+  "Not started. Depends on storage reaching root."
+]
+next_action = [
+  "After the storage stage, inventory the panel: controller, DSI lanes, timing, backlight and the GOP handoff values."
+]
+evidence = []
+
+[[area]]
+id = "input"
+status = "planned"
+components = []
+paths = ["package/*Touch*", "package/*Button*", "scripts/*touch*", "scripts/*hid*"]
+inputs = [
+  "ADT buttons table exists with hold, voldown and volup and home-button-type 2, used for panel paging during bring-up.",
+  "Touch: Synaptics S3706 (compatible synaptics-s3706, chip-name S3706) at i2c address 0x20 on qupv3_se9_i2c = i2c@a84000 (length 0x4000, qcom,i2c-geni, GENI instance SE9 in wrap1, GIC_SPI 354).",
+  "Board wiring: irq gpio tlmm 125, reset gpio tlmm 119, vcc_1v8 = pm660_l8, 2.8 V enable = pm660_gpios 13; 16 TX x 34 RX over 1080x2340.",
+  "Nearby on the same board, not an input device for this port: Goodix fingerprint at irq tlmm 121, reset tlmm 80, ldo5 = pm660l_l5.",
+]
+configuration = [
+  "payload.adt.buttons declares the three named buttons; nothing else is configured."
+]
+procedure = [
+  "Follow the input stage after display."
+]
+findings = [
+  "The button table is enough to page the console but is not an input driver."
+]
+completion = [
+  "Keys and touch report with correct contacts, ids and coordinate mapping."
+]
+limits = [
+  "Not started."
+]
+next_action = [
+  "Inventory the touch controller and its bus after the display stage."
+]
+evidence = []
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["package/*Gpu*", "package/*Gmu*", "package/*Adreno*", "scripts/*adreno*", "scripts/*gpu*"]
+inputs = [
+  "GPU is Adreno 616: sdm710.dtsi sets qcom,chipid = <0x06010600> on &msm_gpu and deletes the SDM670-specific quirk properties.",
+  "GPU carveout pil_gpu_mem is 0x98a15000 + 0x2000 (2 KiB, relocated by the board overlay); no GPU firmware, GMU or power input has been recorded.",
+]
+configuration = [
+  "Nothing configured."
+]
+procedure = [
+  "Follow the GPU stage after input; it needs SMMU ownership settled first."
+]
+findings = [
+  "The GPU shares the apps-SMMU that the storage path already touches, so the SMMU inventory from the storage area applies here too."
+]
+completion = [
+  "GPU reaches its power and SMMU state, submits work and presents a frame."
+]
+limits = [
+  "Not started."
+]
+next_action = [
+  "Reuse the SMMU inventory from the storage area before any GPU work."
+]
+evidence = []
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["package/*Wifi*", "package/MhiBoot*", "scripts/*wifi*", "scripts/*mhi*"]
+inputs = [
+  "Wi-Fi/BT is a Qualcomm WCN3990 combo, from vendor DTS: WLAN node icnss@18800000 (compatible qcom,icnss) with membase 0x18800000 + 0x800000, smmu_iova_base 0xa0000000 + 0x10000000, smmu_iova_ipa 0xb0000000 + 0x10000.",
+  "WLAN is an apps_smmu client: iommus = <&apps_smmu 0x0040 0x1> (sid 0x40, context 1) plus qcom,smmu-s1-bypass; twelve CE interrupts GIC_SPI 414..425.",
+  "WLAN rails: 0.8 V cx-mx = pm660_l5, 1.8 V xo = pm660_l9, 1.3 V rfa = pm660_l6, 3.3 V ch0 = pm660_l19 (3000000..3312000 uV); MSA memory qcom,wlan-msa-memory = 0x100000 backed by the fixed region wlan_msa_mem, which the board overlay moved to 0x94b00000.",
+  "Fault signalling uses smp2pgpio_wlan_1_in index 0 (force fatal error) and index 1 (early crash indication).",
+  "Bluetooth node bt_wcn3990 (compatible qca,wcn3990) with rails pm660_l9/l6/l19 at 1.8 / 1.304-1.37 / 3.312-3.4 V; WCN3990 also attaches over Slimbus (btfmslim_codec), so audio does not ride I2S for this part.",
+]
+configuration = [
+  "Nothing configured."
+]
+procedure = [
+  "Follow the network stage after GPU."
+]
+findings = [
+  "The wlan-msa reserved region is currently deleted from the device DT along with the other carveouts."
+]
+completion = [
+  "Firmware loads, the interface associates and packets flow."
+]
+limits = [
+  "Not started."
+]
+next_action = [
+  "Recover the wlan-msa reservation before any network work."
+]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["package/*Audio*", "package/*Adsp*", "scripts/*audio*", "scripts/*adsp*"]
+inputs = [
+  "Final DSP carveouts from the board overlay, not the base dtsi: adsp 0x96c00000 + 0x1e00000 (reusable adsp_region grown to 0xc00000) and cdsp 0x94c00000 + 0x1e00000; earlier 0x95400000 / 0x93400000 figures in this record were the pre-overlay addresses and are wrong.",
+  "Codec path: WCN3990 attaches over Slimbus (btfmslim_codec in sdm670.dtsi), so this board's audio does not use an I2S codec link.",
+  "No DSP firmware files or codec programming input recorded yet.",
+]
+configuration = [
+  "Nothing configured."
+]
+procedure = [
+  "Follow the audio stage after network."
+]
+findings = [
+  "Both DSP reservations are deleted from the device DT, so DSP memory ownership is undefined."
+]
+completion = [
+  "Playback and recording work through the documented DSP service."
+]
+limits = [
+  "Not started."
+]
+next_action = [
+  "Recover the DSP reservations and firmware files first."
+]
+evidence = []
+
+[[area]]
+id = "power"
+status = "implemented"
+components = []
+paths = ["package/*Power*", "package/*Battery*", "scripts/*pmgr*", "scripts/build-rmx1901-pmgr.py"]
+inputs = [
+  "PMGR access is enabled with sheng-pmgr=2 and pmgr=2; build-rmx1901-pmgr.py is part of the kernel archive list.",
+  "Regulator, battery and thermal inputs are not recorded."
+]
+configuration = [
+  "kernel_args: sheng-pmgr=2, pmgr=2; adt.defaults.u32 sleep-disabled 1."
+]
+procedure = [
+  "Observe PMGR state through the panel and the kernel console after each power-related argument change."
+]
+findings = [
+  "The PMGR path is compiled into the image but no observable power state has been recorded from it."
+]
+completion = [
+  "Regulators, clocks and battery report correctly and the documented state transitions are supported."
+]
+limits = [
+  "No device observation is pinned to a revision; regulator and battery inputs are missing."
+]
+next_action = [
+  "Read the PMGR and regulator state on device once the storage area stops panicking."
+]
+evidence = [
+  { kind = "source", reference = "https://github.com/SevenStar77777/UniXNU-rmx1901/blob/54464f851e5cb32c1b0d5b556af5ff3d73d44ca0/board.toml", result = "PMGR kernel arguments and the pmgr builder in the archive list." },
+]
+
+[[area]]
+id = "packaging"
+status = "implemented"
+components = []
+paths = ["scripts/*payload*", "scripts/*image*", "patches/**", "launch.json"]
+inputs = [
+  "XNU 23.6.0 from the 21H461 restore set; ADT generated by ArmDTPlatform; data seed data.dbr from the data-seed-21H461 release.",
+  "Image chain: kernel.macho, then payload FS, then userdata-root.img (134,217,728 B payload volume; 8.74 GiB Data image)."
+]
+configuration = [
+  "launch.json: defconfig rmx1901_defconfig, steps kernel + payload, unixnu_ref main, data_seed_url pinned to the data-seed-21H461 release."
+]
+procedure = [
+  "Build in the official order kernel, package, firmware, payload, userdata, boot image; inspect every artefact, not only the first two."
+]
+findings = [
+  "Only kernel and payload steps have ever run; package, firmware, userdata and boot image are produced by hand or by one-off workflows.",
+  "The ESP content is never inspected after a build, which is why a non-bootable kernel-only payload reached flashing once."
+]
+completion = [
+  "Each artefact in the chain builds from the record and is inspected; the boot image boots without manual patching."
+]
+limits = [
+  "Eight one-off workflows and their report files remain in the repository, which the completion checklist tells us to remove."
+]
+next_action = [
+  "Turn the chain into the documented single build order and add an artefact inspection step for the ESP."
+]
+evidence = [
+  { kind = "source", reference = "https://github.com/SevenStar77777/UniXNU-rmx1901/blob/54464f851e5cb32c1b0d5b556af5ff3d73d44ca0/launch.json", result = "Current launch recipe and data seed pin." },
+]
+
+[[area]]
+id = "diagnostics"
+status = "implemented"
+components = []
+paths = ["package/Boot*.c", "package/Boot*Core.h", "scripts/build-boot-progress.py", "scripts/read-*", "unixnu.lock"]
+inputs = [
+  "Console ring 184 lines of 120 columns with 6 history frames; the panel lays the ring out over 11 pages and auto-advances about every 6 s.",
+  "Only 90 of the 120 columns are drawn, so long lines lose their tail."
+]
+configuration = [
+  "kernel_args: boot-progress=2; diagnostic panel painted through the GPT framebuffer."
+]
+procedure = [
+  "Read the whole ring, not six summary rows: page N/M and the time= counter must both be checked before any progress claim.",
+  "A frozen time= means the sampled CPU stopped; LIVE: DEADLINE EXCEEDED only means the diagnostic mode timed out."
+]
+findings = [
+  "An eleven-page capture showed 73 console lines written by time=3s and unchanged through time=60s; the page counter advanced while the kernel did not.",
+  "The block-IO log channel is unusable on this board: read-only UFS path, BootLog.c not compiled, and no fastboot fetch.",
+  "The UEFI log exporter required by the log-capture guide does not exist in this port.",
+  "unixnu fetch wrote unixnu.lock pinning ten sources, so any diagnostic image can be rebuilt from exactly the recorded sources instead of a moving main branch."
+]
+completion = [
+  "Both official log channels work: firmware logs exportable through the UEFI menu, kernel logs written to a reserved region and readable back."
+]
+limits = [
+  "Kernel log read-back depends on USB or a Linux-side reader; neither exists yet.",
+  "The panel truncates at 90 columns."
+]
+next_action = [
+  "Add the UEFI log exporter first, since it needs no storage write."
+]
+evidence = [
+  { kind = "source", reference = "https://github.com/SevenStar77777/UniXNU-rmx1901/blob/54464f851e5cb32c1b0d5b556af5ff3d73d44ca0/scripts/build-boot-progress.py", result = "How the console ring is embedded; the file notes that BootLog.c is not compiled because this board has no writable UFS path." },
+]

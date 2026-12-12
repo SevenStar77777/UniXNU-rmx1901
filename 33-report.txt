@@ -2590,3 +2590,41 @@ guard plast_last=zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch releva
 run_id=48937843006
 conclusion=failure
 --- errors ---
+
+== grab-payload-log == run 48937843006 job 150515392650 step "Build payload", tail 400 ==
+﻿2026-12-12T06:02:17.6004260Z ##[group]Run args=()
+2026-12-12T06:02:17.6005860Z ^[[36;1margs=()^[[0m
+2026-12-12T06:02:17.6006900Z ^[[36;1mif [ -f "$RUNNER_TEMP/trustcache" ]; then^[[0m
+2026-12-12T06:02:17.6007670Z ^[[36;1m  if [ "$OWNER_TRUST_CACHE" = true ]; then^[[0m
+2026-12-12T06:02:17.6008420Z ^[[36;1m    args+=(--owner-trust-cache "$RUNNER_TEMP/trustcache")^[[0m
+2026-12-12T06:02:17.6008830Z ^[[36;1m  else^[[0m
+2026-12-12T06:02:17.6009100Z ^[[36;1m    args+=(--trust-cache "$RUNNER_TEMP/trustcache")^[[0m
+2026-12-12T06:02:17.6009580Z ^[[36;1m  fi^[[0m
+2026-12-12T06:02:17.6009790Z ^[[36;1mfi^[[0m
+2026-12-12T06:02:17.6010260Z ^[[36;1mif [ -f "$RUNNER_TEMP/data.dbr" ]; then args+=(--data-ramdisk "$RUNNER_TEMP/data.dbr"); fi^[[0m
+2026-12-12T06:02:17.6010760Z ^[[36;1mif [ "$SKIP_SETUP" = true ]; then args+=(--skip-setup); fi^[[0m
+2026-12-12T06:02:17.6011170Z ^[[36;1m./unixnu build payload "${args[@]}"^[[0m
+2026-12-12T06:02:17.6976890Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T06:02:17.6977320Z env:
+2026-12-12T06:02:17.6977580Z   HOMEBREW_NO_AUTO_UPDATE: 1
+2026-12-12T06:02:17.6978010Z   HOMEBREW_NO_INSTALL_CLEANUP: 1
+2026-12-12T06:02:17.6978370Z   HOMEBREW_NO_ENV_HINTS: 1
+2026-12-12T06:02:17.6978730Z   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+2026-12-12T06:02:17.6980240Z   UNIXNU_DEVICE: /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+2026-12-12T06:02:17.6980640Z   UNIXNU_IPSW: 
+2026-12-12T06:02:17.6984020Z   DEFCONFIG: rmx1901_defconfig
+2026-12-12T06:02:17.6984480Z   STEPS: kernel payload
+2026-12-12T06:02:17.6987690Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.17/arm64
+2026-12-12T06:02:17.6988230Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.17/arm64/lib/pkgconfig
+2026-12-12T06:02:17.6988800Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.17/arm64
+2026-12-12T06:02:17.6994270Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.17/arm64
+2026-12-12T06:02:17.6994730Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.17/arm64
+2026-12-12T06:02:17.6995040Z   UNIXNU_UNIQUE_CHIP_ID: 
+2026-12-12T06:02:17.6995290Z   SKIP_SETUP: false
+2026-12-12T06:02:17.6996040Z   OWNER_TRUST_CACHE: false
+2026-12-12T06:02:17.6996900Z ##[endgroup]
+2026-12-12T06:02:18.4592950Z == submodules /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901
+2026-12-12T06:02:20.4478020Z == tree /Users/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/out/rmx1901/ipados-17.7.11-21H461/rmx1901/tree
+2026-12-12T06:02:21.4473620Z unixnu: CONFIG_XNU_OWNER_DATA_MOUNT requires --data-ramdisk FILE (or [build] data_ramdisk); persistent Data still needs its original seed to publish the volume
+2026-12-12T06:02:21.4946210Z ##[error]Process completed with exit code 1.
+== end of capture ==

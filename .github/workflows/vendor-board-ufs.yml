@@ -1,0 +1,42 @@
+name: vendor-board-ufs
+
+# package/ufs is a generated tree: upstream UniXNU/ShengUfs at the revision named in
+# package/ufs-overlay/upstream-revision.txt, plus the overlay in package/ufs-overlay.
+# This job rebuilds it and commits the result, so the repository copy is byte-identical
+# to what any host gets from "python3 scripts/vendor-board-ufs.py" and cannot drift.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'package/ufs-overlay/**'
+      - 'unixnu.lock'
+      - 'scripts/vendor-board-ufs.py'
+      - '.github/workflows/vendor-board-ufs.yml'
+
+jobs:
+  vendor:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Materialize package/ufs
+        run: |
+          python3 scripts/vendor-board-ufs.py
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import re
+          text = open('unixnu.lock').read()
+          match = re.search(r'\[source\."ShengUfs"\]\s*\ncommit = "([0-9a-f]+)"', text)
+          print('SHENGUFS=' + (match.group(1)[:12] if match else 'unknown'))
+          PY
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A package/ufs
+          if git diff --cached --quiet; then
+            echo "vendor: package/ufs already matches the pin"
+            exit 0
+          fi
+          git commit -m "vendor: rebuild package/ufs from ShengUfs@$SHENGUFS"
+          git push

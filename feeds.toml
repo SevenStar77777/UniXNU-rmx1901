@@ -1,12 +1,26 @@
-# Extra sources of the rmx1971 port. UniXNU components resolve from the component
+# Extra sources of the rmx1901 port. UniXNU components resolve from the component
 # catalog; this file pins the shared SoC layer that board.toml selects as
-# soc_source.
+# soc_source, and the one component this board keeps its own copy of.
 #
-# SDM712 shares the platform description with SDM710 -- GIC-500, the 19.2 MHz
-# counter, PSCI, the timer INTID -- so the same repository serves both. Bump the
-# commit after reviewing a change there; unixnu.lock records what a fetch produced.
+# SDM710 provides the platform description -- GIC-500, the 19.2 MHz counter, PSCI,
+# the timer INTID -- so the shared repository serves it; unixnu.lock records what a
+# fetch produced.
 [[source]]
 name = "sdm710"
 kind = "soc"
 git = "https://github.com/57UU/UniXNU-sdm710-common"
 commit = "9b997c978e954c7c1d2fa7ab07c10981676dd0da"
+
+# ShengUfs is the catalog component, but its GccUfs.h transcribes the SM8550 UFS clock
+# branches (0x77018 / 0x770e4 / 0x77068 / 0x77074 / 0x770b0 / 0x77028 / 0x7702c / 0x770cc
+# / 0x9e000). This board's GCC is the SDM845 clock tree with the sdm670 descriptor, and
+# every one of those offsets is a different branch here. The component recipe compiles
+# the source tree directly and has no patch hook, so the board keeps its own copy at
+# package/ufs: the upstream tree at 8f7ea0f20edef, with GccUfs.h rewritten to the
+# vendor's own gcc-sdm845.c values and the one SM8550-only power domain compiled out.
+# What changed and why is recorded in package/ufs/BOARD.md, and the tree is rebuilt from
+# package/ufs-overlay by scripts/vendor-board-ufs.py.
+[[source]]
+name = "ShengUfs"
+kind = "driver"
+local = "package/ufs"

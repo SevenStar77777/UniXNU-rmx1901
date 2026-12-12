@@ -1,0 +1,5 @@
+8f7ea0f20edef952a62233275c2e1ac659f281e2
+# Base of the board.patch diff, and the tree package/ufs is generated from.
+# Written here rather than read from unixnu.lock alone because local sources (feeds.toml
+# "local") are not recorded in the lock; if the lock does carry ShengUfs, the generator
+# refuses to run unless the two agree.

@@ -1,0 +1,42 @@
+name: m28 build and dump
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/m28-build.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: dispatch chain33 and wait
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          mkdir -p logs
+          gh workflow run chain33.yml
+          sleep 20
+          RID=$(gh run list --workflow=chain33.yml --limit 1 --json databaseId,status --jq '.[0].databaseId')
+          echo "RID=$RID" | tee logs/build-rid.txt
+          for i in $(seq 1 110); do
+            S=$(gh run view "$RID" --json status,conclusion --jq '.status+":"+.conclusion')
+            echo "$i $S"
+            case "$S" in completed:*) break;; esac
+            sleep 20
+          done
+          {
+            echo "=== chain33 $RID $S"
+            gh run view "$RID" --log 2>&1 | grep -E 'a21|kextsum|glob_last|plast_is_last|skip|error:|patch failed|does not apply|BUILD|build_ok|payload|Kernel' | tail -60
+            echo "=== report ==="
+            cat 33-report.txt 2>/dev/null | tail -30
+          } > logs/chain33-build.txt
+          git config user.name rmx1901-bot
+          git config user.email bot@users.noreply.github.com
+          git add logs
+          git commit -m "m28: chain33 build log" || echo nothing
+          git push

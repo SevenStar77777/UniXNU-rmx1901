@@ -1,0 +1,195 @@
+=== 48957043898 log-failed ===
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1185704Z Syncing repository: UniXNU/UniXNU
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1187007Z ##[group]Getting Git version info
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1188075Z Working directory is '/home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/tools'
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1189622Z [command]/usr/bin/git version
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1190241Z git version 2.56.1
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1216704Z ##[endgroup]
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1219407Z Temporarily overriding HOME='/home/runner/work/_temp/8553e296-854f-4f01-97b1-22ff5d553e3a' before making global git config changes
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1221084Z Adding repository directory to the temporary git global config as a safe directory
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1222767Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/tools
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1239896Z ##[group]Initializing the repository
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1242711Z [command]/usr/bin/git init /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/tools
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1281718Z hint: Using 'master' as the name for the initial branch. This default branch name
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1283179Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1284519Z hint: to use in all of your new repositories, which will suppress this warning,
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1285550Z hint: call:
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1285939Z hint:
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1286467Z hint: 	git config --global init.defaultBranch <name>
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1287211Z hint:
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1287910Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1289255Z hint: 'development'. The just-created branch can be renamed via this command:
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1290268Z hint:
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1290679Z hint: 	git branch -m <name>
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1291189Z hint:
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1291966Z hint: Disable this message with "git config set advice.defaultBranchName false"
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1293758Z Initialized empty Git repository in /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/tools/.git/
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1299168Z [command]/usr/bin/git remote add origin https://github.com/UniXNU/UniXNU
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1325116Z ##[endgroup]
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1325939Z ##[group]Disabling automatic garbage collection
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1327178Z [command]/usr/bin/git config --local gc.auto 0
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1354416Z ##[endgroup]
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1355146Z ##[group]Setting up auth
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1358388Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1385151Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1641388Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1673243Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1918574Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.1946199Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.2159588Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.2191496Z ##[endgroup]
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.2192092Z ##[group]Fetching the repository
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:45.2198218Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/heads/main*:refs/remotes/origin/main* +refs/tags/main*:refs/tags/main*
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.4123070Z From https://github.com/UniXNU/UniXNU
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.4123627Z  * [new branch]      main       -> origin/main
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.4127972Z ##[endgroup]
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.4128369Z ##[group]Determining the checkout info
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.4134305Z [command]/usr/bin/git branch --list --remote origin/main
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.4156420Z   origin/main
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.4160435Z ##[endgroup]
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.4164345Z [command]/usr/bin/git sparse-checkout disable
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.4196034Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.4221601Z ##[group]Checking out the ref
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.4224448Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6195360Z Switched to a new branch 'main'
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6196071Z branch 'main' set up to track 'origin/main'.
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6213950Z ##[endgroup]
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6248803Z [command]/usr/bin/git log -1 --format=%H
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6268840Z 7b1237932be1c66c85b39ddb702e1473deb1cc3b
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6420697Z ##[group]Run actions/setup-python@v5
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6420888Z with:
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6421038Z   python-version: 3.12
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6421214Z   check-latest: false
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6422596Z   token: ***
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6422747Z   update-environment: true
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6422922Z   allow-prereleases: false
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6423085Z   freethreaded: false
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.6423242Z ##[endgroup]
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.7284832Z ##[group]Installed versions
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.8836832Z (node:2288) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.8837299Z (Use `node --trace-deprecation ...` to show where the warning was created)
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.8837808Z Successfully set up CPython (3.12.16)
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.8838225Z ##[endgroup]
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.8986390Z ##[group]Run if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] ||
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.8986657Z ^[[36;1mif [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] ||^[[0m
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.8986917Z ^[[36;1m   ! git -C device cat-file -e "${BASE}^{commit}" 2>/dev/null; then^[[0m
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.8987157Z ^[[36;1m  BASE="refs/remotes/origin/$DEFAULT_BRANCH"^[[0m
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.8987323Z ^[[36;1mfi^[[0m
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.8987524Z ^[[36;1mpython3 tools/scripts/porting-record.py check --device device --base "$BASE"^[[0m
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.9095332Z shell: /usr/bin/bash -e {0}
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.9095915Z env:
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.9096180Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.9096594Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.9096981Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.9097327Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.9097724Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.9098078Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.9098377Z   BASE: faf4a8664a9aa4c9c466774d39d4a9448f43c5f8
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.9098644Z   DEFAULT_BRANCH: main
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:46.9098842Z ##[endgroup]
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:47.9757078Z porting record: .github/workflows/m24-kextsum.yml: update configuration findings or evidence with this change
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:47.9846010Z ##[error]Process completed with exit code 1.
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:47.9935752Z Post job cleanup.
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.0456639Z [command]/usr/bin/git version
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.0488358Z git version 2.56.1
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.0509190Z Temporarily overriding HOME='/home/runner/work/_temp/03c7ba14-7f2f-4720-a530-a4c93fc6853f' before making global git config changes
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.0509871Z Adding repository directory to the temporary git global config as a safe directory
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.0513813Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/tools
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.0543124Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.0569159Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.0812510Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.0836699Z http.https://github.com/.extraheader
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.0844451Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.0876806Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.1121233Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.1148316Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.1507073Z Post job cleanup.
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2044413Z [command]/usr/bin/git version
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2077277Z git version 2.56.1
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2099200Z Temporarily overriding HOME='/home/runner/work/_temp/2d946c72-37a2-4c30-8169-30e27e136f92' before making global git config changes
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2099853Z Adding repository directory to the temporary git global config as a safe directory
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2103053Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901/device
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2135813Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2163945Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2410540Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2438675Z http.https://github.com/.extraheader
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2458924Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2500110Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2780896Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.2809701Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.3148173Z Cleaning up orphan processes
+porting-record / Porting record	UNKNOWN STEP	2026-12-12T09:19:48.3406699Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+=== 48957056917 log ===
+go	dispatch and watch	2026-12-12T09:19:55.9734285Z ^[[36;1m  if [ "$ST" = "completed" ]; then CONC="$CN"; break; fi^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9734419Z ^[[36;1m  sleep 40^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9734621Z ^[[36;1mdone^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9734805Z ^[[36;1mecho "conclusion=$CONC" >> $R^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9735000Z ^[[36;1mif [ "$CONC" = "success" ]; then^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9735293Z ^[[36;1m  gh run download "$ID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> $R 2>&1^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9735498Z ^[[36;1m  F=$(find out -name "*.macho" | head -1)^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9735908Z ^[[36;1m  if [ -n "$F" ]; then^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9736206Z ^[[36;1m    echo "kernel=$F bytes=$(stat -c%s "$F") sha=$(sha256sum "$F" | cut -d' ' -f1)" >> $R^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9736681Z ^[[36;1m    gh release create "kernel-$ID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $ID" -n "m19: native-ufs-probe=2 controller access" >> $R 2>&1^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9736850Z ^[[36;1m  fi^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9736969Z ^[[36;1melse^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9737458Z ^[[36;1m  { echo "--- errors ---"; grep -n -E "error:|patch failed|does not apply|Undefined" build.log 2>/dev/null | head -40; } >> $R^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9737603Z ^[[36;1mfi^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9737771Z ^[[36;1mtrue^[[0m
+go	dispatch and watch	2026-12-12T09:19:55.9759285Z shell: /usr/bin/bash --noprofile --norc {0}
+go	dispatch and watch	2026-12-12T09:19:55.9759480Z env:
+go	dispatch and watch	2026-12-12T09:19:55.9759769Z   P_LAST: zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch
+go	dispatch and watch	2026-12-12T09:19:55.9762449Z   GH_TOKEN: ***
+go	dispatch and watch	2026-12-12T09:19:55.9762648Z ##[endgroup]
+go	commit the report	﻿2026-12-12T09:19:56.0065479Z ##[group]Run set +e
+go	commit the report	2026-12-12T09:19:56.0065899Z ^[[36;1mset +e^[[0m
+go	commit the report	2026-12-12T09:19:56.0066095Z ^[[36;1mgit config user.name "rmx1901-ci"^[[0m
+go	commit the report	2026-12-12T09:19:56.0066307Z ^[[36;1mgit config user.email "ci@users.noreply.github.com"^[[0m
+go	commit the report	2026-12-12T09:19:56.0066460Z ^[[36;1mgit add -A 33-report.txt 33-gate.txt^[[0m
+go	commit the report	2026-12-12T09:19:56.0066627Z ^[[36;1mgit commit -m "chain33 report (m19)" || true^[[0m
+go	commit the report	2026-12-12T09:19:56.0066749Z ^[[36;1mfor i in 1 2 3; do^[[0m
+go	commit the report	2026-12-12T09:19:56.0066893Z ^[[36;1m  git fetch origin main || true^[[0m
+go	commit the report	2026-12-12T09:19:56.0067087Z ^[[36;1m  git rebase origin/main || git rebase --abort || true^[[0m
+go	commit the report	2026-12-12T09:19:56.0067216Z ^[[36;1m  git push && break^[[0m
+go	commit the report	2026-12-12T09:19:56.0067330Z ^[[36;1m  sleep 5^[[0m
+go	commit the report	2026-12-12T09:19:56.0067436Z ^[[36;1mdone^[[0m
+go	commit the report	2026-12-12T09:19:56.0067546Z ^[[36;1mtrue^[[0m
+go	commit the report	2026-12-12T09:19:56.0087995Z shell: /usr/bin/bash --noprofile --norc {0}
+go	commit the report	2026-12-12T09:19:56.0088127Z env:
+go	commit the report	2026-12-12T09:19:56.0088382Z   P_LAST: zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch
+go	commit the report	2026-12-12T09:19:56.0088570Z ##[endgroup]
+go	commit the report	2026-12-12T09:19:56.0593354Z [main decac8e] chain33 report (m19)
+go	commit the report	2026-12-12T09:19:56.0593976Z  2 files changed, 25 insertions(+)
+go	commit the report	2026-12-12T09:19:56.3258150Z From https://github.com/SevenStar77777/UniXNU-rmx1901
+go	commit the report	2026-12-12T09:19:56.3258716Z  * branch            main       -> FETCH_HEAD
+go	commit the report	2026-12-12T09:19:56.3323553Z Current branch main is up to date.
+go	commit the report	2026-12-12T09:19:57.6786812Z To https://github.com/SevenStar77777/UniXNU-rmx1901
+go	commit the report	2026-12-12T09:19:57.6787351Z    333c10a..decac8e  main -> main
+go	Post Run actions/checkout@v4	﻿2026-12-12T09:19:57.6951045Z Post job cleanup.
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.7797766Z [command]/usr/bin/git version
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.7839122Z git version 2.56.1
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.7873161Z Temporarily overriding HOME='/home/runner/work/_temp/531ded5c-adbd-43d6-b916-e3897ea658e0' before making global git config changes
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.7874598Z Adding repository directory to the temporary git global config as a safe directory
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.7879065Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/UniXNU-rmx1901/UniXNU-rmx1901
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.7918424Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.7952895Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.8216992Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.8239898Z http.https://github.com/.extraheader
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.8251266Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.8327168Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.8601140Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+go	Post Run actions/checkout@v4	2026-12-12T09:19:57.8640335Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+go	Complete job	﻿2026-12-12T09:19:57.9024684Z Cleaning up orphan processes
+go	Complete job	2026-12-12T09:19:57.9328415Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+=== m24 48957043552 log-failed ===
+=== series tail ===
+# proven to apply, so it stays out of the series: a red tree costs thirteen minutes per attempt.
+# Add the line below once it has been run once on a tree that already builds.
+# zzzzzzzzzzzzzzzzzzzzzz-rmx1901-sweet-ufs-weak.patch
+# m20: kernel 48948050333 compiled without a20 because the build resolves this series, not the patches directory; listing it here is what makes the patch real.
+zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch
+zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch
+=== glob tail ===
+patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-m136-vfsops-pointer.patch
+patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a20-boot-stages.patch
+patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-amp-clusters.patch
+patches/xnu/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a21-kextsum-skip.patch

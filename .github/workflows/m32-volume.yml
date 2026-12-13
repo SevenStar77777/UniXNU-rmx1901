@@ -1,0 +1,43 @@
+name: m32 volume pinned
+on:
+  push:
+    paths: ['.github/workflows/m32-volume.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dispatch the volume job with kernel 48960151064 and publish its image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          K=48960151064
+          before=$(gh run list --repo "$repo" --workflow .github/workflows/unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId // "0"')
+          echo "previous volume run $before"
+          gh workflow run unixnu-efi.yml --repo "$repo" --ref main -f kernel_run_id=$K
+          rid="0"
+          for i in $(seq 1 60); do
+            sleep 10
+            rid=$(gh run list --repo "$repo" --workflow .github/workflows/unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$rid" != "$before" ]; then break; fi
+          done
+          echo "volume run $rid"
+          [ "$rid" != "0" ] || exit 1
+          gh run watch "$rid" --repo "$repo" --exit-status --interval 15 || true
+          st=$(gh run view "$rid" --repo "$repo" --json conclusion --jq '.conclusion')
+          echo "conclusion=$st"
+          [ "$st" = "success" ] || exit 1
+          gh run download "$rid" --repo "$repo" --name rmx1971-payload --dir out
+          ls -l out
+          sha256sum out/rmx1971-payload.img
+          tag="payload-m32-$rid"
+          gh release view "$tag" --repo "$repo" >/dev/null 2>&1 || gh release create "$tag" --repo "$repo" --title "payload volume from kernel $K (run $rid)" --notes "rmx1971-payload.img, kernel run $K, a21 kextsum skip" || true
+          gh release upload "$tag" out/rmx1971-payload.img --clobber --repo "$repo"
+          echo "ASSET https://github.com/$repo/releases/download/$tag/rmx1971-payload.img"

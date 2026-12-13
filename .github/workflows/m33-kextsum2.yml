@@ -1,0 +1,115 @@
+name: m33 kextsum bzero skip
+# One job: replace the a21 early-return (which killed the console entirely) with a minimal
+# patch that only drops the single bzero that faults, keep the rest of the function, build
+# the kernel, assemble the volume, publish both.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/m33-kextsum2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: write a22, drop a21, build kernel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          mkdir -p logs
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          d = Path("patches/xnu")
+          # drop the a21 early-return patch: it skipped the whole function and the kernel
+          # never drew a console line again (the board fell back to the stock boot image).
+          for p in d.glob("*a21-kextsum-skip.patch"):
+              p.unlink()
+              print("removed", p.name)
+          s = d / "series"
+          keep = [l for l in s.read_text().splitlines() if not l.endswith("a21-kextsum-skip.patch")]
+          name = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-rmx1901-a22-kextsum-bzero.patch"
+          T = "\t"
+          lines = [
+              "diff --git a/libkern/c++/OSKext.cpp b/libkern/c++/OSKext.cpp",
+              "--- a/libkern/c++/OSKext.cpp",
+              "+++ b/libkern/c++/OSKext.cpp",
+              "@@ -16404,9 +16404,10 @@",
+              " " + T + "/* Populate the summary header.",
+              " " + T + " */",
+              " ",
+              "-" + T + "bzero(summaryHeader, summarySize);",
+              "+" + T + "/* rmx1901 a22: the bzero faults on writable-but-RO-mapped kmem at dst+0x2000 (esr 0x9600004f); drop it and let the fill below say who owns that page. */",
+              "+" + T + 'printf("rmx22: kextsum size=%lu hdr=%p max=%u\\n", (unsigned long)summarySize, (void *)summaryHeader, maxKexts);',
+              " " + T + "summaryHeader->version = kOSKextLoadedKextSummaryVersion;",
+              " " + T + "summaryHeader->entry_size = sizeof(OSKextLoadedKextSummary);",
+              " ",
+              " " + T + "/* Populate each kext summary.",
+              " " + T + " */",
+          ]
+          (d / name).write_text("\n".join(lines) + "\n")
+          idx = [i for i, l in enumerate(keep) if l.endswith("a20-boot-stages.patch")]
+          keep.insert(idx[0] + 1 if idx else len(keep), name)
+          s.write_text("\n".join(keep) + "\n")
+          last = sorted(d.glob("*.patch"))[-1].name
+          print("a22_bytes", (d / name).stat().st_size)
+          print("glob_last", last)
+          assert last == name, last
+          w = Path(".github/workflows/chain33.yml")
+          t = w.read_text()
+          w.write_text(re.sub(r"(?m)^  P_LAST: .*$", "  P_LAST: " + last, t, count=1))
+          PY
+          git config user.name rmx1901-bot
+          git config user.email bot@users.noreply.github.com
+          git add -A
+          git commit -m "m33: a21 early-return replaced by a22 (drop only the faulting bzero)" || echo nothing
+          git push
+          K=logs/m33-kernel.txt
+          echo "head=$(git rev-parse --short HEAD)" > $K
+          python3 tools/dispatch28.py > body.json 2>>$K
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/dispatches" --input body.json 2>>$K || echo dispatch=failed >> $K
+          sleep 30
+          KID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/unixnu-kernel.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.event=="workflow_dispatch")] | sort_by(.created_at) | last | .id')
+          echo "kernel_run=$KID" >> $K
+          KC=none
+          for i in $(seq 1 120); do
+            read -r ST CN < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$KID" --jq '.status+" "+((.conclusion)//"none")')
+            if [ "$ST" = "completed" ]; then KC="$CN"; break; fi
+            sleep 30
+          done
+          echo "kernel_conclusion=$KC" >> $K
+          if [ "$KC" != "success" ]; then
+            { echo '=== kernel log tries ==='; gh run view "$KID" --log 2>&1 | grep -E 'error:|does not apply|patch failed|a22|Oskext|OSKext' | tail -40; } >> $K
+            git add logs; git commit -m "m33 kernel fail" || true; git push || true; exit 1
+          fi
+          gh run download "$KID" --repo "$GITHUB_REPOSITORY" -n rmx1971-xnu-1 -D out >> $K 2>&1
+          F=$(find out -name '*.macho' | head -1)
+          echo "kernel=$F bytes=$(stat -c%s "$F") sha=$(sha256sum "$F" | cut -d' ' -f1)" >> $K
+          gh release create "kernel-$KID" "$F" --repo "$GITHUB_REPOSITORY" -t "kernel $KID" -n "m33 a22 kextsum bzero skip" >> $K 2>&1 || true
+          V=logs/m33-volume.txt
+          before=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow .github/workflows/unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId // "0"')
+          gh workflow run unixnu-efi.yml --repo "$GITHUB_REPOSITORY" --ref main -f kernel_run_id=$KID >> $V 2>&1
+          VID=0
+          for i in $(seq 1 60); do
+            sleep 10
+            VID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow .github/workflows/unixnu-efi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$VID" != "$before" ]; then break; fi
+          done
+          echo "volume_run=$VID" >> $V
+          gh run watch "$VID" --repo "$GITHUB_REPOSITORY" --exit-status --interval 15 >> $V 2>&1 || true
+          VC=$(gh run view "$VID" --repo "$GITHUB_REPOSITORY" --json conclusion --jq '.conclusion')
+          echo "volume_conclusion=$VC" >> $V
+          if [ "$VC" = "success" ]; then
+            gh run download "$VID" --repo "$GITHUB_REPOSITORY" --name rmx1971-payload --dir vol >> $V 2>&1
+            sha256sum vol/rmx1971-payload.img >> $V
+            tag="payload-m33-$VID"
+            gh release create "$tag" vol/rmx1971-payload.img --repo "$GITHUB_REPOSITORY" -t "payload volume from kernel $KID" -n "m33" >> $V 2>&1 || gh release upload "$tag" vol/rmx1971-payload.img --clobber --repo "$GITHUB_REPOSITORY"
+            echo "ASSET https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/rmx1971-payload.img" >> $V
+          fi
+          cat $K >> $V
+          git add logs; git commit -m "m33 kernel+volume" || true; git push || true

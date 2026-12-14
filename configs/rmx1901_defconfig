@@ -1,51 +1,52 @@
-# Kernel configuration of the rmx1901 image: the official owner storage chain.
+# Kernel configuration of the rmx1901 image. CONFIG_XNU_<NAME> becomes XNU_<NAME> for
+# the kernel build script; y and n are 1 and 0, a quoted string or a number is passed
+# through, and {tree} is the build tree.
 #
-# The chain the fork's baseline gates enforce:
-#   AES -> RAM block -> Virtio transport -> verified root probe -> audit -> trust
-#   -> cache mount -> cache startup -> boot manifest -> scratch Data mount.
+# Format 2: arch:configs/common.config, soc:configs/sdm710.config and
+# os:configs/ipados.config apply first, then this file overrides them.
 #
-# chain37: NativeUfs is on. The duplicate-symbol wall of chain35 was the device-local
-# read driver (bsd/dev/sweet_ufs.c, now out of the series); ShengUfs supplies the host,
-# the GPT/window parse and the userdata publication itself. Its clock table is still the
-# SM8550 transcription (GccUfs.h) and reads only -- this board gates UFS at 0x7700c/0x82024
-# instead of 0x77018/0x770e4, so a refusal here is expected to be a status read, not a bus
-# fault: the host range 0x1d84000/0x3000 now exists as a platform device in dts/rmx1901.dts.
+# First-console configuration: ArmDTPlatform (the device-tree platform expert) and
+# ArmCpu (CPU/GIC/timer) drive the board through the ADT generated from
+# dts/rmx1901.dts. Nothing storage-, display- or network-related is enabled yet; the
+# intended first result is XNU reaching its own console and stopping at the root device.
+# Each later stage turns on its own keys and records the result in porting.toml.
 
 CONFIG_XNU_BUILD_ARCHIVES=y
 CONFIG_XNU_SOURCE_CORECRYPTO14=y
 CONFIG_XNU_SOURCE_PTHREAD=y
 CONFIG_XNU_ARM_DT_PLATFORM=y
 CONFIG_XNU_ARMCPU=y
-CONFIG_XNU_BOOT_PROGRESS=y
+
+# The BCM2837 personality hardcodes a Raspberry Pi panic-log address; with this flag the
+# panic region comes from the device tree instead (absent here, which skips it safely).
 CONFIG_XNU_DT_PANIC_REGION=y
+
 CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
-CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/rmx1901-probes/libRmx1901Probes.a -Wl,-force_load,{tree}/build/rmx1901-windows/libRmx1901Windows.a"
-CONFIG_XNU_RMX1901_ROOT_WINDOWS=y
 CONFIG_XNU_NATIVE_UFS=y
-CONFIG_XNU_NATIVE_AES=y
-CONFIG_XNU_NATIVE_VIRTIO_BLOCK=y
-CONFIG_XNU_NATIVE_RAM_BLOCK=y
-CONFIG_XNU_VERIFIED_ROOT_PROBE=y
-CONFIG_XNU_OWNER_ROOT_AUDIT=y
-CONFIG_XNU_OWNER_ROOT_TRUST=y
-CONFIG_XNU_OWNER_CACHE_MOUNT=y
-CONFIG_XNU_OWNER_CACHE_STARTUP=y
-CONFIG_XNU_OWNER_BOOT_MANIFEST=y
-CONFIG_XNU_OWNER_DATA_MOUNT=y
-# The scratch Data volume of the published seed, read by diskutil on a macOS runner:
-# volume disk8s1 "Data", container 8A520154-5554-4742-AD9B-C95D038ED91A.
-CONFIG_XNU_OWNER_DATA_VOLUME_UUID="BA289D2F-C51B-4207-AEC2-3F6CE408A929"
+# The SoC whose clock/PHY register block the storage runtime compiles in: ShengUfs keeps one
+# constant block per SoC and selects it by this name (SDM670 = SDM710 family, GCC UFS_PHY).
+CONFIG_XNU_UFS_SOC="SDM670"
+CONFIG_XNU_NATIVE_AES=n
+CONFIG_XNU_NATIVE_VIRTIO_BLOCK=n
+CONFIG_XNU_NATIVE_RAM_BLOCK=n
 CONFIG_XNU_NATIVE_MOBILE_DISPLAY=n
 CONFIG_XNU_NATIVE_LEGACY_DISPLAY=n
 CONFIG_XNU_ARMVIRT_PLATFORM=n
-# m13 KA probe: every kernel abort was __bcopyin+0x34 on a user VA with
-# esr=9600000f (permission fault L3) and 45 million retries, i.e. PAN is set on
-# this Kryo 360 (ARMv8.2) but the kernel was built without PAN support, so
-# user_access_enable() was a no-op and no copyin could ever touch user memory.
-CONFIG_XNU_NATIVE_PAN=y
+
+# Profile settings turned off on purpose. The ARM64 profile enables PAN, and the iPadOS
+# profile enables the mockfs provider and the CS hash cache. The first-console image
+# needs none of them: re-enable each one together with the stage that needs it
+# (storage/root for mockfs and the CS hash cache) and record the result.
+CONFIG_XNU_NATIVE_PAN=n
 CONFIG_XNU_SOURCE_MOCKFS=n
-CONFIG_XNU_TRUST_CACHE_RUNTIME=y
-# sirius (same SoC, same 21H461 IPSW, known to reach execve activate 0) builds
-# this off. Leave it off until a build with it on is proven to add something.
 CONFIG_XNU_NATIVE_CS_HASH_CACHE=n
-CONFIG_XNU_SHENG_PMGR=1
+
+# The payload carries a trust cache and DarwinBoot loads it before exec; the runtime is
+# part of the arm64 line and stays on.
+CONFIG_XNU_TRUST_CACHE_RUNTIME=y
+
+# Do NOT set CONFIG_XNU_NATIVE_ARCH_TIMER=n. build-xnu-4k-baseline.sh derives it from
+# XNU_ARMCPU when the variable is absent (NATIVE_ARCH_TIMER=${XNU_NATIVE_ARCH_TIMER:-${XNU_ARMCPU:-0}}).
+# At 0, architectural-timer-entry.patch compiles the BCM2837 local interrupt router write
+# (0x40000040 + cpu*4, Raspberry Pi local peripherals) into start.s. That address does not
+# exist on SDM710 and the store aborts before the MMU is on.

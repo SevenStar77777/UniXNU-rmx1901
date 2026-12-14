@@ -1,0 +1,204 @@
+diff --git a/GccUfs.h b/GccUfs.h
+index 5d11663..5876049 100644
+--- a/GccUfs.h
++++ b/GccUfs.h
+@@ -4,24 +4,11 @@
+ #ifndef NATIVE_UFS_GCC_UFS_H
+ #define NATIVE_UFS_GCC_UFS_H
+ 
+-// Physical windows from the sheng board DT (clock-controller@100000, ufshc@1d84000).
+-#define GCC_BASE                      0x00100000ULL
+-#define UFS_HC_BASE                   0x01d84000ULL
+-#define UFS_HC_SIZE                   0x3000ULL
++#include "UfsSocConstants.h"
+ 
+-#define GCC_UFS_PHY_GDSCR             0x77004
+-#define GCC_UFS_MEM_PHY_GDSCR         0x9e000
+-
+-#define GCC_UFS_PHY_AXI_ENABLE        0x77018
+-#define GCC_UFS_PHY_AHB_ENABLE        0x77024
+-#define GCC_UFS_PHY_TX_SYMBOL0_ENABLE 0x77028
+-#define GCC_UFS_PHY_RX_SYMBOL0_ENABLE 0x7702c
+-#define GCC_UFS_PHY_UNIPRO_CORE_ENABLE 0x77068
+-#define GCC_UFS_PHY_ICE_CORE_ENABLE   0x77074
+-#define GCC_UFS_PHY_PHY_AUX_ENABLE    0x770b0
+-#define GCC_UFS_PHY_RX_SYMBOL1_ENABLE 0x770cc
+-// bus_aggr_clk in the board DT: gcc_aggre_ufs_phy_axi_clk, halt/enable 0x770e4, HW clock gating bit1
+-#define GCC_AGGRE_UFS_PHY_AXI_ENABLE  0x770e4
++// The windows, the GDSCR and every branch offset come from UfsSocConstants.h, which
++// carries one block per SoC. Select a block with -DUFS_SOC_<name>; with no selector the
++// SM8550 block is used and this behaves exactly as it did before the split.
+ 
+ #define GCC_UFS_BRANCH_ENABLE_BIT     0x1U
+ 
+diff --git a/NativeUfs.cpp b/NativeUfs.cpp
+index 4560ea7..1d730d9 100644
+--- a/NativeUfs.cpp
++++ b/NativeUfs.cpp
+@@ -188,18 +188,18 @@ static uintptr_t mapPhys (uint64_t phys, uint64_t length, OSSharedPtr<IOMemoryMa
+ void NativeUfs::inspect (void)
+ {
+   OSSharedPtr<IOMemoryMap> gccMap, memPhyMap, hcMap;
+-  uintptr_t gcc = mapPhys (GCC_BASE + 0x77000, 0x1000, gccMap);
+-  uintptr_t memPhy = mapPhys (GCC_BASE + 0x9e000, 0x1000, memPhyMap);
++  uintptr_t gcc = mapPhys (GCC_BASE + GCC_UFS_PAGE, 0x1000, gccMap);
++  uintptr_t memPhy = mapPhys (GCC_BASE + GCC_UFS_MEM_PHY_PAGE, 0x1000, memPhyMap);
+   if (!gcc || !memPhy) {
+     panic ("NATIVE_UFS inspect: GCC map failed gcc=%p memphy=%p", (void *) gcc, (void *) memPhy);
+   }
+-  uint32_t gdsc = read32 (gcc, GCC_UFS_PHY_GDSCR - 0x77000);
+-  uint32_t axi = read32 (gcc, GCC_UFS_PHY_AXI_ENABLE - 0x77000);
+-  uint32_t ahb = read32 (gcc, GCC_UFS_PHY_AHB_ENABLE - 0x77000);
+-  uint32_t unipro = read32 (gcc, GCC_UFS_PHY_UNIPRO_CORE_ENABLE - 0x77000);
+-  uint32_t txs = read32 (gcc, GCC_UFS_PHY_TX_SYMBOL0_ENABLE - 0x77000);
+-  uint32_t rxs = read32 (gcc, GCC_UFS_PHY_RX_SYMBOL0_ENABLE - 0x77000);
+-  uint32_t aux = read32 (gcc, GCC_UFS_PHY_PHY_AUX_ENABLE - 0x77000);
++  uint32_t gdsc = read32 (gcc, GCC_UFS_PHY_GDSCR - GCC_UFS_PAGE);
++  uint32_t axi = read32 (gcc, GCC_UFS_PHY_AXI_ENABLE - GCC_UFS_PAGE);
++  uint32_t ahb = read32 (gcc, GCC_UFS_PHY_AHB_ENABLE - GCC_UFS_PAGE);
++  uint32_t unipro = read32 (gcc, GCC_UFS_PHY_UNIPRO_CORE_ENABLE - GCC_UFS_PAGE);
++  uint32_t txs = read32 (gcc, GCC_UFS_PHY_TX_SYMBOL0_ENABLE - GCC_UFS_PAGE);
++  uint32_t rxs = read32 (gcc, GCC_UFS_PHY_RX_SYMBOL0_ENABLE - GCC_UFS_PAGE);
++  uint32_t aux = read32 (gcc, GCC_UFS_PHY_PHY_AUX_ENABLE - GCC_UFS_PAGE);
+   uint32_t memGdsc = read32 (memPhy, 0);
+   // GDSCR bit31 PWR_ON; CBCR bit31 CLK_OFF.
+   bool powered = (gdsc & 0x80000000U) != 0;
+@@ -397,7 +397,7 @@ static unsigned gExtraBank;
+ static void smmuBypassStream (uint16_t stream, OSSharedPtr<IOMemoryMap> &keep, uint32_t *report,
+                               uint64_t dma, uint64_t bytes)
+ {
+-  uintptr_t smmu = mapPhys (0x15000000ULL, 0xd0000, keep);
++  uintptr_t smmu = mapPhys (UFS_SMMU_BASE, UFS_SMMU_WINDOW, keep);
+   if (!smmu) {
+     panic ("NATIVE_UFS smmu: map failed");
+   }
+@@ -483,7 +483,7 @@ void NativeUfs::adoptAndRead (unsigned level)
+   unsigned stopLoops = 10000;
+   while ((read32 (hc, 0x60) & 1) && stopLoops--) IODelay (10);
+   if (read32 (hc, 0x60) & 1) panic ("NATIVE_UFS adopt: request list did not stop");
+-  smmuBypassStream (0x60, smmuMap, smmuReport, phys, 16384);
++  smmuBypassStream (UFS_STREAM_ID, smmuMap, smmuReport, phys, 16384);
+   write32 (hc, 0x50, static_cast<uint32_t> (phys));
+   write32 (hc, 0x54, static_cast<uint32_t> (phys >> 32));
+   write32 (hc, 0x20, 0xffffffffU);  // clear stale status
+@@ -832,7 +832,7 @@ void NativeUfs::dumpFirmwareList (void)
+ void NativeUfs::inspectSmmu (void)
+ {
+   OSSharedPtr<IOMemoryMap> map;
+-  uintptr_t smmu = mapPhys (0x15000000ULL, 0x1000, map);
++  uintptr_t smmu = mapPhys (UFS_SMMU_BASE, 0x1000, map);
+   if (!smmu) {
+     panic ("NATIVE_UFS smmu: map failed");
+   }
+@@ -871,14 +871,14 @@ void NativeUfs::inspectSmmu (void)
+ void NativeUfs::inspectContextBanks (void)
+ {
+   OSSharedPtr<IOMemoryMap> map;
+-  uintptr_t smmu = mapPhys (0x15000000ULL, 0xd0000, map);
++  uintptr_t smmu = mapPhys (UFS_SMMU_BASE, UFS_SMMU_WINDOW, map);
+   if (!smmu) {
+     panic ("NATIVE_UFS cb: map failed");
+   }
+   uint32_t idr1 = read32 (smmu, 0x24);
+   unsigned numCb = idr1 & 0xff;
+   unsigned globalPages = 1U << (((idr1 >> 28) & 7) + 1);
+-  if (globalPages > 128 || numCb > 128 || (globalPages + numCb) * 0x1000 > 0xd0000) {
++  if (globalPages > 128 || numCb > 128 || (globalPages + numCb) * 0x1000 > UFS_SMMU_WINDOW) {
+     panic ("NATIVE_UFS cb: unexpected geometry idr1=%08x", idr1);
+   }
+   unsigned cbarZero = 0, sctlrZero = 0, mSet = 0, bothZero = 0;
+@@ -1272,7 +1272,7 @@ static bool hostBringUp (const char **why)
+   uint32_t report[3] = { 0, 0, 0 };
+   gRootDiagnostic.stage = "SMMU and request list";
+   if (!hostStopQueue (why)) return false;
+-  smmuBypassStream (0x60, gHost.smmuMap, report, gHost.phys, gHost.dmaBytes);
++  smmuBypassStream (UFS_STREAM_ID, gHost.smmuMap, report, gHost.phys, gHost.dmaBytes);
+   gHost.smmu = gHost.smmuMap->getVirtualAddress ();
+   // The board's WiFi endpoint (wifi=2 or more) needs a pass-through stream of its own, set up here with the same code and at the same moment as the
+   // storage stream: the registers of the stream matching group are not safe to touch from another thread later (a read of the first one never returned).
+@@ -1419,7 +1419,7 @@ static bool hostBringUp (const char **why)
+         if (r[0] != 0xffffffffU || ((smr ^ (0x1c00U + 2 * k)) & 0x7fff & ~mask)) continue;
+         const uint32_t s2cr = read32 (s, 0xc00 + 4 * i), bank = s2cr & 255;
+         r[0] = i | (bank << 16); r[1] = smr; r[2] = s2cr;
+-        if (((s2cr >> 16) & 3) == 0 && bank < banks && (pages + banks) * 4096 <= 0xd0000) {
++        if (((s2cr >> 16) & 3) == 0 && bank < banks && (pages + banks) * 4096 <= UFS_SMMU_WINDOW) {
+           const uintptr_t cb = s + (pages + bank) * 4096;
+           r[3] = read32 (s, 0x1000 + 4 * bank); r[4] = read32 (s, 0x1800 + 4 * bank);
+           r[5] = read32 (cb, 0x0); r[6] = read32 (cb, 0x20); r[7] = read32 (cb, 0x24); r[8] = read32 (cb, 0x30);
+diff --git a/UfsSocConstants.h b/UfsSocConstants.h
+new file mode 100644
+index 0000000..50028ee
+--- /dev/null
++++ b/UfsSocConstants.h
+@@ -0,0 +1,71 @@
++// SPDX-License-Identifier: BSD-2-Clause-Patent
++// Per-SoC constants for NativeUfs. Facts only, one block per SoC, no derived arithmetic:
++// the blocks below were transcribed from the public clock drivers, so that a board can
++// select its own block instead of inheriting SM8550's numbers.
++//
++// Select with -DUFS_SOC_SDM670 (SDM670/SDM710, gcc-sdm845 UFS_PHY family).
++// With no selector the SM8550 block is used, which is what upstream builds today.
++//
++// Sources:
++//   SM8550 : drivers/clk/qcom/gcc-sm8550.c, transcribed in GccUfs.h before this file existed
++//   SDM670 : drivers/clk/qcom/gcc-sdm845.c (SDM670 shares the sdm845 GCC on Linux)
++//            clock ids confirmed against include/dt-bindings/clock/qcom,gcc-sdm845.h and the
++//            board's own builtin.dtb: 0x82 AXI, 0x81 AHB, 0x8b UNIPRO_CORE, 0x84 ICE_CORE,
++//            0x88 RX_SYMBOL_0, 0x8a TX_SYMBOL_0, 0x80 UFS_MEM_CLKREF, 0x2 AGGRE_AXI
++#ifndef NATIVE_UFS_SOC_CONSTANTS_H
++#define NATIVE_UFS_SOC_CONSTANTS_H
++
++#if defined(UFS_SOC_SDM670)
++
++// SDM670 / SDM710 - realme X (RMX1901), sdm670.dtsi ufshc@1d84000 + gcc@100000.
++#define GCC_BASE                            0x00100000ULL
++#define UFS_HC_BASE                         0x01d84000ULL
++#define UFS_HC_SIZE                         0x3000ULL
++// The UFS PHY branch block sits in one 4 KiB page of GCC on this SoC too, so the
++// read32 (gcc, offset - GCC_UFS_PAGE) form keeps working.
++#define GCC_UFS_PAGE                        0x77000U
++#define GCC_UFS_PHY_GDSCR                   0x77004U
++#define GCC_UFS_PHY_AXI_ENABLE              0x7700cU
++#define GCC_UFS_PHY_AHB_ENABLE              0x77010U
++#define GCC_UFS_PHY_TX_SYMBOL0_ENABLE       0x77014U
++#define GCC_UFS_PHY_RX_SYMBOL0_ENABLE       0x77018U
++#define GCC_UFS_PHY_UNIPRO_CORE_ENABLE      0x77054U
++#define GCC_UFS_PHY_ICE_CORE_ENABLE         0x77058U
++#define GCC_UFS_PHY_PHY_AUX_ENABLE          0x7708cU
++#define GCC_UFS_PHY_RX_SYMBOL1_ENABLE       0x770a8U
++// Not in the 0x77000 page: gcc_aggre_ufs_phy_axi_clk lives at 0x82024 on this SoC, while
++// SM8550 keeps it at 0x770e4. Anything that enables that branch needs its own mapping.
++#define GCC_AGGRE_UFS_PHY_AXI_ENABLE        0x82024U
++// gcc_ufs_mem_clkref_clk: SM8550 keeps the mem PHY GDSCR at 0x9e000, this SoC at 0x8c000.
++#define GCC_UFS_MEM_PHY_PAGE                0x8c000U
++// apps-SMMU: same base as SM8550, but this device's iommu@15000000 window is 0x80000 and
++// the UFS host sits behind stream 0x100 with mask 0xf (iommus = <&apps_smmu 0x100 0xf>).
++#define UFS_SMMU_BASE                       0x15000000ULL
++#define UFS_SMMU_WINDOW                     0x80000U
++#define UFS_STREAM_ID                       0x100U
++
++#else
++
++// SM8550 - the values upstream ShengUfs carries.
++#define GCC_BASE                            0x00100000ULL
++#define UFS_HC_BASE                         0x01d84000ULL
++#define UFS_HC_SIZE                         0x3000ULL
++#define GCC_UFS_PAGE                        0x77000U
++#define GCC_UFS_PHY_GDSCR                   0x77004U
++#define GCC_UFS_PHY_AXI_ENABLE              0x77018U
++#define GCC_UFS_PHY_AHB_ENABLE              0x77024U
++#define GCC_UFS_PHY_TX_SYMBOL0_ENABLE       0x77028U
++#define GCC_UFS_PHY_RX_SYMBOL0_ENABLE       0x7702cU
++#define GCC_UFS_PHY_UNIPRO_CORE_ENABLE      0x77068U
++#define GCC_UFS_PHY_ICE_CORE_ENABLE         0x77074U
++#define GCC_UFS_PHY_PHY_AUX_ENABLE          0x770b0U
++#define GCC_UFS_PHY_RX_SYMBOL1_ENABLE       0x770ccU
++#define GCC_AGGRE_UFS_PHY_AXI_ENABLE        0x770e4U
++#define GCC_UFS_MEM_PHY_PAGE                0x9e000U
++#define UFS_SMMU_BASE                       0x15000000ULL
++#define UFS_SMMU_WINDOW                     0xd0000U
++#define UFS_STREAM_ID                       0x60U
++
++#endif
++
++#endif
